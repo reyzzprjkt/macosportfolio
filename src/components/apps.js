@@ -1216,6 +1216,7 @@ const PHOTO_ITEMS = [
   { id: "rz-27", src: "/photos/rizqi-27.jpg", file: "IMG_2427.JPG", name: "Anime Pink", date: "2026-11-05", kind: "photo", album: "Wallpapers" },
   { id: "rz-28", src: "/photos/rizqi-28.jpg", file: "IMG_2428.HEIC", name: "Gojo Satoru", date: "2026-10-19", kind: "photo", album: "Wallpapers" },
   { id: "rz-29", src: "/photos/rizqi-29.jpg", file: "IMG_2429.PNG", name: "Speedtest 82 Mbps", date: "2026-11-21", kind: "screenshot", album: "Kerja Lapangan" },
+  { id: "rz-30", src: "/photos/rizqi-30.jpg", file: "IMG_2430.JPG", name: "Foto Bareng Teman SMA", date: "2026-05-16", kind: "photo", album: "Jombang", people: true },
 ];
 /* Sidebar albums (Screenshots lives under Pinned instead), first-seen order. */
 const PHOTO_ALBUMS = (() => {
