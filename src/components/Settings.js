@@ -1175,6 +1175,10 @@ function AppearancePane() {
           <span className="flex-1">Tint window background with wallpaper color</span>
           <Toggle on={prefs.tintWindows} onClick={() => setPref({ tintWindows: !prefs.tintWindows })} />
         </Row>
+        <Row>
+          <span className="flex-1">Menu Bar Border</span>
+          <Toggle on={prefs.menuBarBorder} onClick={() => setPref({ menuBarBorder: !prefs.menuBarBorder })} />
+        </Row>
         <Row className="pb-1"><span>Show scroll bars</span></Row>
         {[["auto", "Automatically based on mouse or trackpad"], ["scrolling", "When scrolling"], ["always", "Always"]].map(([v, label]) => (
           <button key={v} onClick={() => setPref({ scrollBars: v })}

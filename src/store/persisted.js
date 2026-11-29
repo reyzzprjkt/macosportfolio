@@ -45,6 +45,7 @@ export const DEFAULT_PREFS = {
   folderColor: "automatic",
   sidebarSize: "medium", // "small" | "medium" | "large"
   tintWindows: false,
+  menuBarBorder: false, // menu bar bottom divider (shadow) — off like newest macOS
   scrollBars: "auto", // "auto" | "scrolling" | "always"
   widgets: { clock: true, calendar: true, weather: true, date: false, clockDigital: false },
 };
@@ -74,6 +75,7 @@ function sanePrefs(raw) {
   if (typeof raw.folderColor === "string" && raw.folderColor) out.folderColor = raw.folderColor;
   if (["small", "medium", "large"].includes(raw.sidebarSize)) out.sidebarSize = raw.sidebarSize;
   if (typeof raw.tintWindows === "boolean") out.tintWindows = raw.tintWindows;
+  if (typeof raw.menuBarBorder === "boolean") out.menuBarBorder = raw.menuBarBorder;
   if (["auto", "scrolling", "always"].includes(raw.scrollBars)) out.scrollBars = raw.scrollBars;
   if (raw.widgets && typeof raw.widgets === "object" && !Array.isArray(raw.widgets)) {
     out.widgets = { ...d.widgets };

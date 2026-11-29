@@ -779,10 +779,14 @@ function MenuBar({ battery, charging, clock }) {
     { name: "Airport Free WiFi", locked: false },
   ];
   return (
-    <div className="absolute top-0 inset-x-0 h-7 z-[9998] flex items-center px-2 sm:px-3 gap-0.5 sm:gap-1 text-[13px] text-white bg-black/25 backdrop-blur-xl shadow-sm">
+    <div className={clsx("absolute top-0 inset-x-0 h-7 z-[9998] flex items-center px-2 sm:px-3 gap-0.5 sm:gap-1 text-[13px] text-white bg-black/25 backdrop-blur-xl", s.prefs.menuBarBorder && "shadow-sm")}>
       {/* Apple menu */}
       <div className="relative flex items-center">
-        <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? "bg-white/25" : "hover:bg-white/15")}><AppleLogo size={15} /></button>
+        {/* Optical correction: the logo glyph's ink centroid sits ~1.3px below
+            its box centre (heavy body, thin leaf), so the centred box still
+            reads as "too low" next to the text/icons. Nudge the glyph up so
+            its visual centre lands on the bar's centre line (probe-verified). */}
+        <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? "bg-white/25" : "hover:bg-white/15")}><AppleLogo size={15} style={{ transform: "translateY(-1.3px)" }} /></button>
         {s.mbMenu === "apple" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
             <MbItem label="About This Mac" onClick={openAbout} />
