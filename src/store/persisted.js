@@ -48,6 +48,12 @@ export const DEFAULT_PREFS = {
   tintWindows: false,
   menuBarBorder: false, // menu bar bottom divider (shadow) — off like newest macOS
   scrollBars: "auto", // "auto" | "scrolling" | "always"
+  /* Lock Screen pane (Settings → Lock Screen). Defaults reproduce the
+     behaviour the lock screen shipped with: password required as soon as
+     Sleep begins, hint line shown, user photo + name shown. */
+  lockRequireAfterSleep: "immediately", // "immediately" | "5min" | "1hr" | "never"
+  lockShowHints: true,
+  lockShowUser: true,
   widgets: { clock: true, calendar: true, weather: true, date: false, clockDigital: false },
 };
 
@@ -78,6 +84,9 @@ function sanePrefs(raw) {
   if (typeof raw.tintWindows === "boolean") out.tintWindows = raw.tintWindows;
   if (typeof raw.menuBarBorder === "boolean") out.menuBarBorder = raw.menuBarBorder;
   if (["auto", "scrolling", "always"].includes(raw.scrollBars)) out.scrollBars = raw.scrollBars;
+  if (["immediately", "5min", "1hr", "never"].includes(raw.lockRequireAfterSleep)) out.lockRequireAfterSleep = raw.lockRequireAfterSleep;
+  if (typeof raw.lockShowHints === "boolean") out.lockShowHints = raw.lockShowHints;
+  if (typeof raw.lockShowUser === "boolean") out.lockShowUser = raw.lockShowUser;
   if (raw.widgets && typeof raw.widgets === "object" && !Array.isArray(raw.widgets)) {
     out.widgets = { ...d.widgets };
     for (const k of Object.keys(d.widgets)) if (typeof raw.widgets[k] === "boolean") out.widgets[k] = raw.widgets[k];

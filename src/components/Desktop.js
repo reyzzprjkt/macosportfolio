@@ -807,7 +807,7 @@ function MenuBar({ battery, charging, clock }) {
   const openSettings = (pane) => { s.set({ settingsPane: pane || "general" }); s.openApp("settings", appById("settings")); close(); };
   const openAbout = () => { s.openApp("aboutmac", appById("aboutmac")); close(); };
   const open = (id) => { s.openApp(id, appById(id)); close(); };
-  const sleep = () => { close(); s.set({ powerState: "sleep" }); };
+  const sleep = () => { close(); s.goSleep(); };
   const lock = () => { close(); s.set({ powerState: "locked" }); };
   const activeId = (APPS.find((a) => a.title === s.activeApp) || {}).id;
   /* "About ⟨App⟩" in the app-name menu opens the per-app About panel for
@@ -1076,6 +1076,11 @@ function ForceQuit() {
 function LockScreen({ wp, dark, battery, charging, clock }) {
   const s = useStore();
   const [pw, setPw] = useState("");
+  /* Settings → Lock Screen: with "Show password hints" off, the hint is
+     not shown automatically — the "?" button reveals it for this lock. */
+  const [hintRevealed, setHintRevealed] = useState(false);
+  const showUser = s.prefs.lockShowUser;
+  const hintVisible = s.prefs.lockShowHints || hintRevealed;
   const rootRef = useRef(null);
   const groupRef = useRef(null);
   const inputRef = useRef(null);
@@ -1123,7 +1128,7 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
         </span>
         {charging && <Zap size={11} fill="currentColor" className="-ml-2.5" />}
         <Wifi size={16} />
-        <button aria-label="Sleep" onClick={(e) => { e.stopPropagation(); s.set({ powerState: "sleep" }); }}
+        <button aria-label="Sleep" onClick={(e) => { e.stopPropagation(); s.goSleep(); }}
           className="grid place-items-center hover:opacity-75 transition-opacity">
           <Power size={15} />
         </button>
@@ -1140,10 +1145,14 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
       <div className="absolute inset-x-0 bottom-[6.5%] flex flex-col items-center">
         <div className="text-[13px] font-medium text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mb-4">{ME.tagline}</div>
         <div ref={groupRef} className="flex flex-col items-center">
-          <button aria-label={ME.name} onClick={(e) => { e.stopPropagation(); focusField(); }} className="rounded-full shadow-lg">
-            <Avatar size={56} />
-          </button>
-          <div className="text-[15px] font-semibold mt-2.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">{ME.name}</div>
+          {showUser && (
+            <>
+              <button aria-label={ME.name} onClick={(e) => { e.stopPropagation(); focusField(); }} className="rounded-full shadow-lg">
+                <Avatar size={56} />
+              </button>
+              <div className="text-[15px] font-semibold mt-2.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">{ME.name}</div>
+            </>
+          )}
           <form onSubmit={submit} className="flex items-center gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
             <input ref={inputRef} type="password" value={pw} onChange={(e) => setPw(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setPw(""); }}
@@ -1152,14 +1161,17 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
             <button type="button" aria-label="Password hint"
               onClick={() => {
                 focusField();
+                setHintRevealed(true);
                 /* Re-emphasise the hint line below with a quick pulse. */
                 if (hintRef.current) gsap.fromTo(hintRef.current, { scale: 1 }, { scale: 1.14, duration: 0.16, yoyo: true, repeat: 1, ease: "power1.inOut" });
               }}
               className="w-[26px] h-[26px] rounded-full bg-white/25 backdrop-blur-md ring-1 ring-white/20 grid place-items-center text-[13px] font-medium hover:bg-white/35 transition-colors">?</button>
           </form>
-          <div ref={hintRef} className="text-[11px] leading-snug text-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mt-3 max-w-[280px]">
-            Hint: any password works — even a single character.
-          </div>
+          {hintVisible && (
+            <div ref={hintRef} className="text-[11px] leading-snug text-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mt-3 max-w-[280px]">
+              Hint: any password works — even a single character.
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1179,9 +1191,10 @@ function PowerOverlay({ wp, dark, battery, charging, clock }) {
     </div>
   );
   if (s.powerState === "locked") return <LockScreen wp={wp} dark={dark} battery={battery} charging={charging} clock={clock} />;
-  /* sleep: black screen; click or any key wakes — to the lock screen,
-     like a real Mac, not straight back to the desktop */
-  return <div className="absolute inset-0 z-[10000] bg-black cursor-pointer" onClick={() => s.set({ powerState: "locked" })} />;
+  /* sleep: black screen; click or any key wakes — to the lock screen or
+     straight to the desktop, per Settings → Lock Screen → Require
+     password (see wakeFromSleep in the store) */
+  return <div className="absolute inset-0 z-[10000] bg-black cursor-pointer" onClick={() => s.wakeFromSleep()} />;
 }
 
 /* ---------------- Desktop ---------------- */
@@ -1215,7 +1228,7 @@ export default function Desktop() {
   useEffect(() => { if (navigator.getBattery) navigator.getBattery().then((b) => { const upd = () => { setBattery(Math.round(b.level * 100)); setCharging(b.charging); }; upd(); b.addEventListener("levelchange", upd); b.addEventListener("chargingchange", upd); }).catch(() => {}); }, []);
   useEffect(() => {
     const h = (e) => {
-      if (useStore.getState().powerState === "sleep") { useStore.getState().set({ powerState: "locked" }); return; }
+      if (useStore.getState().powerState === "sleep") { useStore.getState().wakeFromSleep(); return; }
       /* While locked, keys belong to the password field — global shortcuts
          (⌘K Spotlight, Escape-closes-overlays) stay inert behind the lock. */
       if (useStore.getState().powerState === "locked") return;

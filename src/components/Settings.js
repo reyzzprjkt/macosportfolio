@@ -1385,23 +1385,31 @@ function ScreenTimePane() {
 }
 
 function LockScreenPane() {
-  const [require, setRequire] = useState("immediately");
+  const prefs = useStore((s) => s.prefs);
+  const setPref = useStore((s) => s.setPref);
   return (
     <div>
       <PaneTitle>Lock Screen</PaneTitle>
       <Card>
         <Row>
           <span className="flex-1">Require password after sleep or screen saver begins</span>
-          <Segmented value={require} onChange={setRequire} options={[
+          <Segmented value={prefs.lockRequireAfterSleep} onChange={(v) => setPref({ lockRequireAfterSleep: v })} options={[
             { value: "immediately", label: "Immediately" },
             { value: "5min", label: "After 5 minutes" },
             { value: "1hr", label: "After 1 hour" },
+            { value: "never", label: "Never" },
           ]} />
         </Row>
-        <CToggle label="Show password hints" />
-        <CToggle label="Show user name and photo on lock screen" defaultOn />
+        <Row>
+          <span className="flex-1">Show password hints</span>
+          <Toggle on={prefs.lockShowHints} onClick={() => setPref({ lockShowHints: !prefs.lockShowHints })} />
+        </Row>
+        <Row>
+          <span className="flex-1">Show user name and photo on lock screen</span>
+          <Toggle on={prefs.lockShowUser} onClick={() => setPref({ lockShowUser: !prefs.lockShowUser })} />
+        </Row>
       </Card>
-      <Note>Lock the screen any time from the Apple menu → Lock Screen.</Note>
+      <Note>“Require password” applies to waking from Sleep — with “Never”, or before the chosen time has passed, waking returns straight to the desktop. Lock the screen any time from the Apple menu → Lock Screen; that always asks for a password.</Note>
     </div>
   );
 }

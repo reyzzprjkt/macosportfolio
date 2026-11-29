@@ -45,6 +45,10 @@ export const useStore = create(immer((set, get) => ({
      through after the boot screen) and clears it. Not persisted — every
      fresh page load boots again and re-locks. */
   bootLock: false,
+  /* When Sleep began (ms epoch, not persisted). Wake-from-sleep compares
+     it against prefs.lockRequireAfterSleep for the timed options
+     ("5min" / "1hr"): a shorter sleep wakes straight to the desktop. */
+  sleepSince: null,
   wifiNetwork: "Home Network", settingsPane: null,
   /* One-shot Finder navigation request (desktop "About Me" icon):
      {root, path, openFile, nonce} — Finder consumes it, then clears it. */
@@ -84,6 +88,28 @@ export const useStore = create(immer((set, get) => ({
      on — booted and powerState flip in the SAME update, so the desktop is
      never rendered unobstructed, not even for one frame. */
   boot: () => set((s) => { s.booted = true; s.powerState = "locked"; s.bootLock = true; }),
+
+  /* Enter Sleep (black screen), stamping when it began for the timed
+     "Require password" options. All Sleep entry points go through here. */
+  goSleep: () => set((s) => { s.powerState = "sleep"; s.sleepSince = Date.now(); }),
+
+  /* Wake from Sleep, honouring Settings → Lock Screen → "Require password
+     after sleep…": "never" (and a timed option whose delay hasn't elapsed
+     yet) returns straight to the desktop; anything else lands on the lock
+     screen. The manual Lock Screen menu item never comes through here —
+     it always locks. */
+  wakeFromSleep: () => set((s) => {
+    if (s.powerState !== "sleep") return;
+    const mode = s.prefs.lockRequireAfterSleep;
+    let lock = true;
+    if (mode === "never") lock = false;
+    else if (mode === "5min" || mode === "1hr") {
+      const delay = mode === "5min" ? 5 * 60 * 1000 : 60 * 60 * 1000;
+      lock = !s.sleepSince || Date.now() - s.sleepSince >= delay;
+    }
+    s.powerState = lock ? "locked" : null;
+    s.sleepSince = null;
+  }),
 
   /* Load the saved demo state once, on the client. Initial render uses the
      seed defaults (identical to the server render), then swaps in the saved
