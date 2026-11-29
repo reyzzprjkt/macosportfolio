@@ -16,6 +16,7 @@ import TrackArt from "./TrackArt";
 import AppleLogo from "./AppleLogo";
 import Avatar from "./Avatar";
 import { SettingsApp, AboutMacApp } from "./Settings";
+import "leaflet/dist/leaflet.css";
 
 export const APPS = [
   { id: "finder", title: "Finder", icon: "/icons/finder.svg", color: "bg-gradient-to-b from-sky-400 to-blue-600", w: 1020, h: 640 },
@@ -1231,80 +1232,103 @@ function Weather() {
     <p className="text-[11px] opacity-70 mt-3">Static fallback data (demo) — connect wttr.in for live weather.</p></div>);
 }
 /* ================= Maps — Ngoro / Jombang (Rizqi's home turf) ============
-   Sidebar (Library + Recents) + floating place card over a hand-drawn SVG
-   map of Kabupaten Jombang: Ngoro in the south-east, Jombang city north-
-   west, Mojokerto east, Wonosalam hills south, the Brantas river up north.
-   No external tiles — the build stays self-contained. ==================== */
+   Sidebar (Library + Recents) + floating place card over a REAL map:
+   Leaflet + OpenStreetMap tiles, verified lat/lon per place (Nominatim),
+   and real driving routes from OSRM (router.project-osrm.org) drawn from
+   Home (Ngoro) to the selected place. Falls back to a straight dashed
+   "estimasi" line when OSRM is unreachable. ============================= */
 const MAP_PLACES = [
-  { id: "home", name: "Home", cat: "Rumah", area: "Ngoro, Jombang", sub: "Lokasi Saya · Ngoro", color: "#0A84FF", Icon: Home, x: 68, y: 70,
-    rating: "5.0", reviews: "1", price: "—", hours: "24 Jam", mins: null, altMins: null,
+  { id: "home", name: "Home", cat: "Rumah", area: "Ngoro, Jombang", sub: "Lokasi Saya · Ngoro", color: "#0A84FF", Icon: Home, lat: -7.68386, lon: 112.25804,
+    rating: "5.0", reviews: "1", price: "—", hours: "24 Jam",
     photos: ["from-sky-300 to-blue-500", "from-amber-200 to-orange-400"],
     about: "Rumah sekaligus studio kerja Rizqi di Kecamatan Ngoro, Kabupaten Jombang. Dari sini semua proyek freelance dikerjakan — termasuk macOS portofolio yang sedang kamu buka ini.",
     review: { text: "Tempat paling produktif di Ngoro. Kopi selalu tersedia.", by: "Rizqi" },
     good: [[Wifi, "Wi-Fi Fiber 50 Mbps"], [Car, "Parkir Motor & Mobil"], [Clock, "Buka 24 Jam"]] },
-  { id: "kantor", name: "Kecamatan Ngoro", cat: "Kantor Kecamatan", area: "Ngoro, Jombang", sub: "Ngoro, Jombang", color: "#8E5BD6", Icon: Landmark, x: 64, y: 64,
-    rating: "4.3", reviews: "128", price: "Gratis", hours: "07.30–14.00", mins: 4, altMins: 6,
+  { id: "kantor", name: "Kecamatan Ngoro", cat: "Kantor Kecamatan", area: "Ngoro, Jombang", sub: "Ngoro, Jombang", color: "#8E5BD6", Icon: Landmark, lat: -7.6922673, lon: 112.2716571,
+    rating: "4.3", reviews: "128", price: "Gratis", hours: "07.30–14.00",
     photos: ["from-slate-300 to-slate-500", "from-indigo-300 to-indigo-500"],
     about: "Kantor Kecamatan Ngoro — pusat layanan administrasi untuk desa-desa di wilayah Ngoro, dari urusan KTP sampai perizinan usaha.",
     review: { text: "Pelayanannya makin cepat, petugasnya ramah.", by: "Warga Ngoro" },
     good: [[Clock, "Senin–Jumat"], [Car, "Parkir Tersedia"], [Users, "Ramah Keluarga"]] },
-  { id: "alun", name: "Alun-Alun Jombang", cat: "Alun-Alun", area: "Jombang", sub: "Kota Jombang", color: "#34A853", Icon: Trees, x: 30, y: 25,
-    rating: "4.6", reviews: "2.314", price: "Gratis", hours: "24 Jam", mins: 38, altMins: 47,
+  { id: "alun", name: "Alun-Alun Jombang", cat: "Alun-Alun", area: "Jombang", sub: "Kota Jombang", color: "#34A853", Icon: Trees, lat: -7.5571786, lon: 112.2334209,
+    rating: "4.6", reviews: "2.314", price: "Gratis", hours: "24 Jam",
     photos: ["from-lime-300 to-green-500", "from-sky-300 to-cyan-500"],
     about: "Lapangan kota di jantung Kabupaten Jombang, diapit Masjid Agung Baitul Mukminin dan Pendopo Kabupaten. Ramai tiap sore, dan jadi lokasi car free day setiap Minggu pagi.",
     review: { text: "Sore hari enak buat jogging, kuliner di sekelilingnya lengkap.", by: "Pengunjung" },
     good: [[Users, "Cocok untuk Keluarga"], [Car, "Parkir Luas"], [CreditCard, "Banyak Kuliner UMKM"]] },
-  { id: "ringin", name: "Ringin Contong", cat: "Menara Air · Landmark", area: "Jombang", sub: "Kota Jombang", color: "#12A5B4", Icon: Droplets, x: 34.5, y: 29.5,
-    rating: "4.5", reviews: "986", price: "Gratis", hours: "24 Jam", mins: 39, altMins: 48,
+  { id: "ringin", name: "Ringin Contong", cat: "Menara Air · Landmark", area: "Jombang", sub: "Kota Jombang", color: "#12A5B4", Icon: Droplets, lat: -7.5384517, lon: 112.2379869,
+    rating: "4.5", reviews: "986", price: "Gratis", hours: "24 Jam",
     photos: ["from-teal-300 to-teal-600", "from-cyan-200 to-sky-400"],
     about: "Menara air peninggalan Belanda dari era 1920-an yang jadi ikon Kota Jombang. Namanya diambil dari pohon beringin (ringin) besar yang dulu menaungi kawasan ini.",
     review: { text: "Spot foto wajib kalau lagi main ke Jombang kota.", by: "Fotografer Lokal" },
     good: [[Users, "Cocok untuk Keluarga"], [Clock, "Bisa Dikunjungi Kapan Saja"], [Car, "Parkir di Tepi Jalan"]] },
-  { id: "tebuireng", name: "Makam Gus Dur · Tebuireng", cat: "Wisata Religi", area: "Diwek, Jombang", sub: "Tebuireng, Diwek", color: "#1E8E5A", Icon: MoonStar, x: 36, y: 46,
-    rating: "4.9", reviews: "12.480", price: "Gratis", hours: "24 Jam", mins: 30, altMins: 38,
+  { id: "tebuireng", name: "Makam Gus Dur · Tebuireng", cat: "Wisata Religi", area: "Diwek, Jombang", sub: "Tebuireng, Diwek", color: "#1E8E5A", Icon: MoonStar, lat: -7.6080571, lon: 112.2363791,
+    rating: "4.9", reviews: "12.480", price: "Gratis", hours: "24 Jam",
     photos: ["from-emerald-300 to-emerald-600", "from-green-200 to-teal-400"],
     about: "Kompleks Pondok Pesantren Tebuireng yang didirikan KH. Hasyim Asy'ari. Di sini dimakamkan beliau dan KH. Abdurrahman Wahid (Gus Dur), Presiden ke-4 RI — diziarahi peziarah dari seluruh Indonesia.",
     review: { text: "Suasananya tenang dan khidmat. Museum Islam Indonesia di sebelahnya juga wajib mampir.", by: "Peziarah" },
     good: [[Users, "Cocok untuk Keluarga"], [Car, "Parkir Bus & Mobil"], [BookOpen, "Museum Islam Indonesia"]] },
-  { id: "stasiun", name: "Stasiun Jombang", cat: "Stasiun Kereta Api", area: "Jombang", sub: "Kota Jombang", color: "#F07D18", Icon: TrainFront, x: 30.5, y: 31.5,
-    rating: "4.4", reviews: "1.702", price: "Rp •", hours: "04.00–23.00", mins: 37, altMins: 46,
+  { id: "stasiun", name: "Stasiun Jombang", cat: "Stasiun Kereta Api", area: "Jombang", sub: "Kota Jombang", color: "#F07D18", Icon: TrainFront, lat: -7.5580145, lon: 112.2332659,
+    rating: "4.4", reviews: "1.702", price: "Rp •", hours: "04.00–23.00",
     photos: ["from-orange-300 to-orange-500", "from-amber-200 to-yellow-400"],
     about: "Stasiun utama di jalur selatan Jawa — pemberhentian kereta api jarak jauh jurusan Surabaya, Yogyakarta, sampai Jakarta. Titik berangkat Rizqi kalau ada urusan ke luar kota.",
     review: { text: "Stasiunnya bersih, kereta berangkat tepat waktu.", by: "Penumpang KA" },
     good: [[Wifi, "Wi-Fi Gratis"], [Car, "Parkir Inap Tersedia"], [CreditCard, "Menerima QRIS & Kartu"]] },
-  { id: "rsud", name: "RSUD Jombang", cat: "Rumah Sakit", area: "Jombang", sub: "Kota Jombang", color: "#E5484D", Icon: Hospital, x: 26, y: 34.5,
-    rating: "4.2", reviews: "3.915", price: "Rp ••", hours: "IGD 24 Jam", mins: 36, altMins: 45,
+  { id: "rsud", name: "RSUD Jombang", cat: "Rumah Sakit", area: "Jombang", sub: "Kota Jombang", color: "#E5484D", Icon: Hospital, lat: -7.5500944, lon: 112.2373322,
+    rating: "4.2", reviews: "3.915", price: "Rp ••", hours: "IGD 24 Jam",
     photos: ["from-rose-200 to-rose-400", "from-red-300 to-red-500"],
     about: "Rumah Sakit Umum Daerah Kabupaten Jombang — rumah sakit rujukan utama untuk wilayah Jombang dan sekitarnya, dengan IGD yang siaga 24 jam.",
     review: { text: "IGD-nya sigap, dokternya komunikatif.", by: "Pasien" },
     good: [[Clock, "IGD 24 Jam"], [Car, "Parkir Luas"], [CreditCard, "BPJS & Asuransi"]] },
-  { id: "mojoagung", name: "Mojoagung", cat: "Kecamatan", area: "Mojoagung, Jombang", sub: "Gerbang Timur Jombang", color: "#D9930D", Icon: Store, x: 57, y: 35,
-    rating: "4.3", reviews: "764", price: "Rp •", hours: "24 Jam", mins: 22, altMins: 28,
+  { id: "mojoagung", name: "Mojoagung", cat: "Kecamatan", area: "Mojoagung, Jombang", sub: "Gerbang Timur Jombang", color: "#D9930D", Icon: Store, lat: -7.5699054, lon: 112.344923,
+    rating: "4.3", reviews: "764", price: "Rp •", hours: "24 Jam",
     photos: ["from-amber-300 to-orange-500", "from-yellow-200 to-amber-400"],
     about: "Kecamatan di jalur utama Jombang–Mojokerto. Persimpangan ramai tempat Rizqi biasa mampir isi bensin dan jajan sebelum lanjut ke Mojokerto atau Surabaya.",
     review: { text: "Kuliner malamnya ramai, sate dan baksonya enak.", by: "Pengendara" },
     good: [[Car, "SPBU & Rest Area Mini"], [CreditCard, "Menerima QRIS"], [Clock, "Ramai 24 Jam"]] },
-  { id: "wonosalam", name: "Wonosalam", cat: "Wisata Alam", area: "Wonosalam, Jombang", sub: "Lereng Anjasmoro", color: "#2F7D32", Icon: Mountain, x: 52, y: 87,
-    rating: "4.7", reviews: "1.208", price: "Rp •", hours: "07.00–17.00", mins: 45, altMins: 55,
+  { id: "wonosalam", name: "Wonosalam", cat: "Wisata Alam", area: "Wonosalam, Jombang", sub: "Lereng Anjasmoro", color: "#2F7D32", Icon: Mountain, lat: -7.7089248, lon: 112.3708668,
+    rating: "4.7", reviews: "1.208", price: "Rp •", hours: "07.00–17.00",
     photos: ["from-green-400 to-emerald-700", "from-lime-300 to-green-500"],
     about: "Kecamatan di lereng Gunung Anjasmoro — udaranya sejuk, terkenal dengan durian lokal, agrowisata, dan air terjun Tretes. Tujuan healing favorit warga Jombang saat akhir pekan.",
     review: { text: "Pagi-pagi kabutnya cantik banget, duriannya juara.", by: "Wisatawan" },
     good: [[Users, "Cocok untuk Keluarga"], [Trees, "Udara Sejuk Pegunungan"], [Car, "Parkir Tersedia"]] },
-  { id: "kedungcinet", name: "Kedungcinet", cat: "Desa", area: "Dekat Mojokerto", sub: "Arah Mojokerto", color: "#7CB342", Icon: Sprout, x: 83, y: 20,
-    rating: "4.4", reviews: "96", price: "Gratis", hours: "24 Jam", mins: 55, altMins: 70,
+  { id: "kedungcinet", name: "Kedungcinet", cat: "Wisata Alam", area: "Plandaan, Jombang", sub: "Klitih, Plandaan", color: "#7CB342", Icon: Sprout, lat: -7.4664314, lon: 112.1849929,
+    rating: "4.4", reviews: "96", price: "Gratis", hours: "24 Jam",
     photos: ["from-lime-200 to-green-400", "from-emerald-200 to-teal-400"],
-    about: "Kawasan persawahan di timur Jombang arah Mojokerto — hamparan sawah hijau dan sungai kecil. Enak buat gowes pagi atau sekadar lewat menikmati pemandangan.",
+    about: "Kawasan hutan dan sungai Kedung Cinet di Desa Klitih, Kecamatan Plandaan — aliran sungai jernih di antara tebing dan pepohonan rindang di utara Jombang. Enak buat trekking ringan atau sekadar menikmati suasana hutan.",
     review: { text: "Sunrise di tengah sawahnya bagus sekali.", by: "Pesepeda" },
     good: [[Trees, "Suasana Asri"], [Users, "Cocok untuk Keluarga"], [Clock, "Bisa Dikunjungi Kapan Saja"]] },
-  { id: "mojokerto", name: "Mojokerto", cat: "Kota", area: "Mojokerto", sub: "Kota Tetangga · Timur", color: "#64748B", Icon: Building2, x: 88, y: 42,
-    rating: "4.5", reviews: "5.430", price: "Rp •", hours: "24 Jam", mins: 40, altMins: 52,
+  { id: "mojokerto", name: "Mojokerto", cat: "Kota", area: "Mojokerto", sub: "Kota Tetangga · Timur", color: "#64748B", Icon: Building2, lat: -7.5413377, lon: 112.5094975,
+    rating: "4.5", reviews: "5.430", price: "Rp •", hours: "24 Jam",
     photos: ["from-slate-300 to-slate-500", "from-indigo-200 to-indigo-400"],
     about: "Kota tetangga di timur Jombang, bekas jantung Kerajaan Majapahit di kawasan Trowulan. Sekitar 40 menit dari rumah Rizqi lewat Mojoagung.",
     review: { text: "Kotanya rapi, alun-alunnya hidup tiap malam.", by: "Pengunjung" },
     good: [[Car, "Akses Tol Trans Jawa"], [CreditCard, "Menerima QRIS"], [Users, "Cocok untuk Keluarga"]] },
 ];
-const MAP_LABELLED = ["home", "tebuireng", "mojoagung", "wonosalam", "kedungcinet", "mojokerto"];
-const MAP_LABEL_TEXT = { home: "Ngoro", tebuireng: "Tebuireng", mojoagung: "Mojoagung", wonosalam: "Wonosalam", kedungcinet: "Kedungcinet", mojokerto: "Mojokerto" };
+/* Apple-Maps-style round pin as a Leaflet divIcon (inline styles only —
+   this HTML is injected by Leaflet, outside React/Tailwind). */
+const PIN_SVG = (fill, size) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
+const pinIcon = (L, kind) => {
+  if (kind === "home")
+    return L.divIcon({ className: "osm-pin", iconSize: [18, 18], iconAnchor: [9, 9],
+      html: `<div style="width:18px;height:18px;border-radius:9999px;background:#0A84FF;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4)"></div>` });
+  if (kind === "sel")
+    return L.divIcon({ className: "osm-pin", iconSize: [42, 42], iconAnchor: [21, 21],
+      html: `<div style="width:42px;height:42px;border-radius:9999px;background:#F7518E;border:4px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">${PIN_SVG("#fff", 20)}</div>` });
+  return L.divIcon({ className: "osm-pin", iconSize: [24, 24], iconAnchor: [12, 12],
+    html: `<div style="width:24px;height:24px;border-radius:9999px;background:#fff;border:1px solid rgba(0,0,0,.12);box-shadow:0 1px 5px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center">${PIN_SVG("#8a8a8e", 13)}</div>` });
+};
+const fmtDur = (sec) => {
+  const m = Math.max(1, Math.round(sec / 60));
+  return m >= 60 ? `${Math.floor(m / 60)} j ${m % 60} mnt` : `${m} mnt`;
+};
+const fmtKm = (m) => (m / 1000).toFixed(1).replace(".", ",") + " km";
+const haversineKm = (a, b) => {
+  const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLon = (b.lon - a.lon) * Math.PI / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
 
 function Maps() {
   const [sel, setSel] = useState(() => MAP_PLACES.find((p) => p.id === "alun"));
@@ -1321,31 +1345,110 @@ function Maps() {
   const select = (p) => { setSel(p); setCardOpen(true); };
   const toggleFav = (id) => setFavs((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
-  /* Route geometry in % space (SVG path scales x by 8, y by 6). */
-  const bez = (a, b, bend) => {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
-    return {
-      c1: [a.x + dx * 0.35 + nx * len * 0.16 * bend, a.y + dy * 0.35 + ny * len * 0.16 * bend],
-      c2: [a.x + dx * 0.7 - nx * len * 0.1 * bend, a.y + dy * 0.7 - ny * len * 0.1 * bend],
+  /* ---- Real map state: Leaflet instance + OSRM route cache ---- */
+  const [routes, setRoutes] = useState({}); // placeId -> { main, alt, failed }
+  const [mapReady, setMapReady] = useState(false);
+  const mapDivRef = useRef(null);
+  const leafRef = useRef(null); // { L, map, routeGroup, markers }
+  const selectRef = useRef(null);
+  selectRef.current = select;
+
+  /* Init Leaflet once (client-only dynamic import — Leaflet touches
+     `window` at module load, so it must never be imported during SSR).
+     Cleanup removes the map so remounts/StrictMode don't duplicate it. */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      if (cancelled || !mapDivRef.current || leafRef.current) return;
+      const map = L.map(mapDivRef.current, { zoomControl: false });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
+      }).addTo(map);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
+      map.setView([home.lat, home.lon], 11);
+      const routeGroup = L.layerGroup().addTo(map);
+      const markers = new Map();
+      for (const p of MAP_PLACES) {
+        const mk = L.marker([p.lat, p.lon], { icon: pinIcon(L, p.id === "home" ? "home" : "dot") }).addTo(map);
+        mk.on("click", () => selectRef.current?.(p));
+        markers.set(p.id, mk);
+      }
+      leafRef.current = { L, map, routeGroup, markers };
+      setMapReady(true);
+    })();
+    return () => {
+      cancelled = true;
+      if (leafRef.current) { leafRef.current.map.remove(); leafRef.current = null; }
     };
-  };
-  const bezPoint = (a, b, bend, t) => {
-    const { c1, c2 } = bez(a, b, bend);
-    const mt = 1 - t;
-    return [
-      mt ** 3 * a.x + 3 * mt ** 2 * t * c1[0] + 3 * mt * t ** 2 * c2[0] + t ** 3 * b.x,
-      mt ** 3 * a.y + 3 * mt ** 2 * t * c1[1] + 3 * mt * t ** 2 * c2[1] + t ** 3 * b.y,
-    ];
-  };
-  const routeD = (a, b, bend) => {
-    const { c1, c2 } = bez(a, b, bend);
-    return `M ${a.x * 8} ${a.y * 6} C ${c1[0] * 8} ${c1[1] * 6}, ${c2[0] * 8} ${c2[1] * 6}, ${b.x * 8} ${b.y * 6}`;
-  };
-  const showRoute = sel.id !== "home" && sel.mins;
-  const mainChip = showRoute ? bezPoint(home, sel, 1, 0.55) : null;
-  const altChip = showRoute ? bezPoint(home, sel, -1.15, 0.42) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* The Maps window can be dragged/resized — keep Leaflet's size in sync. */
+  useEffect(() => {
+    if (!mapReady || !mapDivRef.current) return;
+    const ro = new ResizeObserver(() => leafRef.current?.map.invalidateSize());
+    ro.observe(mapDivRef.current);
+    return () => ro.disconnect();
+  }, [mapReady]);
+
+  /* Fetch the real driving route Home -> selected place from OSRM
+     (cached per place in `routes`). Failure marks the place `failed`
+     and the draw effect falls back to a straight dashed estimasi line. */
+  useEffect(() => {
+    if (sel.id === "home" || routes[sel.id]) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${home.lon},${home.lat};${sel.lon},${sel.lat}?overview=full&geometries=geojson&alternatives=1`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.routes?.length) throw new Error("OSRM: no route");
+        const conv = (r) => ({ coords: r.geometry.coordinates.map(([lng, lat]) => [lat, lng]), duration: r.duration, distance: r.distance });
+        if (!cancelled) setRoutes((s) => ({ ...s, [sel.id]: { main: conv(data.routes[0]), alt: data.routes[1] ? conv(data.routes[1]) : null, failed: false } }));
+      } catch {
+        if (!cancelled) setRoutes((s) => ({ ...s, [sel.id]: { main: null, alt: null, failed: true } }));
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, routes]);
+
+  /* Draw pins + route for the current selection and frame the view. */
+  useEffect(() => {
+    const ctx = leafRef.current;
+    if (!mapReady || !ctx) return;
+    const { L, map, markers, routeGroup } = ctx;
+    map.invalidateSize();
+    for (const p of MAP_PLACES) {
+      const mk = markers.get(p.id);
+      if (!mk) continue;
+      mk.setIcon(pinIcon(L, p.id === "home" ? "home" : p.id === sel.id ? "sel" : "dot"));
+      mk.setZIndexOffset(p.id === sel.id ? 1000 : 0);
+    }
+    routeGroup.clearLayers();
+    if (sel.id === "home") { map.flyTo([home.lat, home.lon], 13, { duration: 0.6 }); return; }
+    const rt = routes[sel.id];
+    if (!rt) return; // fetch effect is on it; this effect re-runs when it lands
+    const frame = { paddingTopLeft: [280, 40], paddingBottomRight: [40, 40], duration: 0.6 };
+    if (rt.failed) {
+      const line = L.polyline([[home.lat, home.lon], [sel.lat, sel.lon]], { color: "#0A84FF", weight: 4, dashArray: "2 8", lineCap: "round" }).addTo(routeGroup);
+      map.flyToBounds(line.getBounds(), frame);
+      return;
+    }
+    if (rt.alt) L.polyline(rt.alt.coords, { color: "#8E8E93", weight: 5, opacity: 0.85 }).addTo(routeGroup);
+    L.polyline(rt.main.coords, { color: "#ffffff", weight: 9, opacity: 0.9 }).addTo(routeGroup);
+    const main = L.polyline(rt.main.coords, { color: "#0A84FF", weight: 5.5 }).addTo(routeGroup);
+    map.flyToBounds(main.getBounds(), frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, routes, mapReady]);
+
+  /* Route chip data: real OSRM numbers, or a straight-line estimasi
+     (haversine distance at ~35 km/h) when OSRM couldn't be reached. */
+  const routeInfo = sel.id !== "home" ? routes[sel.id] : null;
+  const estKm = haversineKm(home, sel);
   const stars = (r) => {
     const full = Math.round(parseFloat(r));
     return (
@@ -1398,128 +1501,42 @@ function Maps() {
         <div className="px-3 py-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[10.5px] opacity-50">Terms &amp; Conditions &gt;</div>
       </div>
 
-      {/* ================= Map area ================= */}
+      {/* ================= Map area — real OpenStreetMap via Leaflet ================= */}
       <div className="relative flex-1 overflow-hidden bg-[#E8E2CF] dark:bg-[#26301F]">
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <rect width="800" height="600" className="fill-[#E8E2CF] dark:fill-[#26301F]" />
-          {/* farmland patchwork */}
-          <ellipse cx="120" cy="90" rx="160" ry="85" className="fill-[#CBD8AE] dark:fill-[#33452A]" />
-          <ellipse cx="650" cy="80" rx="180" ry="95" className="fill-[#D8CF9F] dark:fill-[#3A3D27]" />
-          <ellipse cx="420" cy="300" rx="235" ry="155" className="fill-[#BCCF9E] dark:fill-[#2F422A]" />
-          <ellipse cx="90" cy="430" rx="165" ry="115" className="fill-[#D5C9A3] dark:fill-[#383B28]" />
-          <ellipse cx="705" cy="440" rx="185" ry="125" className="fill-[#C4D4A5] dark:fill-[#30422A]" />
-          <ellipse cx="300" cy="530" rx="210" ry="95" className="fill-[#AEC79B] dark:fill-[#2C3E28]" />
-          <rect x="470" y="120" width="130" height="80" rx="18" className="fill-[#E0D3AC] dark:fill-[#3B3E2A]" opacity="0.55" />
-          <rect x="40" y="250" width="110" height="76" rx="16" className="fill-[#CFC39E] dark:fill-[#363A26]" opacity="0.5" />
-          <rect x="590" y="300" width="120" height="84" rx="16" className="fill-[#E0D3AC] dark:fill-[#3B3E2A]" opacity="0.45" />
-          {/* urban blobs */}
-          <ellipse cx="240" cy="168" rx="95" ry="64" className="fill-[#DDD6C2] dark:fill-[#3D4034]" />
-          <ellipse cx="700" cy="252" rx="72" ry="50" className="fill-[#DDD6C2] dark:fill-[#3D4034]" />
-          <ellipse cx="546" cy="416" rx="58" ry="40" className="fill-[#E2DBC6] dark:fill-[#3A3D31]" />
-          {/* parks */}
-          <circle cx="212" cy="212" r="13" className="fill-[#7FA96B] dark:fill-[#47663C]" />
-          <circle cx="560" cy="182" r="16" className="fill-[#7FA96B] dark:fill-[#47663C]" />
-          <circle cx="646" cy="336" r="11" className="fill-[#7FA96B] dark:fill-[#47663C]" />
-          {/* Wonosalam hills */}
-          <path d="M-10 528 Q 200 472 410 508 T 810 500 V 610 H -10 Z" className="fill-[#8FAE7E] dark:fill-[#2E4429]" />
-          <path d="M-10 560 Q 240 512 470 544 T 810 536 V 610 H -10 Z" className="fill-[#75925F] dark:fill-[#2A3E26]" />
-          <path d="M352 548 L392 492 L432 548 Z" className="fill-[#6B8F57] dark:fill-[#243A20]" />
-          <path d="M420 556 L452 508 L484 556 Z" className="fill-[#6B8F57] dark:fill-[#243A20]" />
-          {/* Brantas river */}
-          <path d="M-10 168 C 150 140 260 192 420 158 S 700 118 810 138" fill="none" className="stroke-[#9FC3E8] dark:stroke-[#3E5F86]" strokeWidth="12" opacity="0.85" strokeLinecap="round" />
-          <path d="M-10 168 C 150 140 260 192 420 158 S 700 118 810 138" fill="none" className="stroke-[#B9D6F2] dark:stroke-[#4A6E9C]" strokeWidth="5" opacity="0.8" strokeLinecap="round" />
-          {/* toll road */}
-          <path d="M-10 96 C 250 68 550 84 810 58" fill="none" className="stroke-[#F2C94C]" strokeWidth="4" strokeDasharray="9 7" opacity="0.9" />
-          {/* secondary roads */}
-          <g fill="none" className="stroke-[#F3EFE0] dark:stroke-[#4A4A3C]" strokeWidth="2.5" opacity="0.8">
-            <path d="M150 60 C 160 220 140 400 156 560" />
-            <path d="M470 40 C 460 220 486 400 472 560" />
-            <path d="M620 180 C 610 320 632 440 618 560" />
-            <path d="M-10 330 C 260 312 540 336 810 318" />
-            <path d="M-10 478 C 260 462 540 486 810 470" />
-          </g>
-          {/* main roads with casing */}
-          <g fill="none" strokeLinecap="round">
-            <path d="M-10 206 C 200 186 420 200 810 236" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="9" />
-            <path d="M-10 206 C 200 186 420 200 810 236" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="6" />
-            <path d="M250 168 C 300 262 380 322 546 416" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="8" />
-            <path d="M250 168 C 300 262 380 322 546 416" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5.5" />
-            <path d="M546 416 C 622 380 682 322 706 262" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="8" />
-            <path d="M546 416 C 622 380 682 322 706 262" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5.5" />
-            <path d="M252 182 C 300 302 362 432 420 542" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="7" />
-            <path d="M252 182 C 300 302 362 432 420 542" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5" />
-            <path d="M540 426 C 400 472 200 522 -10 562" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="7" />
-            <path d="M540 426 C 400 472 200 522 -10 562" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5" />
-            <path d="M242 162 C 262 100 302 42 342 -10" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="7" />
-            <path d="M242 162 C 262 100 302 42 342 -10" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5" />
-          </g>
-          {/* routes: alternate (grey) under, fastest (blue) on top */}
-          {showRoute && <path d={routeD(home, sel, -1.15)} fill="none" className="stroke-[#9A958A] dark:stroke-[#7A7668]" strokeWidth="5" strokeLinecap="round" opacity="0.9" />}
-          {showRoute && <path d={routeD(home, sel, 1)} fill="none" className="stroke-[#0A84FF]" strokeWidth="5.5" strokeLinecap="round" />}
-          {/* map text labels */}
-          <g fontFamily="inherit">
-            <text x="196" y="118" fontSize="15" fontWeight="700" letterSpacing="2.5" className="fill-[#6E6752] dark:fill-[#B9B49A]" style={{ paintOrder: "stroke", stroke: "rgba(255,255,255,0.5)", strokeWidth: 3 }}>JOMBANG</text>
-            <text x="648" y="322" fontSize="12" fontWeight="700" letterSpacing="1.5" className="fill-[#6E6752] dark:fill-[#B9B49A]" style={{ paintOrder: "stroke", stroke: "rgba(255,255,255,0.5)", strokeWidth: 3 }}>MOJOKERTO</text>
-            <text x="428" y="138" fontSize="11" fontStyle="italic" className="fill-[#5B84B4] dark:fill-[#8FB2DC]" transform="rotate(-3 428 138)">Sungai Brantas</text>
-            <text x="512" y="66" fontSize="9.5" className="fill-[#9A8A4A] dark:fill-[#C9B96A]">Tol Trans Jawa</text>
-            <text x="428" y="196" fontSize="9.5" className="fill-[#8A8168] dark:fill-[#A39D83]" transform="rotate(2 428 196)">Jl. Raya Mojoagung</text>
-            <text x="330" y="316" fontSize="9.5" className="fill-[#8A8168] dark:fill-[#A39D83]" transform="rotate(50 330 316)">Jl. KH. Hasyim Asy&apos;ari</text>
-            <text x="352" y="588" fontSize="10.5" fontStyle="italic" className="fill-[#4E6B3E] dark:fill-[#93BC7E]">Gn. Anjasmoro</text>
-            <text x="24" y="548" fontSize="11" className="fill-[#8A8168] dark:fill-[#A39D83]">Kediri</text>
-            <text x="724" y="26" fontSize="11" className="fill-[#8A8168] dark:fill-[#A39D83]">Surabaya</text>
-          </g>
-        </svg>
-
-        {/* scale bar */}
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center opacity-80 pointer-events-none text-neutral-700 dark:text-neutral-200">
-          <div className="flex justify-between w-[168px] text-[9px] font-semibold leading-none"><span>0</span><span>2</span><span>4</span><span>6 km</span></div>
-          <div className="flex w-[168px] h-[5px] mt-0.5 ring-1 ring-black/40 dark:ring-white/40"><span className="flex-1 bg-black/70 dark:bg-white/80" /><span className="flex-1 bg-white/85 dark:bg-black/60" /><span className="flex-1 bg-black/70 dark:bg-white/80" /></div>
-        </div>
+        <div ref={mapDivRef} className="absolute inset-0 z-0" />
 
         {/* avatar + right controls */}
-        <div className="absolute top-2.5 right-2.5 z-20"><Avatar size={30} className="ring-2 ring-white/70 shadow" /></div>
-        <div className="absolute right-2.5 top-[92px] z-10 flex flex-col gap-2">
+        <div className="absolute top-2.5 right-2.5 z-[1060]"><Avatar size={30} className="ring-2 ring-white/70 shadow" /></div>
+        <div className="absolute right-2.5 top-[92px] z-[1060] flex flex-col gap-2">
           <button title="3D" className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 text-[11px] font-bold grid place-items-center hover:bg-white dark:hover:bg-neutral-700">3D</button>
           <button title="Compass" className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Compass size={16} /></button>
           <button title="My Location" onClick={() => select(home)} className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Navigation size={15} className="text-[#0a84ff]" /></button>
         </div>
 
-        {/* route chips */}
-        {showRoute && mainChip && (
-          <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${mainChip[0]}%`, top: `${mainChip[1]}%` }}>
-            <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">{sel.mins} mnt · Tercepat</span>
+        {/* route chips — real OSRM duration + distance, top-center/right
+            of the map so they never hide behind the place card */}
+        {sel.id !== "home" && (
+          <div className="absolute top-3 z-[1050] -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-none" style={{ left: "calc(50% + 118px)" }}>
+            {!routeInfo && (
+              <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">Menghitung rute…</span>
+            )}
+            {routeInfo && !routeInfo.failed && (
+              <>
+                <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">{fmtDur(routeInfo.main.duration)} · Tercepat · {fmtKm(routeInfo.main.distance)}</span>
+                {routeInfo.alt && (
+                  <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">{fmtDur(routeInfo.alt.duration)} · {fmtKm(routeInfo.alt.distance)}</span>
+                )}
+              </>
+            )}
+            {routeInfo?.failed && (
+              <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">±{fmtDur(estKm / 35 * 3600)} · {fmtKm(estKm * 1000)} · estimasi</span>
+            )}
           </div>
         )}
-        {showRoute && altChip && (
-          <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${altChip[0]}%`, top: `${altChip[1]}%` }}>
-            <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">{sel.altMins} mnt</span>
-          </div>
-        )}
-
-        {/* place pins + labels */}
-        {MAP_PLACES.map((p) => {
-          const isSel = sel.id === p.id;
-          return (
-            <div key={p.id} className="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-              {MAP_LABELLED.includes(p.id) && (
-                <span className="text-[10px] font-semibold text-[#4A4436] dark:text-[#E5E0CC] leading-none mb-0.5 pointer-events-none" style={{ textShadow: "0 1px 0 rgba(255,255,255,0.75), 0 0 5px rgba(255,255,255,0.8)" }}>{MAP_LABEL_TEXT[p.id]}</span>
-              )}
-              <button onClick={() => select(p)} title={p.name} className="grid place-items-center rounded-full shrink-0 transition-transform hover:scale-110">
-                {isSel
-                  ? <span className="w-10 h-10 rounded-full bg-[#F7518E] ring-4 ring-white shadow-lg grid place-items-center text-white"><p.Icon size={18} /></span>
-                  : p.id === "home"
-                    ? <span className="w-4 h-4 rounded-full bg-[#0A84FF] ring-[3px] ring-white shadow" />
-                    : <span className="w-[22px] h-[22px] rounded-full bg-white shadow ring-1 ring-black/10 grid place-items-center text-neutral-500"><p.Icon size={12} /></span>}
-              </button>
-            </div>
-          );
-        })}
-
-        <div className="absolute bottom-1.5 right-2.5 z-10 text-[9.5px] opacity-60 pointer-events-none">Peta ilustrasi Kab. Jombang — bukan untuk navigasi</div>
 
         {/* ================= Place detail card ================= */}
         {cardOpen && (
-          <div className="absolute left-3 top-3 z-20 w-[248px] max-h-[calc(100%-24px)] overflow-y-auto rounded-2xl bg-white/92 dark:bg-neutral-800/92 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-3.5">
+          <div className="absolute left-3 top-3 z-[1100] w-[248px] max-h-[calc(100%-24px)] overflow-y-auto rounded-2xl bg-white/92 dark:bg-neutral-800/92 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-3.5">
             <button onClick={() => setCardOpen(false)} title="Close" className="absolute right-2.5 top-2.5 p-1 rounded-full opacity-50 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"><X size={14} /></button>
             <div className="text-[10px] font-semibold tracking-wide opacity-40 flex items-center gap-1"><Share size={10} /> TEMPAT</div>
             <div className="text-center mt-1">
