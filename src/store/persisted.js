@@ -1,0 +1,128 @@
+/* Persistence for the demo state (shared FS, Notes, Calendar, Trash).
+   One versioned localStorage key holds everything the visitor can change, so
+   the "Mac" remembers renames, new files, notes and events across reloads.
+   Seeds/defaults live in code (constants) — a fresh visitor gets the curated
+   demo, and "Reset demo data" (Settings → About, or `reset-demo` in Terminal)
+   restores exactly this state. */
+import dayjs from "dayjs";
+import { FS_ROOT, ICLOUD_ROOT } from "@/constants/fs";
+
+export const STORAGE_KEY = "rizqi-mac-state-v1";
+
+export const clone = (x) => JSON.parse(JSON.stringify(x));
+
+export const DEFAULT_NOTES = [
+  { id: 1, folder: "Notes", body: "Portfolio ideas\n\nAdd guestbook app, animate dock, ship v2.\nFinder should feel like the REAL Finder.", updated: "2026-11-28" },
+  { id: 2, folder: "Notes", body: "Client checklist\n\nBrief → wireframe → build → deploy → handover.", updated: "2026-11-26" },
+  { id: 3, folder: "Ideas", body: "App ideas for this portfolio Mac\n\n• Guestbook\n• Mini games folder\n• Live weather via wttr.in", updated: "2026-11-24" },
+];
+
+/* Calendar seeds are relative to "today" so the demo always has nearby events.
+   Once saved to localStorage they stay on those fixed dates (like real events). */
+export function seedCalendarEvents() {
+  const today = dayjs();
+  const seed = {};
+  seed[today.format("YYYY-MM-DD")] = [{ title: "Portfolio v2 kickoff", time: "15:00", cal: "Work" }];
+  seed[today.add(2, "day").format("YYYY-MM-DD")] = [{ title: "Call with KirimAja", time: "10:00", cal: "Clients" }];
+  seed[today.subtract(3, "day").format("YYYY-MM-DD")] = [{ title: "Deploy day 🚀", time: "09:00", cal: "Work" }];
+  return seed;
+}
+
+/* The three demo files that start out in the Trash (names only — no FS nodes). */
+export const DEFAULT_TRASH = ["old-logo-final-v2.png", "draft-portfolio-2024.zip", "Untitled-1.psd"]
+  .map((name, i) => ({ id: `seed-${i}`, name, node: null, root: null, parentPath: null }));
+
+/* Appearance / desktop preferences (Settings → Appearance + desktop widgets).
+   accent holds a hex, or the special value "multicolor" (resolves to the
+   system blue, like macOS Multicolor). highlight holds a hex or "accent"
+   (follow the accent colour). folderColor holds a hex or "automatic".
+   widgets maps each desktop widget id to its visibility. */
+export const DEFAULT_PREFS = {
+  appearanceMode: "light", // "light" | "dark" | "auto" (auto = system)
+  accent: "multicolor",
+  highlight: "accent",
+  widgetStyle: "default", // "default" | "dark" | "clear" | "tinted"
+  folderColor: "automatic",
+  sidebarSize: "medium", // "small" | "medium" | "large"
+  tintWindows: false,
+  scrollBars: "auto", // "auto" | "scrolling" | "always"
+  widgets: { clock: true, calendar: true, weather: true, date: false, clockDigital: false },
+};
+
+export function defaultPersistedState() {
+  return {
+    fs: clone(FS_ROOT),
+    icloud: clone(ICLOUD_ROOT),
+    notes: clone(DEFAULT_NOTES),
+    calendarEvents: seedCalendarEvents(),
+    trash: clone(DEFAULT_TRASH),
+    prefs: clone(DEFAULT_PREFS),
+  };
+}
+
+/* Merge a saved prefs object over the defaults, key by key, so states saved
+   before the prefs slice existed (or with partial prefs) still load. */
+function sanePrefs(raw) {
+  const d = clone(DEFAULT_PREFS);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return d;
+  const out = { ...d };
+  if (["light", "dark", "auto"].includes(raw.appearanceMode)) out.appearanceMode = raw.appearanceMode;
+  if (typeof raw.accent === "string" && raw.accent) out.accent = raw.accent;
+  if (typeof raw.highlight === "string" && raw.highlight) out.highlight = raw.highlight;
+  if (["default", "dark", "clear", "tinted"].includes(raw.widgetStyle)) out.widgetStyle = raw.widgetStyle;
+  if (typeof raw.folderColor === "string" && raw.folderColor) out.folderColor = raw.folderColor;
+  if (["small", "medium", "large"].includes(raw.sidebarSize)) out.sidebarSize = raw.sidebarSize;
+  if (typeof raw.tintWindows === "boolean") out.tintWindows = raw.tintWindows;
+  if (["auto", "scrolling", "always"].includes(raw.scrollBars)) out.scrollBars = raw.scrollBars;
+  if (raw.widgets && typeof raw.widgets === "object" && !Array.isArray(raw.widgets)) {
+    out.widgets = { ...d.widgets };
+    for (const k of Object.keys(d.widgets)) if (typeof raw.widgets[k] === "boolean") out.widgets[k] = raw.widgets[k];
+  }
+  return out;
+}
+
+const isDirTree = (x) => !!x && typeof x === "object" && x.t === "dir" && Array.isArray(x.kids);
+
+/* Read + validate the saved state. Every slice falls back to its default when
+   missing or corrupt, so a bad payload can never break the desktop. */
+export function loadPersistedState() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    const d = defaultPersistedState();
+    return {
+      fs: isDirTree(data.fs) ? data.fs : d.fs,
+      icloud: isDirTree(data.icloud) ? data.icloud : d.icloud,
+      notes: Array.isArray(data.notes) ? data.notes : d.notes,
+      calendarEvents: data.calendarEvents && typeof data.calendarEvents === "object" && !Array.isArray(data.calendarEvents) ? data.calendarEvents : d.calendarEvents,
+      trash: Array.isArray(data.trash) ? data.trash : d.trash,
+      prefs: sanePrefs(data.prefs),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function savePersistedState(state) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      fs: state.fsRoot,
+      icloud: state.icloudRoot,
+      notes: state.notes,
+      calendarEvents: state.calendarEvents,
+      trash: state.trashItems,
+      prefs: state.prefs,
+    }));
+  } catch {
+    /* storage full / private mode — the demo keeps working in memory */
+  }
+}
+
+export function clearPersistedState() {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+}

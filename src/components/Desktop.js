@@ -1,0 +1,1002 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import dayjs from "dayjs";
+import clsx from "clsx";
+import {
+  Wifi, WifiOff, Bluetooth, Moon, Search, Sun, Volume2, Airplay,
+  X, Minus, Plus, CloudSun, CalendarDays, Sparkles,
+  CircleUserRound, Lock, Zap, Power,
+  Play, Pause, SkipBack, SkipForward, Radio, PanelLeft, Calculator, Clock, Contrast,
+  Volume1, Camera, Timer, AudioWaveform,
+} from "lucide-react";
+import AppleLogo from "./AppleLogo";
+import TrackArt from "./TrackArt";
+import { Toggle } from "./Settings";
+import { useStore } from "@/store/useStore";
+import { APPS, appById, AppContent, AppIcon } from "./apps";
+import { ME, PROJECTS, SOCIALS, WALLPAPERS, WEATHER, TRACKS, accentHex } from "@/constants/data";
+import { HOME_PATH } from "@/constants/fs";
+
+/* Reactive media query (client-only; false during prerender). */
+function useMedia(q) {
+  const [m, setM] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const fn = () => setM(mq.matches);
+    fn();
+    mq.addEventListener("change", fn);
+    return () => mq.removeEventListener("change", fn);
+  }, [q]);
+  return m;
+}
+
+/* ---------------- Window ---------------- */
+function Win({ w }) {
+  const { focusApp, closeApp, minimizeApp, toggleMax, moveWindow, resizeWindow, dark, aboutAppId } = useStore();
+  /* "Tint window background with wallpaper color" (Settings → Appearance):
+     a fixed violet tint from the Monterey palette, mixed over the normal
+     window background. The About windows keep their solid card colour. */
+  const tintWindows = useStore((s) => s.prefs.tintWindows);
+  const tintStyle = tintWindows && w.appId !== "aboutmac" && w.appId !== "aboutapp"
+    ? { backgroundColor: dark ? "color-mix(in srgb, #5b4bc4 18%, rgba(24,24,28,0.94))" : "color-mix(in srgb, #7a5af8 9%, rgba(255,255,255,0.94))" }
+    : null;
+  const ref = useRef(null);
+  const app = appById(w.appId);
+  /* The generic About panel speaks for its target app: while it's focused
+     the menu bar shows the target app's name, not "About". */
+  const focusTitle = w.appId === "aboutapp" ? (appById(aboutAppId)?.title || app.title) : app.title;
+  const mobile = useMedia("(max-width: 640px)");
+  useEffect(() => { if (ref.current) gsap.fromTo(ref.current, { scale: 0.96, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "power2.out" }); }, []);
+  const startDrag = (e) => {
+    if (w.maximized || e.target.closest("button")) return;
+    focusApp(w.uid, focusTitle);
+    const sx = e.clientX - w.x, sy = e.clientY - w.y;
+    const mv = (ev) => {
+      let nx = ev.clientX - sx, ny = ev.clientY - sy;
+      if (mobile) {
+        /* Keep the title bar reachable: at least ~84px of the window
+           stays on-screen horizontally, and the bar never leaves the
+           lower part of the screen either. */
+        nx = Math.max(-(w.w - 84), Math.min(nx, window.innerWidth - 84));
+        ny = Math.max(28, Math.min(ny, window.innerHeight - 110));
+      } else {
+        nx = Math.max(0, nx); ny = Math.max(28, ny);
+      }
+      moveWindow(w.uid, nx, ny);
+    };
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  };
+  const startResize = (e) => {
+    e.stopPropagation();
+    const sx = e.clientX, sy = e.clientY, sw = w.w, sh = w.h;
+    const mv = (ev) => resizeWindow(w.uid, sw + ev.clientX - sx, sh + ev.clientY - sy);
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  };
+  if (w.minimized) return null;
+  let style;
+  if (w.maximized) {
+    style = { left: 0, top: 28, width: "100%", height: "calc(100% - 28px)", zIndex: w.z, borderRadius: 0 };
+  } else if (mobile) {
+    /* Phone fit (≤640px only; desktop rendering is untouched): clamp the
+       window into the viewport with small margins — width ≤ 100vw − 16,
+       height leaves room for the menu bar (28) and the Dock zone (~88) —
+       and pull its position on-screen so the title bar stays reachable. */
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const availH = Math.max(220, vh - 28 - 88);
+    const width = Math.min(w.w, vw - 16);
+    const height = Math.min(w.h, availH);
+    const x = Math.max(8, Math.min(w.x, vw - width - 8));
+    const y = Math.max(32, Math.min(w.y, Math.max(32, vh - 140)));
+    style = { left: x, top: y, width, height, zIndex: w.z, maxWidth: "100vw", maxHeight: "calc(100dvh - 28px - 88px)" };
+  } else {
+    style = { left: w.x, top: w.y, width: w.w, height: w.h, zIndex: w.z };
+  }
+  return (
+    <section ref={ref} onPointerDown={() => focusApp(w.uid, focusTitle)} style={{ ...style, ...tintStyle }}
+      className={clsx("absolute flex flex-col overflow-hidden shadow-2xl shadow-black/40 ring-1 ring-black/20 backdrop-blur-2xl",
+        (w.appId === "aboutmac" || w.appId === "aboutapp")
+          ? (dark ? "bg-[#1e1e1e] text-neutral-100" : "bg-[#ececec] text-neutral-800")
+          : w.appId === "settings"
+            ? (dark ? "bg-[#1e1e1e] text-neutral-100" : "bg-[#f5f5f7] text-neutral-800")
+            : (dark ? "bg-neutral-900/90 text-neutral-100" : "bg-white/90 text-neutral-800"),
+        !w.maximized && (w.appId === "finder" ? "rounded-[20px]" : "rounded-xl"))}>
+      <header onPointerDown={startDrag} onDoubleClick={() => { if (!app.fixed) toggleMax(w.uid); }}
+        className={clsx("h-10 shrink-0 flex items-center px-3 gap-2 select-none cursor-grab active:cursor-grabbing",
+          (app.hideTitle || w.appId === "settings") ? "bg-transparent" : (dark ? "bg-white/5" : "bg-black/[0.04]"))}>
+        <div className="flex gap-2 group">
+          <button aria-label="Close" onClick={() => closeApp(w.uid)} className="w-3.5 h-3.5 rounded-full bg-[#ff5f57] grid place-items-center text-black/60"><X size={9} className="opacity-0 group-hover:opacity-100" /></button>
+          <button aria-label="Minimize" onClick={() => minimizeApp(w.uid)} className="w-3.5 h-3.5 rounded-full bg-[#febc2e] grid place-items-center text-black/60"><Minus size={9} className="opacity-0 group-hover:opacity-100" /></button>
+          <button aria-label="Maximize" onClick={() => { if (!app.fixed) toggleMax(w.uid); }} className={`w-3.5 h-3.5 rounded-full bg-[#28c840] grid place-items-center text-black/60 ${app.fixed ? "opacity-40" : ""}`}><Plus size={9} className="opacity-0 group-hover:opacity-100" /></button>
+        </div>
+        {app.hideTitle
+          ? <div className="flex-1" />
+          : (<div className="flex-1 text-center text-[13px] font-medium flex items-center justify-center gap-1.5">
+              <AppIcon app={app} className="w-4 h-4" />{app.title}
+            </div>)}
+        <div className="w-14" />
+      </header>
+      <div className="flex-1 overflow-auto relative"><AppContent appId={w.appId} /></div>
+      {!w.maximized && !app.fixed && <div onPointerDown={startResize} className="absolute bottom-0 right-0 w-5 h-5 cursor-nwse-resize" />}
+    </section>
+  );
+}
+
+/* ---------------- Dock ----------------
+   Real macOS magnification: each icon's size is a smooth function of the
+   cursor's distance to its (rest-state) centre — hovered icon peaks at
+   1.45×, neighbours fall off with a smoothstep curve, and because the
+   icons' actual width/height grow, the Dock grows with them. Sizes are
+   written straight to the DOM inside requestAnimationFrame (no React
+   re-render per mousemove); slot centres are cached on pointer-enter
+   while everything is at rest size, which keeps the maths stable.
+   On phones the base icon shrinks and the Dock scrolls horizontally. */
+function Dock() {
+  const { windows, openApp, trashItems } = useStore();
+  const mobile = useMedia("(max-width: 640px)");
+  const BASE = mobile ? 34 : 44;
+  const MAX = 1.45, RANGE = mobile ? 84 : 118;
+  const dockApps = APPS.filter((a) => ["finder", "safari", "mail", "photos", "music", "terminal", "notes", "calendar", "weather", "maps", "settings", "siri"].includes(a.id));
+  const itemRefs = useRef([]);
+  const centersRef = useRef(null);
+  const rafRef = useRef(0);
+  const setItemRef = (i) => (el) => { itemRefs.current[i] = el; };
+
+  const measure = () => {
+    centersRef.current = itemRefs.current.map((el) => {
+      if (!el) return 0;
+      const r = el.getBoundingClientRect();
+      return r.left + r.width / 2;
+    });
+  };
+  const applySizes = (clientX) => {
+    const centers = centersRef.current || [];
+    itemRefs.current.forEach((el, i) => {
+      if (!el) return;
+      let scale = 1;
+      if (clientX !== null && centers[i]) {
+        const d = Math.min(1, Math.abs(clientX - centers[i]) / RANGE);
+        const t = 1 - d;
+        scale = 1 + (MAX - 1) * (t * t * (3 - 2 * t));
+      }
+      const px = `${Math.round(BASE * scale)}px`;
+      el.style.width = px; el.style.height = px;
+    });
+  };
+  const onMove = (e) => {
+    if (e.pointerType === "touch") return; /* let touch scroll the dock */
+    if (!centersRef.current) measure();
+    const x = e.clientX;
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => applySizes(x));
+  };
+  const onLeave = () => {
+    cancelAnimationFrame(rafRef.current);
+    centersRef.current = null;
+    applySizes(null);
+  };
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  /* When the breakpoint flips, drop cached centres and reset sizes. */
+  useEffect(() => { centersRef.current = null; applySizes(null); }, [mobile]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const itemCls = "relative shrink-0 transition-[width,height] duration-100 ease-out";
+  const itemStyle = { width: BASE, height: BASE };
+  return (
+    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[9990] flex items-end gap-1.5 px-2.5 py-2 rounded-[22px] bg-white/25 dark:bg-black/30 backdrop-blur-2xl ring-1 ring-white/30 shadow-xl max-w-[calc(100vw-12px)] overflow-x-auto sm:overflow-visible no-scrollbar"
+      onPointerMove={onMove} onPointerLeave={onLeave} onPointerCancel={onLeave}>
+      <button ref={setItemRef(0)} title="Launchpad" onClick={() => useStore.getState().set({ launchpad: true })}
+        className={itemCls} style={itemStyle}>
+        <img src="/icons/launchpad.svg" alt="Launchpad" draggable={false} className="w-full h-full drop-shadow" /></button>
+      {dockApps.map((a, i) => {
+        const running = windows.some((w) => w.appId === a.id);
+        return (
+          <button key={a.id} ref={setItemRef(i + 1)} title={a.title} onClick={() => openApp(a.id, a)}
+            className={itemCls} style={itemStyle}>
+            <AppIcon app={a} className="w-full h-full drop-shadow" />
+            {running && <span className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/90" />}
+          </button>
+        );
+      })}
+      <div className="w-px self-stretch bg-white/30 mx-0.5 shrink-0" />
+      <button ref={setItemRef(dockApps.length + 1)} title="Trash" onClick={() => openApp("trash", appById("trash"))}
+        className={itemCls} style={itemStyle}>
+        <img src={trashItems.length ? "/icons/trash-full.svg" : "/icons/trash.svg"} alt="Trash" draggable={false} className="w-full h-full drop-shadow" /></button>
+    </div>
+  );
+}
+
+/* ---------------- Widgets ----------------
+   Tahoe glass widget set (top-left): analog Clock + month Calendar
+   squares, a wide Weather widget, and two optional extras (Date card,
+   digital Clock card) that ship hidden. Style comes from Settings →
+   Appearance → "Icon & widget style" (prefs.widgetStyle): Default
+   follows light/dark, Dark is always dark glass, Clear is the bright
+   translucent glass from Rizqi's reference, Tinted mixes the accent in.
+   Right-clicking a widget offers Remove / Edit Widgets; visibility is
+   persisted in prefs.widgets. */
+function AnalogClock({ now }) {
+  const sec = now.second(), min = now.minute(), hr = now.hour() % 12;
+  const sDeg = sec * 6, mDeg = (min + sec / 60) * 6, hDeg = (hr + min / 60) * 30;
+  return (
+    <svg viewBox="0 0 100 100" className="w-[124px] h-[124px]" role="img" aria-label={`Clock showing ${now.format("h:mm A")}`}>
+      <circle cx="50" cy="50" r="48" fill="rgba(255,255,255,0.05)" stroke="currentColor" strokeOpacity="0.25" />
+      {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => {
+        const a = (n * 30 * Math.PI) / 180;
+        return (
+          <text key={n} x={50 + 37 * Math.sin(a)} y={50 - 37 * Math.cos(a) + 3.5} textAnchor="middle"
+            fontSize="10.5" fontWeight={n % 3 === 0 ? 700 : 500} fill="currentColor" opacity={n % 3 === 0 ? 1 : 0.8}>{n}</text>
+        );
+      })}
+      <g transform={`rotate(${hDeg} 50 50)`}><line x1="50" y1="54" x2="50" y2="27" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" /></g>
+      <g transform={`rotate(${mDeg} 50 50)`}><line x1="50" y1="54" x2="50" y2="17" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></g>
+      <g transform={`rotate(${sDeg} 50 50)`}><line x1="50" y1="57" x2="50" y2="14" stroke="#FF9500" strokeWidth="1.3" strokeLinecap="round" /></g>
+      <circle cx="50" cy="50" r="2.6" fill="currentColor" />
+      <circle cx="50" cy="50" r="1.2" fill="#FF9500" />
+    </svg>
+  );
+}
+
+function CalendarWidget({ now, onGlass }) {
+  const firstDow = now.startOf("month").day();
+  const cells = [...Array(firstDow).fill(null), ...Array.from({ length: now.daysInMonth() }, (_, i) => i + 1)];
+  return (
+    <div className="w-full h-full flex flex-col p-[10px]">
+      <div className="text-[11px] font-bold uppercase tracking-[0.08em] leading-[15px]">{now.format("MMMM")}</div>
+      <div className="grid grid-cols-7 mt-[3px] text-center">
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} className="text-[8.5px] font-semibold opacity-50 h-[13px]">{d}</div>)}
+      </div>
+      <div className="grid grid-cols-7 text-center flex-1 items-center">
+        {cells.map((d, i) => (
+          <div key={i} className="flex items-center justify-center h-4">
+            {d && (d === now.date()
+              ? <span className={`w-4 h-4 rounded-full grid place-items-center text-[9.5px] font-bold ${onGlass ? "bg-white text-neutral-900" : "text-white"}`}
+                  style={onGlass ? undefined : { background: "var(--accent)" }}>{d}</span>
+              : <span className="text-[9.5px] opacity-90">{d}</span>)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const WIDGET_DEFS = [
+  { id: "clock", name: "Clock" },
+  { id: "calendar", name: "Calendar" },
+  { id: "weather", name: "Weather" },
+  { id: "date", name: "Date" },
+  { id: "clockDigital", name: "Clock (Digital)" },
+];
+
+function Widgets() {
+  const prefs = useStore((s) => s.prefs);
+  const dark = useStore((s) => s.dark);
+  const setPref = useStore((s) => s.setPref);
+  const [now, setNow] = useState(() => dayjs());
+  const [menu, setMenu] = useState(null); // {x, y, id}
+  const [editOpen, setEditOpen] = useState(false);
+  useEffect(() => { const t = setInterval(() => setNow(dayjs()), 1000); return () => clearInterval(t); }, []);
+
+  const vis = prefs.widgets || {};
+  const setVis = (id, v) => setPref({ widgets: { ...vis, [id]: v } });
+  const onGlass = prefs.widgetStyle !== "default" || dark;
+  const glassCls = {
+    default: dark ? "bg-black/40 text-white ring-white/15" : "bg-white/70 text-neutral-800 ring-black/[0.06]",
+    dark: "bg-black/45 text-white ring-white/15",
+    clear: "bg-white/10 text-white ring-white/25 backdrop-saturate-[1.8]",
+    tinted: "text-white ring-white/20",
+  }[prefs.widgetStyle] || "";
+  const glassStyle = prefs.widgetStyle === "tinted"
+    ? { background: "color-mix(in srgb, var(--accent) 30%, rgba(255,255,255,0.06))" } : undefined;
+  const glass = `rounded-[26px] backdrop-blur-2xl shadow-lg ring-1 ${glassCls}`;
+  const onCtx = (id) => (e) => { e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, id }); };
+
+  return (
+    <div className="absolute left-4 top-12 z-0 hidden sm:flex flex-col gap-3 select-none">
+      {(vis.clock || vis.calendar) && (
+        <div className="flex gap-3">
+          {vis.clock && (
+            <div onContextMenu={onCtx("clock")} className={`${glass} w-[150px] h-[150px] grid place-items-center`} style={glassStyle}>
+              <AnalogClock now={now} />
+            </div>
+          )}
+          {vis.calendar && (
+            <div onContextMenu={onCtx("calendar")} className={`${glass} w-[150px] h-[150px]`} style={glassStyle}>
+              <CalendarWidget now={now} onGlass={onGlass} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {vis.weather && (
+        <div onContextMenu={onCtx("weather")} className={`${glass} w-[312px] p-4`} style={glassStyle}>
+          <div className="flex justify-between items-start">
+            <div>
+              <div className="font-medium text-[15px] leading-tight">{WEATHER.city}</div>
+              <div className="text-[38px] font-light leading-[1.05]">{WEATHER.temp}°</div>
+            </div>
+            <div className="text-right">
+              <CloudSun size={20} className="ml-auto" />
+              <div className="text-xs mt-1">{WEATHER.condition}</div>
+              <div className="text-xs opacity-80">H:{WEATHER.hi}° L:{WEATHER.lo}°</div>
+            </div>
+          </div>
+          <div className="h-px bg-current opacity-15 my-2.5" />
+          <div className="flex justify-between">
+            {WEATHER.hourly.map(([t, temp], i) => {
+              const hr = t === "Now" ? null : Number(t.slice(0, 2));
+              const label = hr === null ? "Now" : `${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? "PM" : "AM"}`;
+              return (
+                <div key={t} className="flex flex-col items-center">
+                  <span className="text-[10px] opacity-75">{label}</span>
+                  {i === 0 ? <CloudSun size={14} className="my-1" /> : <Sun size={14} className="my-1" />}
+                  <span className="text-xs font-medium">{temp}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {vis.date && (
+        <div onContextMenu={onCtx("date")} className={`${glass} w-[312px] p-4`} style={glassStyle}>
+          <div className={`text-xs font-semibold uppercase ${onGlass ? "text-white/85" : "text-rose-500"}`}>{now.format("dddd")}</div>
+          <div className="text-4xl font-light">{now.format("D")}</div>
+          <div className="text-sm opacity-70">{now.format("MMMM YYYY")} · No events today</div>
+        </div>
+      )}
+
+      {vis.clockDigital && (
+        <div onContextMenu={onCtx("clockDigital")} className={`${glass} w-[312px] p-4`} style={glassStyle}>
+          <div className="text-3xl font-light tabular-nums">{now.format("HH:mm")}<span className="text-lg opacity-60">:{now.format("ss")}</span></div>
+          <div className="text-xs opacity-70 flex items-center gap-1 mt-0.5"><CalendarDays size={12} /> Jakarta · WIB (UTC+7)</div>
+        </div>
+      )}
+
+      {/* Widget context menu (macOS style, same chrome as the menu-bar
+          dropdowns): Remove Widget / Edit Widgets... */}
+      {menu && (
+        <>
+          <div className="fixed inset-0 z-[9998]" onClick={() => setMenu(null)}
+            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(null); }} />
+          <div className="fixed z-[9999] w-52 rounded-xl bg-white/85 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-1.5 text-sm text-neutral-800 dark:text-white"
+            style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 110) }}>
+            <button onClick={() => { setVis(menu.id, false); setMenu(null); }}
+              className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">Remove Widget</button>
+            <button onClick={() => { setEditOpen(true); setMenu(null); }}
+              className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">Edit Widgets...</button>
+          </div>
+        </>
+      )}
+
+      {/* Edit Widgets panel: every widget (including removed ones) with a
+          switch, so anything can be brought back. */}
+      {editOpen && (
+        <div className="fixed inset-0 z-[9997] bg-black/25 backdrop-blur-[2px] grid place-items-center" onClick={() => setEditOpen(false)}>
+          <div className="w-[300px] rounded-2xl bg-white/90 dark:bg-neutral-900/95 backdrop-blur-2xl shadow-2xl p-4 text-neutral-800 dark:text-white" onClick={(e) => e.stopPropagation()}>
+            <div className="font-semibold text-[15px]">Edit Widgets</div>
+            <p className="text-xs opacity-60 mt-0.5 mb-2">Choose which widgets appear on the desktop.</p>
+            <div className="divide-y divide-black/5 dark:divide-white/5">
+              {WIDGET_DEFS.map((wd) => (
+                <div key={wd.id} className="flex items-center py-2.5">
+                  <span className="flex-1 text-sm">{wd.name}</span>
+                  <Toggle on={!!vis[wd.id]} onClick={() => setVis(wd.id, !vis[wd.id])} />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end mt-3">
+              <button onClick={() => setEditOpen(false)} className="px-3.5 py-1.5 text-sm rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15">Done</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Overlays ---------------- */
+function Launchpad() {
+  const { set, openApp } = useStore();
+  const [q, setQ] = useState("");
+  const list = APPS.filter((a) => !["aboutmac", "aboutapp"].includes(a.id) && a.title.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="absolute inset-0 z-[9995] bg-black/30 backdrop-blur-2xl flex flex-col items-center pt-16" onClick={() => set({ launchpad: false })}>
+      <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Search"
+        className="w-64 text-center bg-white/20 text-white placeholder-white/60 rounded-lg py-1.5 outline-none ring-1 ring-white/30 mb-10" />
+      <div className="grid grid-cols-4 sm:grid-cols-6 gap-x-8 gap-y-7 px-8" onClick={(e) => e.stopPropagation()}>
+        {list.map((a) => (
+          <button key={a.id} onClick={() => openApp(a.id, a)} className="flex flex-col items-center gap-1.5 w-16">
+            <AppIcon app={a} className="w-14 h-14 drop-shadow-lg" />
+            <span className="text-white text-xs drop-shadow">{a.title}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+function Spotlight() {
+  const { set, openApp } = useStore();
+  const [q, setQ] = useState("");
+  const apps = APPS.filter((a) => !["aboutmac", "aboutapp"].includes(a.id) && a.title.toLowerCase().includes(q.toLowerCase()));
+  const projs = PROJECTS.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="absolute inset-0 z-[9996]" onClick={() => set({ spotlight: false })}>
+      <div className="mx-auto mt-32 w-[min(560px,90vw)] rounded-2xl overflow-hidden bg-white/85 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl text-neutral-800 dark:text-white" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-black/10 dark:border-white/10">
+          <Search className="opacity-50" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Spotlight Search"
+            className="flex-1 bg-transparent outline-none text-lg" onKeyDown={(e) => { if (e.key === "Enter" && apps[0]) openApp(apps[0].id, apps[0]); }} /></div>
+        <div className="max-h-72 overflow-auto p-2">
+          {apps.map((a) => <button key={a.id} onClick={() => openApp(a.id, a)} className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-blue-500 hover:text-white text-left">
+            <AppIcon app={a} className="w-7 h-7 shrink-0" />{a.title}<span className="ml-auto text-xs opacity-60">Application</span></button>)}
+          {projs.map((p) => <button key={p.id} onClick={() => openApp("safari", appById("safari"))} className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-blue-500 hover:text-white text-left">
+            <span className={clsx("w-7 h-7 rounded-md bg-gradient-to-br grid place-items-center text-white text-xs font-bold", p.color)}>{p.name[0]}</span>{p.name}<span className="ml-auto text-xs opacity-60">Project</span></button>)}
+          {apps.length + projs.length === 0 && <div className="p-4 text-sm opacity-60">No results for “{q}”</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+/* Control Center — macOS Tahoe floating tiles, geometry taken LITERALLY
+   from Rizqi's dimension blueprint: total width 236 (113 + 9.2 + 113),
+   every gap 9.2px. Wi-Fi / Focus / Dark Mode / Voice Memo capsules are
+   113×52 (rounded-full); ALL round toggles (Bluetooth, AirDrop, Stage
+   Manager, Mirroring, utility row) are 52 Ø; Now Playing is exactly
+   113×113 with 40×40 artwork; Display / Sound are full-width 236×52
+   capsules holding a single slider row (track ≈181×6, thumb 28×18);
+   Edit Controls last, small and centered. */
+function ControlCenter() {
+  const s = useStore();
+  const [volume, setVolume] = useState(60);
+  const [stageMgr, setStageMgr] = useState(false);
+  const [mirroring, setMirroring] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const track = TRACKS[s.npIndex % TRACKS.length];
+  const openAndClose = (id) => { s.openApp(id, appById(id)); s.set({ controlCenter: false }); };
+  const screenshot = () => { setFlash(true); setTimeout(() => setFlash(false), 320); };
+
+  /* Tahoe: there is NO outer panel — every tile floats on the desktop,
+     frosted individually (translucent fill + blur + soft shadow). */
+  const tile = "rounded-[22px] backdrop-blur-2xl bg-white/50 ring-1 ring-white/40 shadow-lg dark:bg-neutral-900/55 dark:ring-white/10";
+  /* Capsule variant: radius = half the height, like the Wi-Fi / Focus /
+     Dark Mode / Voice Memo pills in the reference. */
+  const capsule = "rounded-full backdrop-blur-2xl bg-white/50 ring-1 ring-white/40 shadow-lg dark:bg-neutral-900/55 dark:ring-white/10";
+  /* Big round toggle like the Bluetooth / AirDrop circles in Tahoe:
+     filled solid system blue (#0A84FF) with a white glyph when on —
+     like real macOS/iOS Control Center — translucent gray when off.
+     Fixed 52×52 — the same diameter as every other round toggle. */
+  const BigCircle = ({ on, onClick, icon: I, label }) => (
+    <button onClick={onClick} aria-label={label} title={label}
+      className={clsx("w-[52px] h-[52px] shrink-0 rounded-full grid place-items-center shadow-lg ring-1 transition-colors",
+        on ? "bg-[#0A84FF] ring-white/40 text-white" : "bg-neutral-400/30 dark:bg-white/[0.07] ring-white/30 text-neutral-500 dark:text-neutral-400")}>
+      <I size={20} strokeWidth={1.8} />
+    </button>
+  );
+  /* Small circle with a white glyph (Stage Manager / Mirroring row and
+     the bottom utility row): solid #0A84FF when on, translucent gray
+     otherwise. Diameter = the Focus pill height. */
+  const SmallCircle = ({ on, onClick, icon: I, label }) => (
+    <button onClick={onClick} aria-label={label} title={label}
+      className={clsx("w-[52px] h-[52px] shrink-0 rounded-full grid place-items-center shadow-lg ring-1 backdrop-blur-2xl transition-colors",
+        on ? "bg-[#0A84FF] ring-white/40 text-white" : "bg-neutral-500/35 ring-white/30 text-white hover:bg-neutral-500/45")}>
+      <I size={18} strokeWidth={1.8} />
+    </button>
+  );
+
+  return (
+    <div className="absolute right-2 top-9 z-[9997] w-[236px] flex flex-col gap-[9.2px] text-neutral-900 dark:text-white" onClick={stop}>
+      {flash && <div className="fixed inset-0 z-[10000] bg-white pointer-events-none" />}
+
+      {/* Rows 1–2 (blueprint): left column 113 wide — Wi-Fi capsule
+          113×52, then the two 52px circles (52 + 9.2 + 52 ≈ 113);
+          Now Playing exactly 113×113 beside it */}
+      <div className="flex gap-[9.2px]">
+        <div className="w-[113px] shrink-0 flex flex-col gap-[9.2px]">
+          <button onClick={() => s.set({ wifi: !s.wifi })}
+            className={clsx(capsule, "w-full h-[52px] flex items-center gap-[6px] pl-[5px] pr-1.5 text-left transition-opacity", !s.wifi && "opacity-60")}>
+            <span className={clsx("w-[34px] h-[34px] rounded-full grid place-items-center shrink-0 shadow-sm", s.wifi ? "bg-[#0A84FF] text-white" : "bg-neutral-300 text-neutral-500")}>
+              {s.wifi ? <Wifi size={16} /> : <WifiOff size={16} />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[11px] font-semibold leading-[1.1] truncate">Wi-Fi</span>
+              <span className="block text-[8.5px] opacity-60 leading-[1.15] truncate">{s.wifi ? s.wifiNetwork : "Off"}</span>
+            </span>
+          </button>
+          <div className="flex justify-between">
+            <BigCircle on={s.bluetooth} onClick={() => s.set({ bluetooth: !s.bluetooth })} icon={Bluetooth} label="Bluetooth" />
+            <BigCircle on={s.airdrop} onClick={() => s.set({ airdrop: !s.airdrop })} icon={Radio} label="AirDrop" />
+          </div>
+        </div>
+
+        {/* Now Playing: exactly 113×113 — 40×40 artwork on top,
+            title/artist, transport controls pinned to the bottom */}
+        <div className={clsx(tile, "rounded-[24px] w-[113px] h-[113px] shrink-0 min-w-0 py-2.5 pl-2.5 pr-1 flex flex-col")}>
+          <TrackArt index={s.npIndex % TRACKS.length} className="w-10 h-10 rounded-[10px] shrink-0 shadow-sm" />
+          <div className="mt-1.5 text-[10.5px] font-semibold leading-tight truncate">{track.title}</div>
+          <div className="text-[9px] opacity-60 leading-tight truncate">{track.artist}</div>
+          <div className="flex items-center justify-between px-0.5 mt-auto">
+            <button aria-label="Previous track" onClick={() => s.set({ npIndex: (s.npIndex + TRACKS.length - 1) % TRACKS.length })} className="hover:opacity-60"><SkipBack size={14} fill="currentColor" /></button>
+            <button aria-label={s.npPlaying ? "Pause" : "Play"} onClick={() => s.set({ npPlaying: !s.npPlaying })} className="hover:opacity-60">
+              {s.npPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+            </button>
+            <button aria-label="Next track" onClick={() => s.set({ npIndex: (s.npIndex + 1) % TRACKS.length })} className="hover:opacity-60"><SkipForward size={14} fill="currentColor" /></button>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3 (blueprint): Focus capsule 113×52; beside it a 113×52
+          group holding the two 52px Stage Manager / Mirroring circles */}
+      <div className="flex gap-[9.2px]">
+        <button onClick={() => s.set({ focus: !s.focus })} className={clsx(capsule, "w-[113px] shrink-0 h-[52px] flex items-center gap-[7px] pl-[5px] pr-2 text-left")}>
+          <span className={clsx("w-[34px] h-[34px] rounded-full grid place-items-center text-white shrink-0", s.focus ? "bg-[#5E5CE6]" : "bg-neutral-400/80")}><Moon size={15} /></span>
+          <span className="text-[11px] font-semibold truncate">Focus</span>
+        </button>
+        <div className="w-[113px] shrink-0 flex justify-between">
+          <SmallCircle on={stageMgr} onClick={() => setStageMgr(!stageMgr)} icon={PanelLeft} label="Stage Manager" />
+          <SmallCircle on={mirroring} onClick={() => setMirroring(!mirroring)} icon={Airplay} label="Screen Mirroring" />
+        </div>
+      </div>
+
+      {/* Row 4 (blueprint): Display — full-width 236×52 capsule, one
+          row only: small sun, slider (track ≈181×6), big sun */}
+      <div className={clsx(capsule, "w-full h-[52px] px-2.5 flex items-center gap-0.5")}>
+        <Sun size={13} className="opacity-50 shrink-0" />
+        <input type="range" min="40" max="100" value={s.brightness} onChange={(e) => s.set({ brightness: Number(e.target.value) })} className="cc-slider flex-1 min-w-0" aria-label="Brightness" />
+        <Sun size={18} className="opacity-70 shrink-0" />
+      </div>
+
+      {/* Row 5 (blueprint): Sound — full-width 236×52 capsule, one
+          row only: low volume, slider, high volume */}
+      <div className={clsx(capsule, "w-full h-[52px] px-2.5 flex items-center gap-0.5")}>
+        <Volume1 size={14} className="opacity-60 shrink-0" />
+        <input type="range" min="0" max="100" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="cc-slider flex-1 min-w-0" aria-label="Volume" />
+        <Volume2 size={17} className="opacity-70 shrink-0" />
+      </div>
+
+      {/* Row 6 (blueprint): Dark Mode + Voice Memo capsules, 113×52 each */}
+      <div className="flex gap-[9.2px]">
+        <button onClick={() => s.setPref({ appearanceMode: s.dark ? "light" : "dark" })} className={clsx(capsule, "w-[113px] shrink-0 h-[52px] flex items-center gap-[7px] pl-[5px] pr-2 text-left")}>
+          <span className={clsx("w-[34px] h-[34px] rounded-full grid place-items-center text-white shrink-0", s.dark ? "bg-neutral-900 ring-1 ring-white/30" : "bg-neutral-400/70")}><Contrast size={15} /></span>
+          <span className="min-w-0">
+            <span className="block text-[11px] font-semibold leading-[1.1] truncate">Dark Mode</span>
+            <span className="block text-[9px] opacity-60 leading-[1.1]">{s.dark ? "On" : "Off"}</span>
+          </span>
+        </button>
+        <button onClick={() => openAndClose("music")} className={clsx(capsule, "w-[113px] shrink-0 h-[52px] flex items-center gap-[4px] pl-[5px] pr-1 text-left")}>
+          <span className="w-[30px] h-[30px] rounded-full grid place-items-center bg-neutral-400/70 text-white shrink-0"><AudioWaveform size={14} /></span>
+          <span className="min-w-0">
+            <span className="block text-[10px] font-semibold leading-[1.1] tracking-[-0.01em] truncate">Voice Memo</span>
+          </span>
+        </button>
+      </div>
+
+      {/* Row 7: four utility circles spread across the full width */}
+      <div className="flex items-center justify-between">
+        <SmallCircle onClick={() => openAndClose("clock")} icon={Timer} label="Timer" />
+        <SmallCircle onClick={() => openAndClose("calculator")} icon={Calculator} label="Calculator" />
+        <SmallCircle onClick={() => openAndClose("siri")} icon={Sparkles} label="Siri" />
+        <SmallCircle onClick={screenshot} icon={Camera} label="Screenshot" />
+      </div>
+
+      {/* Edit Controls: small centered pill */}
+      <div className="flex justify-center">
+        <span className="h-[26px] px-3 rounded-full backdrop-blur-2xl bg-white/50 ring-1 ring-white/40 shadow-lg dark:bg-neutral-900/55 dark:ring-white/10 flex items-center text-[10px] select-none">Edit Controls</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Menu bar ----------------
+   Composition (items, order, dropdown contents) follows the reference
+   portfolio's navbar: Apple menu, active-app menu, Projects / Contact /
+   Resume menus on the left; Bluetooth, Wi-Fi, Spotlight, user profile,
+   Control Center, battery and clock on the right. One dropdown at a time,
+   tracked in the store as mbMenu. */
+const MB_PANEL = "absolute top-[30px] z-[9999] w-64 rounded-xl bg-white/80 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-1.5 text-sm text-neutral-800 dark:text-white";
+const stop = (e) => e.stopPropagation();
+function MbSep() { return <div className="my-1 h-px bg-black/10 dark:bg-white/10" />; }
+function MbLabel({ children }) {
+  return <div className="px-3 pt-1.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wide opacity-40">{children}</div>;
+}
+function MbItem({ label, meta, onClick, disabled }) {
+  return (
+    <button disabled={disabled} onClick={onClick}
+      className={clsx("flex w-full items-center text-left px-3 py-1.5 rounded-md", disabled ? "opacity-40 cursor-default" : "hover:bg-blue-500 hover:text-white")}>
+      <span className="flex-1">{label}</span>
+      {meta && <span className="text-xs opacity-50 ml-3 shrink-0">{meta}</span>}
+    </button>
+  );
+}
+function MbToggle({ on, onClick }) {
+  return (
+    <button onClick={onClick} aria-label="Toggle"
+      className={clsx("w-9 h-5 rounded-full p-0.5 transition-colors shrink-0", on ? "bg-blue-500" : "bg-neutral-300 dark:bg-neutral-600")}>
+      <span className={clsx("block w-4 h-4 bg-white rounded-full shadow transition-transform", on && "translate-x-4")} />
+    </button>
+  );
+}
+function MbHead({ title, on, onToggle }) {
+  return (
+    <div className="flex items-center px-3 py-1.5">
+      <span className="flex-1 font-semibold">{title}</span>
+      <MbToggle on={on} onClick={onToggle} />
+    </div>
+  );
+}
+
+function MenuBar({ battery, charging, clock }) {
+  const s = useStore();
+  const mobileBar = useMedia("(max-width: 640px)");
+  const [btDevices, setBtDevices] = useState([
+    { name: "Magic Keyboard", connected: true },
+    { name: "AirPods Pro", connected: true },
+    { name: "Magic Mouse", connected: false },
+  ]);
+  const level = battery !== null ? battery : 100;
+  const close = () => s.set({ mbMenu: null });
+  const toggle = (name) => (e) => { e.stopPropagation(); s.set({ mbMenu: s.mbMenu === name ? null : name, controlCenter: false, contextMenu: null }); };
+  const openSettings = (pane) => { s.set({ settingsPane: pane || "general" }); s.openApp("settings", appById("settings")); close(); };
+  const openAbout = () => { s.openApp("aboutmac", appById("aboutmac")); close(); };
+  const open = (id) => { s.openApp(id, appById(id)); close(); };
+  const sleep = () => { close(); s.set({ powerState: "sleep" }); };
+  const activeId = (APPS.find((a) => a.title === s.activeApp) || {}).id;
+  /* "About ⟨App⟩" in the app-name menu opens the per-app About panel for
+     the ACTIVE app (real macOS behavior) — About This Mac lives only in
+     the Apple menu (openAbout above). The panel window speaks for its
+     target app, so the menu bar keeps showing the target's name. */
+  const openAboutApp = () => {
+    const target = appById(activeId) || appById("finder");
+    s.set({ aboutAppId: target.id });
+    s.openApp("aboutapp", { ...appById("aboutapp"), title: target.title });
+    close();
+  };
+  const hideApp = () => { s.set({ windows: s.windows.map((w) => (w.appId === activeId ? { ...w, minimized: true } : w)) }); close(); };
+  const hideOthers = () => { s.set({ windows: s.windows.map((w) => (w.appId === activeId ? w : { ...w, minimized: true })) }); close(); };
+  const quitApp = () => { s.windows.filter((w) => w.appId === activeId).forEach((w) => s.closeApp(w.uid)); close(); };
+  const btnCls = (name) => clsx("px-2 py-0.5 rounded-md transition-colors", s.mbMenu === name ? "bg-white/25" : "hover:bg-white/15");
+  const networks = [
+    { name: "Home Network", locked: true },
+    { name: "Coffee Shop 5G", locked: true },
+    { name: "iPhone (Rizqi)", locked: true },
+    { name: "Airport Free WiFi", locked: false },
+  ];
+  return (
+    <div className="absolute top-0 inset-x-0 h-7 z-[9998] flex items-center px-2 sm:px-3 gap-0.5 sm:gap-1 text-[13px] text-white bg-black/25 backdrop-blur-xl shadow-sm">
+      {/* Apple menu */}
+      <div className="relative">
+        <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? "bg-white/25" : "hover:bg-white/15")}><AppleLogo size={15} /></button>
+        {s.mbMenu === "apple" && (
+          <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
+            <MbItem label="About This Mac" onClick={openAbout} />
+            <MbItem label="System Settings…" onClick={() => openSettings()} />
+            <MbItem label="App Store…" onClick={() => open("appstore")} />
+            <MbSep />
+            <MbItem label="Recent Items" meta="›" disabled />
+            <MbItem label="Force Quit…" meta="⌥⌘⎋" onClick={() => { close(); s.set({ forceQuitOpen: true }); }} />
+            <MbSep />
+            <MbItem label="Sleep" onClick={sleep} />
+            <MbItem label="Restart…" onClick={() => window.location.reload()} />
+            <MbItem label="Shut Down…" onClick={() => { close(); s.set({ powerState: "off" }); }} />
+            <MbSep />
+            <MbItem label="Lock Screen" meta="⌃⌘Q" onClick={sleep} />
+            <MbItem label={`Log Out ${ME.name}…`} meta="⇧⌘Q" onClick={sleep} />
+          </div>
+        )}
+      </div>
+
+      {/* Active app menu */}
+      <div className="relative">
+        <button onClick={toggle("app")} className={clsx("font-semibold", btnCls("app"))}>{s.activeApp}</button>
+        {s.mbMenu === "app" && (
+          <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
+            <MbItem label={`About ${s.activeApp}`} onClick={openAboutApp} />
+            <MbItem label="Preferences…" meta="⌘," onClick={() => openSettings()} />
+            <MbSep />
+            <MbItem label={`Hide ${s.activeApp}`} meta="⌘H" onClick={hideApp} />
+            <MbItem label="Hide Others" meta="⌥⌘H" onClick={hideOthers} />
+            <MbItem label={`Quit ${s.activeApp}`} meta="⌘Q" onClick={quitApp} />
+          </div>
+        )}
+      </div>
+
+      {/* Projects menu */}
+      <div className="relative hidden md:block">
+        <button onClick={toggle("projects")} className={btnCls("projects")}>Projects</button>
+        {s.mbMenu === "projects" && (
+          <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
+            <MbItem label="Open Projects in Finder" onClick={() => open("finder")} />
+            <MbItem label="View Projects in Safari" onClick={() => open("safari")} />
+            <MbSep />
+            <MbItem label="GitHub Profile" onClick={() => open("safari")} />
+            <MbItem label="Launchpad Overview" onClick={() => { close(); s.set({ launchpad: true }); }} />
+          </div>
+        )}
+      </div>
+
+      {/* Contact menu */}
+      <div className="relative hidden md:block">
+        <button onClick={toggle("contact")} className={btnCls("contact")}>Contact</button>
+        {s.mbMenu === "contact" && (
+          <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
+            <MbItem label="Open Contacts" onClick={() => open("contacts")} />
+            <MbItem label="Send Email" onClick={() => open("mail")} />
+            <MbSep />
+            {SOCIALS.map((so) => <MbItem key={so.name} label={so.name} meta={so.handle} onClick={() => open("safari")} />)}
+          </div>
+        )}
+      </div>
+
+      {/* Resume menu */}
+      <div className="relative hidden md:block">
+        <button onClick={toggle("resume")} className={btnCls("resume")}>Resume</button>
+        {s.mbMenu === "resume" && (
+          <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
+            <MbItem label="Open Resume" onClick={() => open("resume")} />
+            <MbItem label="Print / Save as PDF…" onClick={() => { open("resume"); setTimeout(() => window.print(), 700); }} />
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1" />
+
+      {/* Bluetooth — icon exists only while Bluetooth is on */}
+      {s.bluetooth && (
+        <div className="relative">
+          <button onClick={toggle("bluetooth")} aria-label="Bluetooth" className={btnCls("bluetooth")}><Bluetooth size={14} /></button>
+          {s.mbMenu === "bluetooth" && (
+            <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
+              <MbHead title="Bluetooth" on={s.bluetooth} onToggle={() => s.set({ bluetooth: !s.bluetooth })} />
+              <MbSep />
+              <MbLabel>My Devices</MbLabel>
+              {btDevices.map((d, i) => (
+                <button key={d.name} onClick={() => setBtDevices(btDevices.map((x, j) => (j === i ? { ...x, connected: !x.connected } : x)))}
+                  className="flex w-full items-center px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white text-left">
+                  <span className="flex-1">{d.name}</span>
+                  <span className="text-xs opacity-50">{d.connected ? "Connected" : "Not Connected"}</span>
+                </button>
+              ))}
+              <MbSep />
+              <MbItem label="Bluetooth Settings…" onClick={() => openSettings("Bluetooth")} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Wi-Fi */}
+      <div className="relative">
+        <button onClick={toggle("wifi")} aria-label="Wi-Fi" className={btnCls("wifi")}>{s.wifi ? <Wifi size={14} /> : <WifiOff size={14} />}</button>
+        {s.mbMenu === "wifi" && (
+          <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
+            <MbHead title="Wi-Fi" on={s.wifi} onToggle={() => s.set({ wifi: !s.wifi })} />
+            <MbSep />
+            {s.wifi ? (<>
+              <MbLabel>Available Networks</MbLabel>
+              {networks.map((n) => (
+                <button key={n.name} onClick={() => s.set({ wifiNetwork: n.name })}
+                  className="flex w-full items-center gap-2 px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white text-left">
+                  <Wifi size={13} className="opacity-70 shrink-0" />
+                  <span className="flex-1">{n.name}</span>
+                  {s.wifiNetwork === n.name && <span className="text-xs opacity-60">Connected</span>}
+                  {n.locked && <Lock size={11} className="opacity-50 shrink-0" />}
+                </button>
+              ))}
+            </>) : (
+              <div className="px-3 py-3 text-center opacity-60">Wi-Fi is Disabled</div>
+            )}
+            <MbSep />
+            <MbItem label="Wi-Fi Settings…" onClick={() => openSettings("Wi-Fi")} />
+          </div>
+        )}
+      </div>
+
+      {/* Spotlight */}
+      <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false }); }} aria-label="Spotlight"
+        className="px-2 py-0.5 rounded-md hover:bg-white/15 transition-colors"><Search size={14} /></button>
+
+      {/* User profile — hidden on phones so the clock fits the bar */}
+      <div className="relative hidden sm:block">
+        <button onClick={toggle("user")} aria-label="User profile" className={btnCls("user")}><CircleUserRound size={15} /></button>
+        {s.mbMenu === "user" && (
+          <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
+            <div className="flex items-center gap-3 px-3 py-2">
+              <span className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-purple-500 grid place-items-center text-white font-bold shrink-0">R</span>
+              <div className="min-w-0">
+                <div className="font-semibold leading-tight">{ME.name}</div>
+                <div className="text-xs opacity-55 leading-tight">{ME.title}</div>
+              </div>
+            </div>
+            <div className="px-3 py-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-medium">iCloud</span>
+                <span className="text-[11px] opacity-55">32.4 GB of 50 GB used</span>
+              </div>
+              <div className="flex h-2 rounded-full overflow-hidden mt-1.5 gap-[2px]">
+                <span className="bg-sky-400" style={{ width: "38%" }} />
+                <span className="bg-amber-400" style={{ width: "18%" }} />
+                <span className="bg-emerald-400" style={{ width: "9%" }} />
+                <span className="bg-neutral-300 dark:bg-neutral-600 flex-1" />
+              </div>
+            </div>
+            <MbSep />
+            <MbItem label="System Settings…" onClick={() => openSettings()} />
+            <MbItem label="Lock Screen" onClick={sleep} />
+            <MbItem label={`Log Out ${ME.name}…`} onClick={sleep} />
+          </div>
+        )}
+      </div>
+
+      {/* Control Center */}
+      <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null }); }} aria-label="Control Center"
+        className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? "bg-white/25" : "hover:bg-white/15")}>
+        <span className="flex gap-1"><span className="w-3.5 h-[7px] rounded-full bg-white/90" /><span className="w-3.5 h-[7px] rounded-full bg-white/50" /></span>
+      </button>
+
+      {/* Battery */}
+      <div className="relative">
+        <button onClick={toggle("battery")} aria-label="Battery" className={clsx("flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "battery" ? "bg-white/25" : "hover:bg-white/15")}>
+          <span className="text-xs tabular-nums hidden sm:inline">{level}%</span>
+          {charging && <Zap size={10} fill="currentColor" />}
+          <span className="relative inline-block w-[25px] h-[12px] shrink-0">
+            <span className="absolute inset-0 rounded-[4px] border border-white/60" />
+            <span className={clsx("absolute left-[2px] top-[2px] bottom-[2px] rounded-[2px]", level <= 20 ? "bg-red-400" : "bg-white")} style={{ width: `calc((100% - 4px) * ${level / 100})` }} />
+            <span className="absolute -right-[4px] top-1/2 -translate-y-1/2 w-[2px] h-[5px] rounded-r-sm bg-white/60" />
+          </span>
+        </button>
+        {s.mbMenu === "battery" && (
+          <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
+            <div className="px-3 py-1.5 font-semibold">Battery</div>
+            <MbSep />
+            <div className="px-3 py-1.5 flex"><span className="flex-1 opacity-60">Power Source</span><span>{charging ? "Power Adapter" : "Battery"}</span></div>
+            <div className="px-3 py-1.5 flex"><span className="flex-1 opacity-60">Current Charge</span><span>{level}%</span></div>
+            <MbSep />
+            <MbItem label="Battery Settings…" onClick={() => openSettings("Battery")} />
+          </div>
+        )}
+      </div>
+
+      <span className="tabular-nums pl-1.5 whitespace-nowrap">{clock.format(mobileBar ? "h:mm A" : "ddd MMM D  h:mm A")}</span>
+    </div>
+  );
+}
+
+/* ---------------- Force Quit dialog ---------------- */
+function ForceQuit() {
+  const s = useStore();
+  const apps = [...new Map(s.windows.map((w) => [w.appId, appById(w.appId)])).values()];
+  const quit = (appId) => s.windows.filter((w) => w.appId === appId).forEach((w) => s.closeApp(w.uid));
+  return (
+    <div className="absolute inset-0 z-[9999] bg-black/40 backdrop-blur-[2px] grid place-items-center" onClick={() => s.set({ forceQuitOpen: false })}>
+      <div className="w-[min(340px,92vw)] rounded-2xl bg-white/90 dark:bg-neutral-900/95 backdrop-blur-2xl shadow-2xl p-4 text-neutral-800 dark:text-white" onClick={stop}>
+        <div className="font-semibold text-[15px]">Force Quit Applications</div>
+        <p className="text-xs opacity-60 mt-0.5 mb-3">If an app doesn&apos;t respond, you can force it to quit.</p>
+        <div className="rounded-xl ring-1 ring-black/10 dark:ring-white/10 divide-y divide-black/5 dark:divide-white/5 max-h-56 overflow-y-auto">
+          {apps.length === 0 && <div className="px-3 py-4 text-sm opacity-60 text-center">No applications are running.</div>}
+          {apps.map((a) => (
+            <div key={a.id} className="flex items-center gap-2.5 px-3 py-2 bg-white/50 dark:bg-white/5">
+              <AppIcon app={a} className="w-6 h-6 shrink-0" />
+              <span className="flex-1 text-sm">{a.title}</span>
+              <button onClick={() => quit(a.id)} className="text-xs font-medium px-2.5 py-1 rounded-md bg-red-500 text-white hover:bg-red-600">Force Quit</button>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end mt-3">
+          <button onClick={() => s.set({ forceQuitOpen: false })} className="px-3.5 py-1.5 text-sm rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15">Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Power overlays (Sleep / Lock / Shut Down) ---------------- */
+function PowerOverlay() {
+  const s = useStore();
+  if (!s.powerState) return null;
+  if (s.powerState === "off") return (
+    <div className="absolute inset-0 z-[10000] bg-black grid place-items-center">
+      <button onClick={() => window.location.reload()} aria-label="Power on"
+        className="w-14 h-14 rounded-full ring-1 ring-white/25 text-white/40 hover:text-white hover:ring-white/60 grid place-items-center transition">
+        <Power size={22} />
+      </button>
+    </div>
+  );
+  /* sleep / lock / log out: black screen, click or any key wakes */
+  return <div className="absolute inset-0 z-[10000] bg-black cursor-pointer" onClick={() => s.set({ powerState: null })} />;
+}
+
+/* ---------------- Desktop ---------------- */
+export default function Desktop() {
+  const s = useStore();
+  const hydrate = useStore((st) => st.hydrate);
+  const [clock, setClock] = useState(dayjs());
+  const [battery, setBattery] = useState(null);
+  const [charging, setCharging] = useState(false);
+  useEffect(() => { hydrate(); }, [hydrate]);
+  /* Effective appearance: prefs.appearanceMode drives the store's `dark`
+     flag — Auto follows the OS preference (with a live change listener),
+     Light/Dark pin it. Everything else in the app keeps reading `dark`. */
+  const appearanceMode = useStore((st) => st.prefs.appearanceMode);
+  const [systemDark, setSystemDark] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const fn = () => setSystemDark(mq.matches);
+    fn();
+    mq.addEventListener("change", fn);
+    return () => mq.removeEventListener("change", fn);
+  }, []);
+  useEffect(() => {
+    const eff = appearanceMode === "auto" ? systemDark : appearanceMode === "dark";
+    if (eff !== useStore.getState().dark) useStore.getState().set({ dark: eff });
+  }, [appearanceMode, systemDark]);
+  useEffect(() => { const t = setInterval(() => setClock(dayjs()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (navigator.getBattery) navigator.getBattery().then((b) => { const upd = () => { setBattery(Math.round(b.level * 100)); setCharging(b.charging); }; upd(); b.addEventListener("levelchange", upd); b.addEventListener("chargingchange", upd); }).catch(() => {}); }, []);
+  useEffect(() => {
+    const h = (e) => {
+      if (useStore.getState().powerState === "sleep") { useStore.getState().set({ powerState: null }); return; }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); s.set({ spotlight: !useStore.getState().spotlight }); }
+      if (e.key === "Escape") s.set({ spotlight: false, launchpad: false, controlCenter: false, mbMenu: null, forceQuitOpen: false, contextMenu: null });
+    };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+  }, [s]);
+  useEffect(() => { if (!s.booted) { const t = setTimeout(() => s.boot(), 1800); return () => clearTimeout(t); } }, [s.booted]);
+  useEffect(() => { document.documentElement.dataset.appearance = s.dark ? "dark" : "light"; document.documentElement.classList.toggle("dark", s.dark); }, [s.dark]);
+
+  if (!s.booted) return (
+    <div className="h-screen bg-black text-white flex flex-col items-center justify-center gap-8">
+      <AppleLogo size={88} className="text-white" /><div className="w-52 h-1.5 rounded-full bg-white/25 overflow-hidden"><div className="h-full w-2/3 bg-white rounded-full animate-pulse" /></div>
+      <p className="text-white/50 text-sm">macOS is starting…</p>
+    </div>
+  );
+
+  const wp = WALLPAPERS.find((w) => w.id === s.wallpaper) || WALLPAPERS[0];
+  const accent = accentHex(s.prefs.accent);
+  const highlight = s.prefs.highlight === "accent" ? accent : s.prefs.highlight;
+  return (
+    <main className={clsx("h-screen w-screen overflow-hidden relative select-none", s.dark && "dark", s.prefs.scrollBars === "always" && "scrollbars-always")}
+      style={{ background: s.dark && wp.cssDark ? wp.cssDark : wp.css, filter: `brightness(${s.brightness}%)`, "--accent": accent, "--highlight": highlight }}
+      onContextMenu={(e) => { e.preventDefault(); s.set({ contextMenu: { x: e.clientX, y: e.clientY } }); }}
+      onClick={() => { if (s.contextMenu) s.set({ contextMenu: null }); if (s.mbMenu) s.set({ mbMenu: null }); }}>
+
+      <MenuBar battery={battery} charging={charging} clock={clock} />
+
+      <Widgets />
+
+      {/* Desktop icons — "About Me" behaves like a real file icon: it opens
+          Finder on the Desktop folder with About Me.txt opened (Quick Look),
+          via a one-shot finderRequest the Finder component consumes. */}
+      <div className="absolute right-4 top-12 z-0 flex flex-col gap-5 items-center">
+        {[["finder", "About Me"], ["safari", "rizqi.dev"], ["resume", "Resume.pdf"]].map(([id, label]) => { const a = appById(id);
+          const activate = () => {
+            if (id === "finder") s.set({ finderRequest: { root: "fs", path: [...HOME_PATH, "Desktop"], openFile: "About Me.txt", nonce: Date.now() } });
+            s.openApp(id, a);
+          };
+          return (
+          <button key={id} onDoubleClick={activate} onClick={activate} className="flex flex-col items-center gap-1 w-[76px]">
+            <AppIcon app={a} className="w-11 h-11 drop-shadow" />
+            <span className="text-white text-[11px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] text-center leading-tight">{label}</span></button>); })}
+      </div>
+
+      {s.windows.map((w) => <Win key={w.uid} w={w} />)}
+      <Dock />
+      {s.launchpad && <Launchpad />}
+      {s.spotlight && <Spotlight />}
+      {s.controlCenter && <ControlCenter />}
+      {s.forceQuitOpen && <ForceQuit />}
+      <PowerOverlay />
+
+      {/* Context menu */}
+      {s.contextMenu && (
+        <div className="absolute z-[9999] w-60 rounded-xl bg-white/85 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl p-1.5 text-sm text-neutral-800 dark:text-white"
+          style={{ left: Math.min(s.contextMenu.x, window.innerWidth - 250), top: s.contextMenu.y }} onClick={(e) => e.stopPropagation()}>
+          <div className="px-3 py-1.5 text-xs opacity-50">Change Wallpaper</div>
+          {WALLPAPERS.map((w) => <button key={w.id} onClick={() => { s.set({ wallpaper: w.id, contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">{w.name}</button>)}
+          <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
+          <button onClick={() => { s.setPref({ appearanceMode: s.dark ? "light" : "dark" }); s.set({ contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">Toggle Dark Mode</button>
+          <button onClick={() => { s.openApp("terminal", appById("terminal")); s.set({ contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">Open Terminal Here</button>
+        </div>
+      )}
+
+      {/* Mobile hint */}
+      <div className="sm:hidden absolute bottom-20 inset-x-0 text-center text-white/90 text-xs drop-shadow pointer-events-none">Tap Dock icons to open apps · Best experienced on desktop</div>
+    </main>
+  );
+}
