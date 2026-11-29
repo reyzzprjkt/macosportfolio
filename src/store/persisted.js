@@ -57,6 +57,7 @@ export function defaultPersistedState() {
     calendarEvents: seedCalendarEvents(),
     trash: clone(DEFAULT_TRASH),
     prefs: clone(DEFAULT_PREFS),
+    photoFavs: [], // Photos favourites, by photo id (see apps.js PHOTO_ITEMS)
   };
 }
 
@@ -100,6 +101,7 @@ export function loadPersistedState() {
       calendarEvents: data.calendarEvents && typeof data.calendarEvents === "object" && !Array.isArray(data.calendarEvents) ? data.calendarEvents : d.calendarEvents,
       trash: Array.isArray(data.trash) ? data.trash : d.trash,
       prefs: sanePrefs(data.prefs),
+      photoFavs: Array.isArray(data.photoFavs) ? data.photoFavs.filter((x) => typeof x === "string") : d.photoFavs,
     };
   } catch {
     return null;
@@ -116,6 +118,7 @@ export function savePersistedState(state) {
       calendarEvents: state.calendarEvents,
       trash: state.trashItems,
       prefs: state.prefs,
+      photoFavs: state.photoFavs,
     }));
   } catch {
     /* storage full / private mode — the demo keeps working in memory */

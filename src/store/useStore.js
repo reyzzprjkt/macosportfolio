@@ -63,6 +63,8 @@ export const useStore = create(immer((set, get) => ({
      reads; Desktop derives it from prefs.appearanceMode (+ the OS
      preference in Auto) and writes it back here. */
   prefs: defaults.prefs,
+  /* Photos favourites (photo ids from PHOTO_ITEMS in apps.js). */
+  photoFavs: defaults.photoFavs,
 
   set: (patch) => set((s) => { Object.assign(s, patch); }),
   boot: () => set((s) => { s.booted = true; }),
@@ -82,6 +84,7 @@ export const useStore = create(immer((set, get) => ({
         s.calendarEvents = saved.calendarEvents;
         s.trashItems = saved.trash;
         s.prefs = saved.prefs;
+        s.photoFavs = saved.photoFavs;
       }
     });
   },
@@ -97,6 +100,7 @@ export const useStore = create(immer((set, get) => ({
       s.calendarEvents = d.calendarEvents;
       s.trashItems = d.trash;
       s.prefs = d.prefs;
+      s.photoFavs = d.photoFavs;
     });
   },
 
@@ -251,7 +255,7 @@ if (typeof window !== "undefined") {
   let last = null;
   useStore.subscribe((state) => {
     if (!state.hydrated) return;
-    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.trashItems, state.prefs];
+    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.trashItems, state.prefs, state.photoFavs];
     if (last && slices.every((v, i) => v === last[i])) return;
     last = slices;
     clearTimeout(timer);
