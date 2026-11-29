@@ -1307,15 +1307,18 @@ function Photos() {
     return [...m.entries()].map(([label, gItems]) => ({ label, items: gItems }));
   })();
 
-  const Row = ({ icon: Icon, label, active, onClick, blue, lock, thumb, thumbSrc }) => (
+  /* Every sidebar glyph shares the Library icon's blue (#0A84FF, fixed in
+     both light and dark mode, exactly like the Library row itself). */
+  const iconBlue = "text-[#0A84FF]";
+  const Row = ({ icon: Icon, label, active, onClick, lock, thumb, thumbSrc }) => (
     <button onClick={onClick} className={`flex items-center gap-2.5 w-full text-left px-2 py-[7px] rounded-[10px] text-[13px] transition-colors ${active ? "bg-black/[0.07] dark:bg-white/10 font-medium" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"}`}>
       {thumbSrc
         ? <img src={thumbSrc} alt="" draggable={false} className="w-[22px] h-[22px] rounded-[5px] shrink-0 shadow-sm ring-1 ring-black/10 object-cover" />
         : thumb
         ? <span className="w-[22px] h-[22px] rounded-[5px] shrink-0 shadow-sm ring-1 ring-black/10" style={{ background: thumb }} />
-        : <Icon size={17} className={`shrink-0 ${blue ? "text-[#0A84FF]" : "opacity-60"}`} />}
+        : <Icon size={17} className={`shrink-0 ${iconBlue}`} />}
       <span className="flex-1 truncate">{label}</span>
-      {lock && <Lock size={12} className="opacity-40 shrink-0" />}
+      {lock && <Lock size={12} className={`${iconBlue} opacity-60 shrink-0`} />}
     </button>
   );
   const GroupLabel = ({ children }) => <div className="px-2 pt-3.5 pb-1 text-[11px] font-semibold opacity-50">{children}</div>;
@@ -1344,7 +1347,7 @@ function Photos() {
     <div className="flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
       <aside className="w-[216px] max-[640px]:w-[152px] shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
         <div className="overflow-y-auto p-2 flex-1">
-          <Row icon={Images} label="Library" blue active={section.type === "library"} onClick={() => go({ type: "library" })} />
+          <Row icon={Images} label="Library" active={section.type === "library"} onClick={() => go({ type: "library" })} />
           <Row icon={Layers} label="Collections" active={section.type === "collections"} onClick={() => go({ type: "collections" })} />
           <GroupLabel>Pinned</GroupLabel>
           <Row icon={Heart} label="Favorites" active={section.type === "favorites"} onClick={() => go({ type: "favorites" })} />
