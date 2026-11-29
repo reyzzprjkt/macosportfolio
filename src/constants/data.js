@@ -6,6 +6,14 @@ export const ME = {
   email: "hello@rizqi.dev",
 };
 
+/* Profile photo: Rizqi's GitHub avatar, loaded live so it always stays in
+   sync with github.com/reyzzprjkt. Used wherever his avatar appears
+   (Settings profile, Apple Account pane, menu-bar user menu). */
+export const AVATAR_URL = "https://avatars.githubusercontent.com/u/329869979?v=4";
+
+/* The address shown as his Apple Account (Settings → Apple Account). */
+export const ACCOUNT_EMAIL = "reyzzprjkt@gmail.com";
+
 /* Dummy Mac specs — one source of truth shared by the standalone
    About This Mac window and Settings → General → About. */
 export const MAC = {

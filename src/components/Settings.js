@@ -6,11 +6,12 @@ import {
   Contrast, PanelBottom, PanelTop, Monitor, Sparkles, Search, Image, Bell, Volume2, Moon,
   Hourglass, Lock, Hand, Keyboard, MousePointer, ChevronLeft, ChevronRight, Info, RefreshCw,
   HardDrive, Heart, Airplay, KeyRound, CalendarClock, Languages, Check, Sun,
-  ChevronsUpDown,
+  ChevronsUpDown, IdCard, CreditCard, Cloud, Users, Laptop,
 } from "lucide-react";
-import { ME, WALLPAPERS, MAC, ACCENT_COLORS, accentHex, accentName } from "@/constants/data";
+import { ME, WALLPAPERS, MAC, ACCENT_COLORS, accentHex, accentName, ACCOUNT_EMAIL } from "@/constants/data";
 import { useStore } from "@/store/useStore";
 import AppleLogo from "./AppleLogo";
+import Avatar from "./Avatar";
 
 /* ================= Shared building blocks ================= */
 
@@ -235,13 +236,15 @@ export function SettingsApp() {
         </div>
         <div className="flex-1 overflow-auto px-3 pb-3">
           {!searching && (
-            <div className="flex items-center gap-2.5 px-1.5 py-2 mb-1">
-              <span className="w-11 h-11 rounded-full bg-gradient-to-br from-sky-400 to-purple-500 grid place-items-center text-white text-lg font-semibold shrink-0">R</span>
+            <button onClick={() => go({ pane: "account", view: "main" })}
+              style={cur.pane === "account" ? { background: "var(--accent, #0A84FF)" } : undefined}
+              className={`flex items-center gap-2.5 w-full text-left px-1.5 py-2 mb-1 rounded-[10px] transition-colors ${cur.pane === "account" ? "text-white" : "hover:bg-black/[0.05] dark:hover:bg-white/[0.06]"}`}>
+              <Avatar size={44} />
               <div className="min-w-0">
                 <div className="font-semibold text-[13px] leading-tight">{ME.name}</div>
-                <div className="text-[11px] text-neutral-500 dark:text-white/50 leading-tight">Apple Account</div>
+                <div className={`text-[11px] leading-tight ${cur.pane === "account" ? "text-white/75" : "text-neutral-500 dark:text-white/50"}`}>Apple Account</div>
               </div>
-            </div>
+            </button>
           )}
           {visible.map((it, i) => it === "gap"
             ? <div key={`gap-${i}`} className="h-3" />
@@ -269,11 +272,16 @@ export function SettingsApp() {
             className="w-7 h-6 grid place-items-center rounded-md hover:bg-black/[0.05] dark:hover:bg-white/[0.08] disabled:opacity-30 disabled:hover:bg-transparent">
             <ChevronRight size={16} />
           </button>
+          {cur.pane === "account" && (cur.view === "main" || !cur.view) && (
+            <span className="font-semibold text-[15px] ml-2">Apple Account</span>
+          )}
         </div>
         <div className="flex-1 overflow-auto px-6 pb-6 pt-1">
           {cur.pane === "general"
             ? (cur.view === "list" || !cur.view ? <GeneralList go={go} /> : <GeneralSub view={cur.view} />)
-            : <PaneContent id={cur.pane} />}
+            : cur.pane === "account"
+              ? (cur.view === "main" || !cur.view ? <AppleAccountPane go={go} /> : <AccountSub view={cur.view} />)
+              : <PaneContent id={cur.pane} />}
         </div>
       </div>
     </div>
@@ -557,6 +565,222 @@ function LanguageView() {
         <Row><span className="flex-1"><Muted>Region</Muted></span><span>Indonesia</span></Row>
         <Row><span className="flex-1"><Muted>First day of week</Muted></span><span>Monday</span></Row>
         <Row><span className="flex-1"><Muted>Measurement system</Muted></span><span>Metric</span></Row>
+      </Card>
+    </div>
+  );
+}
+
+/* ================= Apple Account ================= */
+
+/* Small neutral icon tile used by the account cards (light-gray in light
+   mode, like the real Apple Account pane). */
+const GrayTile = ({ Icon }) => (
+  <span className="w-[22px] h-[22px] rounded-[6px] bg-neutral-200 dark:bg-white/10 grid place-items-center text-neutral-500 dark:text-white/70">
+    <Icon size={13} />
+  </span>
+);
+
+function AccountRow({ tile, label, onClick }) {
+  return (
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 min-h-[40px] text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors">
+      <span className="w-[22px] flex justify-center shrink-0">{tile}</span>
+      <span className="flex-1">{label}</span>
+      <ChevronRight size={14} className="text-neutral-400 dark:text-white/35" />
+    </button>
+  );
+}
+
+function AppleAccountPane({ go }) {
+  const to = (view) => () => go({ pane: "account", view });
+  return (
+    <div>
+      <div className="flex flex-col items-center text-center pt-3 pb-5">
+        <Avatar size={110} />
+        <h2 className="text-[20px] font-bold mt-3 leading-tight">{ME.name}</h2>
+        <p className="text-[13px] text-neutral-500 dark:text-white/55 mt-0.5">{ACCOUNT_EMAIL}</p>
+      </div>
+      <Card>
+        <AccountRow tile={<GrayTile Icon={IdCard} />} label="Personal Information" onClick={to("personal")} />
+        <AccountRow tile={<GrayTile Icon={KeyRound} />} label="Sign-In & Security" onClick={to("security")} />
+        <AccountRow tile={<GrayTile Icon={CreditCard} />} label="Payment & Shipping" onClick={to("payment")} />
+      </Card>
+      <Card className="mt-4">
+        <AccountRow tile={<Cloud size={22} className="text-sky-500" fill="rgba(125,211,252,0.45)" />} label="iCloud" onClick={to("icloud")} />
+        <AccountRow tile={<Users size={20} className="text-[#6e6ee8]" />} label="Family" onClick={to("family")} />
+        <AccountRow tile={<span className="w-[22px] h-[22px] rounded-[6px] bg-gradient-to-b from-[#1ac8fb] to-[#1d62f0] grid place-items-center text-white text-[13px] font-bold">A</span>} label="Media & Purchases" onClick={to("media")} />
+        <AccountRow tile={<span className="w-[22px] h-[22px] rounded-[6px] bg-black grid place-items-center text-white ring-1 ring-black/10 dark:ring-white/20"><AppleLogo size={13} /></span>} label="Sign in with Apple" onClick={to("signinapple")} />
+      </Card>
+      <SectionLabel>Devices</SectionLabel>
+      <Card>
+        <button onClick={to("device")} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors">
+          <span className="w-9 h-9 rounded-lg bg-neutral-200 dark:bg-white/10 grid place-items-center text-neutral-500 dark:text-white/70 shrink-0"><Laptop size={19} /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-medium leading-tight">Rizqi&rsquo;s MacBook Pro</span>
+            <span className="block text-xs text-neutral-500 dark:text-white/50 leading-tight">This Mac</span>
+          </span>
+          <ChevronRight size={14} className="text-neutral-400 dark:text-white/35" />
+        </button>
+      </Card>
+    </div>
+  );
+}
+
+function AccountSub({ view }) {
+  switch (view) {
+    case "personal": return <AccountPersonalView />;
+    case "security": return <AccountSecurityView />;
+    case "payment": return <AccountPaymentView />;
+    case "icloud": return <AccountICloudView />;
+    case "family": return <AccountFamilyView />;
+    case "media": return <AccountMediaView />;
+    case "signinapple": return <AccountSignInAppleView />;
+    case "device": return <AccountDeviceView />;
+    default: return null;
+  }
+}
+
+function AccountPersonalView() {
+  const rows = [
+    ["Name", ME.name],
+    ["Email", ACCOUNT_EMAIL],
+    ["Date of Birth", "Not set"],
+    ["Country/Region", "Indonesia"],
+  ];
+  return (
+    <div>
+      <SubTitle>Personal Information</SubTitle>
+      <Card>
+        {rows.map(([k, v]) => (
+          <Row key={k}><span className="w-32 shrink-0"><Muted>{k}</Muted></span><span>{v}</span></Row>
+        ))}
+      </Card>
+      <Note>Your name and contact information for your Apple Account.</Note>
+    </div>
+  );
+}
+
+function AccountSecurityView() {
+  return (
+    <div>
+      <SubTitle>Sign-In &amp; Security</SubTitle>
+      <Card>
+        <Row><span className="w-32 shrink-0"><Muted>Email</Muted></span><span>{ACCOUNT_EMAIL}</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>Password</Muted></span><span>••••••••</span></Row>
+      </Card>
+      <Card className="mt-4">
+        <CToggle label="Two-Factor Authentication" sub="On — a verification code is required when you sign in on a new device" defaultOn />
+      </Card>
+      <Note>These details are decorative in this demo — nothing is stored or checked.</Note>
+    </div>
+  );
+}
+
+function AccountPaymentView() {
+  return (
+    <div>
+      <SubTitle>Payment &amp; Shipping</SubTitle>
+      <Card>
+        <Row><span className="flex-1">Payment Method</span><Muted>None</Muted></Row>
+        <Row><span className="flex-1">Shipping Address</span><Muted>Indonesia</Muted></Row>
+      </Card>
+      <Note>No payment method is stored in this demo.</Note>
+    </div>
+  );
+}
+
+function AccountICloudView() {
+  return (
+    <div>
+      <SubTitle>iCloud</SubTitle>
+      <Card>
+        <Row>
+          <Cloud size={18} className="text-sky-500 shrink-0" fill="rgba(125,211,252,0.45)" />
+          <span className="flex-1 font-medium">iCloud Storage</span>
+          <Muted>32.4 GB of 50 GB used</Muted>
+        </Row>
+        <Row>
+          <div className="flex h-2.5 w-full rounded-full overflow-hidden gap-[2px]">
+            <span className="bg-sky-400" style={{ width: "38%" }} />
+            <span className="bg-amber-400" style={{ width: "18%" }} />
+            <span className="bg-emerald-400" style={{ width: "9%" }} />
+            <span className="bg-neutral-200 dark:bg-white/10 flex-1" />
+          </div>
+        </Row>
+      </Card>
+      <SectionLabel>Apps using iCloud</SectionLabel>
+      <Card>
+        <CToggle label="iCloud Drive" defaultOn />
+        <CToggle label="Photos" defaultOn />
+        <CToggle label="Mail" defaultOn />
+        <CToggle label="Messages" />
+      </Card>
+    </div>
+  );
+}
+
+function AccountFamilyView() {
+  return (
+    <div>
+      <SubTitle>Family</SubTitle>
+      <Card>
+        <Row>
+          <Avatar size={30} />
+          <span className="flex-1">{ME.name}</span>
+          <Muted>Organizer</Muted>
+        </Row>
+      </Card>
+      <Note>You are the organizer of this family. Family Sharing is not set up in this demo.</Note>
+    </div>
+  );
+}
+
+function AccountMediaView() {
+  return (
+    <div>
+      <SubTitle>Media &amp; Purchases</SubTitle>
+      <Card>
+        <Row><span className="w-32 shrink-0"><Muted>Apple Account</Muted></span><span>{ACCOUNT_EMAIL}</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>Country/Region</Muted></span><span>Indonesia</span></Row>
+        <Row><span className="flex-1">Free Downloads</span><Muted>Require Password</Muted></Row>
+      </Card>
+      <Note>Settings for the App Store, Apple Music, Apple TV and other media services.</Note>
+    </div>
+  );
+}
+
+function AccountSignInAppleView() {
+  return (
+    <div>
+      <SubTitle>Sign in with Apple</SubTitle>
+      <Card>
+        <Row className="py-4">
+          <span className="w-[22px] h-[22px] rounded-[6px] bg-black grid place-items-center text-white ring-1 ring-black/10 dark:ring-white/20 shrink-0"><AppleLogo size={13} /></span>
+          <span className="flex-1">You aren&rsquo;t using Sign in with Apple with any apps or websites.</span>
+        </Row>
+      </Card>
+    </div>
+  );
+}
+
+function AccountDeviceView() {
+  const rows = [
+    ["Model", `${MAC.name} (${MAC.sub})`],
+    ["Chip", MAC.chip],
+    ["Memory", MAC.memory],
+    ["Serial number", MAC.serial],
+    ["macOS", `${MAC.osName} ${MAC.osVersion}`],
+  ];
+  return (
+    <div>
+      <div className="flex flex-col items-center text-center pt-1 pb-4">
+        <MacBookArt width={130} />
+        <h2 className="text-lg font-bold mt-3">Rizqi&rsquo;s MacBook Pro</h2>
+        <p className="text-xs text-neutral-500 dark:text-white/50 mt-0.5">This Mac</p>
+      </div>
+      <Card>
+        {rows.map(([k, v]) => (
+          <Row key={k}><span className="w-32 shrink-0"><Muted>{k}</Muted></span><span>{v}</span></Row>
+        ))}
       </Card>
     </div>
   );

@@ -11,6 +11,7 @@ import {
   Volume1, Camera, Timer, AudioWaveform,
 } from "lucide-react";
 import AppleLogo from "./AppleLogo";
+import Avatar from "./Avatar";
 import TrackArt from "./TrackArt";
 import { Toggle } from "./Settings";
 import { useStore } from "@/store/useStore";
@@ -799,7 +800,7 @@ function MenuBar({ battery, charging, clock }) {
         {s.mbMenu === "user" && (
           <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
             <div className="flex items-center gap-3 px-3 py-2">
-              <span className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-purple-500 grid place-items-center text-white font-bold shrink-0">R</span>
+              <Avatar size={40} />
               <div className="min-w-0">
                 <div className="font-semibold leading-tight">{ME.name}</div>
                 <div className="text-xs opacity-55 leading-tight">{ME.title}</div>
