@@ -6,12 +6,15 @@ import {
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutGrid, List as ListIcon, Columns3, Images, X, Heart, Star,
   Wifi, Bluetooth, Info, Trash2, FolderOpen, Eye, RotateCw, Bookmark, Share, Lock, Globe, Pencil, Home,
   PanelLeft, Copy,
+  Pin, Route, BookOpen, MapPin, TrainFront, Hospital, MoonStar, Trees, Droplets, Mountain, Store, Sprout,
+  Building2, Landmark, Navigation, Compass, Phone, ThumbsUp, Ellipsis, CreditCard, Users, Car, Clock,
 } from "lucide-react";
 import { ME, SOCIALS, PROJECTS, SKILLS, WALLPAPERS, WEATHER, TRACKS, appInfo, folderFilter } from "@/constants/data";
 import { HOME_PATH, nodeAt, walkFiles, TAG_COLORS } from "@/constants/fs";
 import { useStore } from "@/store/useStore";
 import TrackArt from "./TrackArt";
 import AppleLogo from "./AppleLogo";
+import Avatar from "./Avatar";
 import { SettingsApp, AboutMacApp } from "./Settings";
 
 export const APPS = [
@@ -1227,12 +1230,380 @@ function Weather() {
     <div className="mt-4 bg-white/15 rounded-2xl p-3">{WEATHER.daily.map(([d, lo, hi]) => <div key={d} className="flex justify-between py-1"><span>{d}</span><span className="opacity-80">{lo}</span><span className="font-medium">{hi}</span></div>)}</div>
     <p className="text-[11px] opacity-70 mt-3">Static fallback data (demo) — connect wttr.in for live weather.</p></div>);
 }
+/* ================= Maps — Ngoro / Jombang (Rizqi's home turf) ============
+   Sidebar (Library + Recents) + floating place card over a hand-drawn SVG
+   map of Kabupaten Jombang: Ngoro in the south-east, Jombang city north-
+   west, Mojokerto east, Wonosalam hills south, the Brantas river up north.
+   No external tiles — the build stays self-contained. ==================== */
+const MAP_PLACES = [
+  { id: "home", name: "Home", cat: "Rumah", area: "Ngoro, Jombang", sub: "Lokasi Saya · Ngoro", color: "#0A84FF", Icon: Home, x: 68, y: 70,
+    rating: "5.0", reviews: "1", price: "—", hours: "24 Jam", mins: null, altMins: null,
+    photos: ["from-sky-300 to-blue-500", "from-amber-200 to-orange-400"],
+    about: "Rumah sekaligus studio kerja Rizqi di Kecamatan Ngoro, Kabupaten Jombang. Dari sini semua proyek freelance dikerjakan — termasuk macOS portofolio yang sedang kamu buka ini.",
+    review: { text: "Tempat paling produktif di Ngoro. Kopi selalu tersedia.", by: "Rizqi" },
+    good: [[Wifi, "Wi-Fi Fiber 50 Mbps"], [Car, "Parkir Motor & Mobil"], [Clock, "Buka 24 Jam"]] },
+  { id: "kantor", name: "Kecamatan Ngoro", cat: "Kantor Kecamatan", area: "Ngoro, Jombang", sub: "Ngoro, Jombang", color: "#8E5BD6", Icon: Landmark, x: 64, y: 64,
+    rating: "4.3", reviews: "128", price: "Gratis", hours: "07.30–14.00", mins: 4, altMins: 6,
+    photos: ["from-slate-300 to-slate-500", "from-indigo-300 to-indigo-500"],
+    about: "Kantor Kecamatan Ngoro — pusat layanan administrasi untuk desa-desa di wilayah Ngoro, dari urusan KTP sampai perizinan usaha.",
+    review: { text: "Pelayanannya makin cepat, petugasnya ramah.", by: "Warga Ngoro" },
+    good: [[Clock, "Senin–Jumat"], [Car, "Parkir Tersedia"], [Users, "Ramah Keluarga"]] },
+  { id: "alun", name: "Alun-Alun Jombang", cat: "Alun-Alun", area: "Jombang", sub: "Kota Jombang", color: "#34A853", Icon: Trees, x: 30, y: 25,
+    rating: "4.6", reviews: "2.314", price: "Gratis", hours: "24 Jam", mins: 38, altMins: 47,
+    photos: ["from-lime-300 to-green-500", "from-sky-300 to-cyan-500"],
+    about: "Lapangan kota di jantung Kabupaten Jombang, diapit Masjid Agung Baitul Mukminin dan Pendopo Kabupaten. Ramai tiap sore, dan jadi lokasi car free day setiap Minggu pagi.",
+    review: { text: "Sore hari enak buat jogging, kuliner di sekelilingnya lengkap.", by: "Pengunjung" },
+    good: [[Users, "Cocok untuk Keluarga"], [Car, "Parkir Luas"], [CreditCard, "Banyak Kuliner UMKM"]] },
+  { id: "ringin", name: "Ringin Contong", cat: "Menara Air · Landmark", area: "Jombang", sub: "Kota Jombang", color: "#12A5B4", Icon: Droplets, x: 34.5, y: 29.5,
+    rating: "4.5", reviews: "986", price: "Gratis", hours: "24 Jam", mins: 39, altMins: 48,
+    photos: ["from-teal-300 to-teal-600", "from-cyan-200 to-sky-400"],
+    about: "Menara air peninggalan Belanda dari era 1920-an yang jadi ikon Kota Jombang. Namanya diambil dari pohon beringin (ringin) besar yang dulu menaungi kawasan ini.",
+    review: { text: "Spot foto wajib kalau lagi main ke Jombang kota.", by: "Fotografer Lokal" },
+    good: [[Users, "Cocok untuk Keluarga"], [Clock, "Bisa Dikunjungi Kapan Saja"], [Car, "Parkir di Tepi Jalan"]] },
+  { id: "tebuireng", name: "Makam Gus Dur · Tebuireng", cat: "Wisata Religi", area: "Diwek, Jombang", sub: "Tebuireng, Diwek", color: "#1E8E5A", Icon: MoonStar, x: 36, y: 46,
+    rating: "4.9", reviews: "12.480", price: "Gratis", hours: "24 Jam", mins: 30, altMins: 38,
+    photos: ["from-emerald-300 to-emerald-600", "from-green-200 to-teal-400"],
+    about: "Kompleks Pondok Pesantren Tebuireng yang didirikan KH. Hasyim Asy'ari. Di sini dimakamkan beliau dan KH. Abdurrahman Wahid (Gus Dur), Presiden ke-4 RI — diziarahi peziarah dari seluruh Indonesia.",
+    review: { text: "Suasananya tenang dan khidmat. Museum Islam Indonesia di sebelahnya juga wajib mampir.", by: "Peziarah" },
+    good: [[Users, "Cocok untuk Keluarga"], [Car, "Parkir Bus & Mobil"], [BookOpen, "Museum Islam Indonesia"]] },
+  { id: "stasiun", name: "Stasiun Jombang", cat: "Stasiun Kereta Api", area: "Jombang", sub: "Kota Jombang", color: "#F07D18", Icon: TrainFront, x: 30.5, y: 31.5,
+    rating: "4.4", reviews: "1.702", price: "Rp •", hours: "04.00–23.00", mins: 37, altMins: 46,
+    photos: ["from-orange-300 to-orange-500", "from-amber-200 to-yellow-400"],
+    about: "Stasiun utama di jalur selatan Jawa — pemberhentian kereta api jarak jauh jurusan Surabaya, Yogyakarta, sampai Jakarta. Titik berangkat Rizqi kalau ada urusan ke luar kota.",
+    review: { text: "Stasiunnya bersih, kereta berangkat tepat waktu.", by: "Penumpang KA" },
+    good: [[Wifi, "Wi-Fi Gratis"], [Car, "Parkir Inap Tersedia"], [CreditCard, "Menerima QRIS & Kartu"]] },
+  { id: "rsud", name: "RSUD Jombang", cat: "Rumah Sakit", area: "Jombang", sub: "Kota Jombang", color: "#E5484D", Icon: Hospital, x: 26, y: 34.5,
+    rating: "4.2", reviews: "3.915", price: "Rp ••", hours: "IGD 24 Jam", mins: 36, altMins: 45,
+    photos: ["from-rose-200 to-rose-400", "from-red-300 to-red-500"],
+    about: "Rumah Sakit Umum Daerah Kabupaten Jombang — rumah sakit rujukan utama untuk wilayah Jombang dan sekitarnya, dengan IGD yang siaga 24 jam.",
+    review: { text: "IGD-nya sigap, dokternya komunikatif.", by: "Pasien" },
+    good: [[Clock, "IGD 24 Jam"], [Car, "Parkir Luas"], [CreditCard, "BPJS & Asuransi"]] },
+  { id: "mojoagung", name: "Mojoagung", cat: "Kecamatan", area: "Mojoagung, Jombang", sub: "Gerbang Timur Jombang", color: "#D9930D", Icon: Store, x: 57, y: 35,
+    rating: "4.3", reviews: "764", price: "Rp •", hours: "24 Jam", mins: 22, altMins: 28,
+    photos: ["from-amber-300 to-orange-500", "from-yellow-200 to-amber-400"],
+    about: "Kecamatan di jalur utama Jombang–Mojokerto. Persimpangan ramai tempat Rizqi biasa mampir isi bensin dan jajan sebelum lanjut ke Mojokerto atau Surabaya.",
+    review: { text: "Kuliner malamnya ramai, sate dan baksonya enak.", by: "Pengendara" },
+    good: [[Car, "SPBU & Rest Area Mini"], [CreditCard, "Menerima QRIS"], [Clock, "Ramai 24 Jam"]] },
+  { id: "wonosalam", name: "Wonosalam", cat: "Wisata Alam", area: "Wonosalam, Jombang", sub: "Lereng Anjasmoro", color: "#2F7D32", Icon: Mountain, x: 52, y: 87,
+    rating: "4.7", reviews: "1.208", price: "Rp •", hours: "07.00–17.00", mins: 45, altMins: 55,
+    photos: ["from-green-400 to-emerald-700", "from-lime-300 to-green-500"],
+    about: "Kecamatan di lereng Gunung Anjasmoro — udaranya sejuk, terkenal dengan durian lokal, agrowisata, dan air terjun Tretes. Tujuan healing favorit warga Jombang saat akhir pekan.",
+    review: { text: "Pagi-pagi kabutnya cantik banget, duriannya juara.", by: "Wisatawan" },
+    good: [[Users, "Cocok untuk Keluarga"], [Trees, "Udara Sejuk Pegunungan"], [Car, "Parkir Tersedia"]] },
+  { id: "kedungcinet", name: "Kedungcinet", cat: "Desa", area: "Dekat Mojokerto", sub: "Arah Mojokerto", color: "#7CB342", Icon: Sprout, x: 83, y: 20,
+    rating: "4.4", reviews: "96", price: "Gratis", hours: "24 Jam", mins: 55, altMins: 70,
+    photos: ["from-lime-200 to-green-400", "from-emerald-200 to-teal-400"],
+    about: "Kawasan persawahan di timur Jombang arah Mojokerto — hamparan sawah hijau dan sungai kecil. Enak buat gowes pagi atau sekadar lewat menikmati pemandangan.",
+    review: { text: "Sunrise di tengah sawahnya bagus sekali.", by: "Pesepeda" },
+    good: [[Trees, "Suasana Asri"], [Users, "Cocok untuk Keluarga"], [Clock, "Bisa Dikunjungi Kapan Saja"]] },
+  { id: "mojokerto", name: "Mojokerto", cat: "Kota", area: "Mojokerto", sub: "Kota Tetangga · Timur", color: "#64748B", Icon: Building2, x: 88, y: 42,
+    rating: "4.5", reviews: "5.430", price: "Rp •", hours: "24 Jam", mins: 40, altMins: 52,
+    photos: ["from-slate-300 to-slate-500", "from-indigo-200 to-indigo-400"],
+    about: "Kota tetangga di timur Jombang, bekas jantung Kerajaan Majapahit di kawasan Trowulan. Sekitar 40 menit dari rumah Rizqi lewat Mojoagung.",
+    review: { text: "Kotanya rapi, alun-alunnya hidup tiap malam.", by: "Pengunjung" },
+    good: [[Car, "Akses Tol Trans Jawa"], [CreditCard, "Menerima QRIS"], [Users, "Cocok untuk Keluarga"]] },
+];
+const MAP_LABELLED = ["home", "tebuireng", "mojoagung", "wonosalam", "kedungcinet", "mojokerto"];
+const MAP_LABEL_TEXT = { home: "Ngoro", tebuireng: "Tebuireng", mojoagung: "Mojoagung", wonosalam: "Wonosalam", kedungcinet: "Kedungcinet", mojokerto: "Mojokerto" };
+
 function Maps() {
-  return (<div className="relative h-full text-sm">
-    <div className="absolute inset-0 bg-[linear-gradient(#0001_1px,transparent_1px),linear-gradient(90deg,#0001_1px,transparent_1px)] bg-[size:36px_36px] bg-emerald-50 dark:bg-emerald-950 grid place-items-center"><span className="opacity-50">Map tiles load below when online</span></div>
-    <iframe title="OpenStreetMap — Jakarta" className="absolute inset-0 w-full h-full border-0" loading="lazy"
-      src="https://www.openstreetmap.org/export/embed.html?bbox=106.70%2C-6.35%2C106.95%2C-6.15&layer=mapnik&marker=-6.2088%2C106.8456" />
-    <div className="absolute left-3 top-3 bg-white/85 dark:bg-black/60 backdrop-blur rounded-xl px-3 py-2 shadow"><div className="font-semibold">Jakarta, Indonesia</div><div className="text-xs opacity-60">Where Rizqi builds things · OpenStreetMap</div></div></div>);
+  const [sel, setSel] = useState(() => MAP_PLACES.find((p) => p.id === "alun"));
+  const [cardOpen, setCardOpen] = useState(true);
+  const [query, setQuery] = useState("");
+  const [cleared, setCleared] = useState(false);
+  const [libSel, setLibSel] = useState("Pinned");
+  const [favs, setFavs] = useState(() => new Set());
+  const home = MAP_PLACES[0];
+  const q = query.trim().toLowerCase();
+  const list = q
+    ? MAP_PLACES.filter((p) => `${p.name} ${p.area} ${p.cat}`.toLowerCase().includes(q))
+    : cleared ? [] : MAP_PLACES;
+  const select = (p) => { setSel(p); setCardOpen(true); };
+  const toggleFav = (id) => setFavs((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  /* Route geometry in % space (SVG path scales x by 8, y by 6). */
+  const bez = (a, b, bend) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    return {
+      c1: [a.x + dx * 0.35 + nx * len * 0.16 * bend, a.y + dy * 0.35 + ny * len * 0.16 * bend],
+      c2: [a.x + dx * 0.7 - nx * len * 0.1 * bend, a.y + dy * 0.7 - ny * len * 0.1 * bend],
+    };
+  };
+  const bezPoint = (a, b, bend, t) => {
+    const { c1, c2 } = bez(a, b, bend);
+    const mt = 1 - t;
+    return [
+      mt ** 3 * a.x + 3 * mt ** 2 * t * c1[0] + 3 * mt * t ** 2 * c2[0] + t ** 3 * b.x,
+      mt ** 3 * a.y + 3 * mt ** 2 * t * c1[1] + 3 * mt * t ** 2 * c2[1] + t ** 3 * b.y,
+    ];
+  };
+  const routeD = (a, b, bend) => {
+    const { c1, c2 } = bez(a, b, bend);
+    return `M ${a.x * 8} ${a.y * 6} C ${c1[0] * 8} ${c1[1] * 6}, ${c2[0] * 8} ${c2[1] * 6}, ${b.x * 8} ${b.y * 6}`;
+  };
+  const showRoute = sel.id !== "home" && sel.mins;
+  const mainChip = showRoute ? bezPoint(home, sel, 1, 0.55) : null;
+  const altChip = showRoute ? bezPoint(home, sel, -1.15, 0.42) : null;
+  const stars = (r) => {
+    const full = Math.round(parseFloat(r));
+    return (
+      <span className="flex gap-px justify-center">
+        {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={11} className={i < full ? "fill-amber-400 text-amber-400" : "fill-black/15 text-black/15 dark:fill-white/20 dark:text-white/20"} />)}
+      </span>
+    );
+  };
+  const LIBRARY = [["Pinned", Pin], ["Places", MapPin], ["Guides", BookOpen], ["Routes", Route]];
+
+  return (
+    <div className="flex h-full text-sm">
+      {/* ================= Sidebar ================= */}
+      <div className="w-[212px] shrink-0 flex flex-col border-r border-black/[0.07] dark:border-white/[0.08] bg-white/60 dark:bg-white/[0.04] min-h-0">
+        <div className="p-2.5 pb-1">
+          <div className="flex items-center gap-1.5 rounded-lg bg-black/[0.05] dark:bg-white/10 px-2 py-1.5">
+            <Search size={13} className="opacity-50 shrink-0" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && list[0]) select(list[0]); }}
+              placeholder="Search Maps" className="bg-transparent outline-none w-full text-xs" />
+            {query && <button onClick={() => setQuery("")} className="opacity-50 hover:opacity-100 shrink-0"><X size={12} /></button>}
+          </div>
+        </div>
+        <div className="px-3 pt-2 pb-1 text-[11px] font-semibold opacity-50">Library</div>
+        <div className="px-1.5">
+          {LIBRARY.map(([label, I]) => (
+            <button key={label} onClick={() => setLibSel(label)}
+              className={`w-full flex items-center gap-2.5 rounded-md px-2 py-[5px] text-[12.5px] ${libSel === label ? "bg-black/[0.06] dark:bg-white/10 font-medium" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
+              <I size={14} className="text-[#F7518E]" />{label}
+            </button>
+          ))}
+        </div>
+        <div className="px-3 pt-3 pb-1 text-[11px] font-semibold opacity-50">Recents</div>
+        <div className="flex-1 overflow-y-auto px-1.5 pb-1 min-h-0">
+          {list.length === 0 && <div className="px-2 py-2 text-[11.5px] opacity-50">{q ? "Tidak ada hasil untuk pencarian ini." : "Tidak ada tempat terbaru."}</div>}
+          {list.map((p) => (
+            <button key={p.id} onClick={() => select(p)}
+              className={`w-full flex items-center gap-2.5 rounded-md px-2 py-[5px] text-left ${sel.id === p.id ? "bg-[#0a84ff]/[0.12]" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
+              <span className="w-7 h-7 rounded-full grid place-items-center text-white shrink-0" style={{ background: p.color }}><p.Icon size={13} /></span>
+              <span className="min-w-0">
+                <span className={`block text-[12.5px] leading-tight truncate ${sel.id === p.id ? "font-semibold" : "font-medium"}`}>{p.name}</span>
+                <span className="block text-[10.5px] opacity-55 truncate">{p.sub}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {!cleared && !q && (
+          <button onClick={() => setCleared(true)} className="text-left px-3 py-1 text-[11.5px] text-[#0a84ff] hover:underline">Clear Recents</button>
+        )}
+        <div className="px-3 py-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[10.5px] opacity-50">Terms &amp; Conditions &gt;</div>
+      </div>
+
+      {/* ================= Map area ================= */}
+      <div className="relative flex-1 overflow-hidden bg-[#E8E2CF] dark:bg-[#26301F]">
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="800" height="600" className="fill-[#E8E2CF] dark:fill-[#26301F]" />
+          {/* farmland patchwork */}
+          <ellipse cx="120" cy="90" rx="160" ry="85" className="fill-[#CBD8AE] dark:fill-[#33452A]" />
+          <ellipse cx="650" cy="80" rx="180" ry="95" className="fill-[#D8CF9F] dark:fill-[#3A3D27]" />
+          <ellipse cx="420" cy="300" rx="235" ry="155" className="fill-[#BCCF9E] dark:fill-[#2F422A]" />
+          <ellipse cx="90" cy="430" rx="165" ry="115" className="fill-[#D5C9A3] dark:fill-[#383B28]" />
+          <ellipse cx="705" cy="440" rx="185" ry="125" className="fill-[#C4D4A5] dark:fill-[#30422A]" />
+          <ellipse cx="300" cy="530" rx="210" ry="95" className="fill-[#AEC79B] dark:fill-[#2C3E28]" />
+          <rect x="470" y="120" width="130" height="80" rx="18" className="fill-[#E0D3AC] dark:fill-[#3B3E2A]" opacity="0.55" />
+          <rect x="40" y="250" width="110" height="76" rx="16" className="fill-[#CFC39E] dark:fill-[#363A26]" opacity="0.5" />
+          <rect x="590" y="300" width="120" height="84" rx="16" className="fill-[#E0D3AC] dark:fill-[#3B3E2A]" opacity="0.45" />
+          {/* urban blobs */}
+          <ellipse cx="240" cy="168" rx="95" ry="64" className="fill-[#DDD6C2] dark:fill-[#3D4034]" />
+          <ellipse cx="700" cy="252" rx="72" ry="50" className="fill-[#DDD6C2] dark:fill-[#3D4034]" />
+          <ellipse cx="546" cy="416" rx="58" ry="40" className="fill-[#E2DBC6] dark:fill-[#3A3D31]" />
+          {/* parks */}
+          <circle cx="212" cy="212" r="13" className="fill-[#7FA96B] dark:fill-[#47663C]" />
+          <circle cx="560" cy="182" r="16" className="fill-[#7FA96B] dark:fill-[#47663C]" />
+          <circle cx="646" cy="336" r="11" className="fill-[#7FA96B] dark:fill-[#47663C]" />
+          {/* Wonosalam hills */}
+          <path d="M-10 528 Q 200 472 410 508 T 810 500 V 610 H -10 Z" className="fill-[#8FAE7E] dark:fill-[#2E4429]" />
+          <path d="M-10 560 Q 240 512 470 544 T 810 536 V 610 H -10 Z" className="fill-[#75925F] dark:fill-[#2A3E26]" />
+          <path d="M352 548 L392 492 L432 548 Z" className="fill-[#6B8F57] dark:fill-[#243A20]" />
+          <path d="M420 556 L452 508 L484 556 Z" className="fill-[#6B8F57] dark:fill-[#243A20]" />
+          {/* Brantas river */}
+          <path d="M-10 168 C 150 140 260 192 420 158 S 700 118 810 138" fill="none" className="stroke-[#9FC3E8] dark:stroke-[#3E5F86]" strokeWidth="12" opacity="0.85" strokeLinecap="round" />
+          <path d="M-10 168 C 150 140 260 192 420 158 S 700 118 810 138" fill="none" className="stroke-[#B9D6F2] dark:stroke-[#4A6E9C]" strokeWidth="5" opacity="0.8" strokeLinecap="round" />
+          {/* toll road */}
+          <path d="M-10 96 C 250 68 550 84 810 58" fill="none" className="stroke-[#F2C94C]" strokeWidth="4" strokeDasharray="9 7" opacity="0.9" />
+          {/* secondary roads */}
+          <g fill="none" className="stroke-[#F3EFE0] dark:stroke-[#4A4A3C]" strokeWidth="2.5" opacity="0.8">
+            <path d="M150 60 C 160 220 140 400 156 560" />
+            <path d="M470 40 C 460 220 486 400 472 560" />
+            <path d="M620 180 C 610 320 632 440 618 560" />
+            <path d="M-10 330 C 260 312 540 336 810 318" />
+            <path d="M-10 478 C 260 462 540 486 810 470" />
+          </g>
+          {/* main roads with casing */}
+          <g fill="none" strokeLinecap="round">
+            <path d="M-10 206 C 200 186 420 200 810 236" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="9" />
+            <path d="M-10 206 C 200 186 420 200 810 236" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="6" />
+            <path d="M250 168 C 300 262 380 322 546 416" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="8" />
+            <path d="M250 168 C 300 262 380 322 546 416" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5.5" />
+            <path d="M546 416 C 622 380 682 322 706 262" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="8" />
+            <path d="M546 416 C 622 380 682 322 706 262" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5.5" />
+            <path d="M252 182 C 300 302 362 432 420 542" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="7" />
+            <path d="M252 182 C 300 302 362 432 420 542" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5" />
+            <path d="M540 426 C 400 472 200 522 -10 562" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="7" />
+            <path d="M540 426 C 400 472 200 522 -10 562" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5" />
+            <path d="M242 162 C 262 100 302 42 342 -10" className="stroke-[#D9D2BC] dark:stroke-[#55523F]" strokeWidth="7" />
+            <path d="M242 162 C 262 100 302 42 342 -10" className="stroke-[#FFFDF4] dark:stroke-[#CFC9AE]" strokeWidth="5" />
+          </g>
+          {/* routes: alternate (grey) under, fastest (blue) on top */}
+          {showRoute && <path d={routeD(home, sel, -1.15)} fill="none" className="stroke-[#9A958A] dark:stroke-[#7A7668]" strokeWidth="5" strokeLinecap="round" opacity="0.9" />}
+          {showRoute && <path d={routeD(home, sel, 1)} fill="none" className="stroke-[#0A84FF]" strokeWidth="5.5" strokeLinecap="round" />}
+          {/* map text labels */}
+          <g fontFamily="inherit">
+            <text x="196" y="118" fontSize="15" fontWeight="700" letterSpacing="2.5" className="fill-[#6E6752] dark:fill-[#B9B49A]" style={{ paintOrder: "stroke", stroke: "rgba(255,255,255,0.5)", strokeWidth: 3 }}>JOMBANG</text>
+            <text x="648" y="322" fontSize="12" fontWeight="700" letterSpacing="1.5" className="fill-[#6E6752] dark:fill-[#B9B49A]" style={{ paintOrder: "stroke", stroke: "rgba(255,255,255,0.5)", strokeWidth: 3 }}>MOJOKERTO</text>
+            <text x="428" y="138" fontSize="11" fontStyle="italic" className="fill-[#5B84B4] dark:fill-[#8FB2DC]" transform="rotate(-3 428 138)">Sungai Brantas</text>
+            <text x="512" y="66" fontSize="9.5" className="fill-[#9A8A4A] dark:fill-[#C9B96A]">Tol Trans Jawa</text>
+            <text x="428" y="196" fontSize="9.5" className="fill-[#8A8168] dark:fill-[#A39D83]" transform="rotate(2 428 196)">Jl. Raya Mojoagung</text>
+            <text x="330" y="316" fontSize="9.5" className="fill-[#8A8168] dark:fill-[#A39D83]" transform="rotate(50 330 316)">Jl. KH. Hasyim Asy&apos;ari</text>
+            <text x="352" y="588" fontSize="10.5" fontStyle="italic" className="fill-[#4E6B3E] dark:fill-[#93BC7E]">Gn. Anjasmoro</text>
+            <text x="24" y="548" fontSize="11" className="fill-[#8A8168] dark:fill-[#A39D83]">Kediri</text>
+            <text x="724" y="26" fontSize="11" className="fill-[#8A8168] dark:fill-[#A39D83]">Surabaya</text>
+          </g>
+        </svg>
+
+        {/* scale bar */}
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center opacity-80 pointer-events-none text-neutral-700 dark:text-neutral-200">
+          <div className="flex justify-between w-[168px] text-[9px] font-semibold leading-none"><span>0</span><span>2</span><span>4</span><span>6 km</span></div>
+          <div className="flex w-[168px] h-[5px] mt-0.5 ring-1 ring-black/40 dark:ring-white/40"><span className="flex-1 bg-black/70 dark:bg-white/80" /><span className="flex-1 bg-white/85 dark:bg-black/60" /><span className="flex-1 bg-black/70 dark:bg-white/80" /></div>
+        </div>
+
+        {/* avatar + right controls */}
+        <div className="absolute top-2.5 right-2.5 z-20"><Avatar size={30} className="ring-2 ring-white/70 shadow" /></div>
+        <div className="absolute right-2.5 top-[92px] z-10 flex flex-col gap-2">
+          <button title="3D" className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 text-[11px] font-bold grid place-items-center hover:bg-white dark:hover:bg-neutral-700">3D</button>
+          <button title="Compass" className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Compass size={16} /></button>
+          <button title="My Location" onClick={() => select(home)} className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Navigation size={15} className="text-[#0a84ff]" /></button>
+        </div>
+
+        {/* route chips */}
+        {showRoute && mainChip && (
+          <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${mainChip[0]}%`, top: `${mainChip[1]}%` }}>
+            <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">{sel.mins} mnt · Tercepat</span>
+          </div>
+        )}
+        {showRoute && altChip && (
+          <div className="absolute z-10 -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={{ left: `${altChip[0]}%`, top: `${altChip[1]}%` }}>
+            <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">{sel.altMins} mnt</span>
+          </div>
+        )}
+
+        {/* place pins + labels */}
+        {MAP_PLACES.map((p) => {
+          const isSel = sel.id === p.id;
+          return (
+            <div key={p.id} className="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+              {MAP_LABELLED.includes(p.id) && (
+                <span className="text-[10px] font-semibold text-[#4A4436] dark:text-[#E5E0CC] leading-none mb-0.5 pointer-events-none" style={{ textShadow: "0 1px 0 rgba(255,255,255,0.75), 0 0 5px rgba(255,255,255,0.8)" }}>{MAP_LABEL_TEXT[p.id]}</span>
+              )}
+              <button onClick={() => select(p)} title={p.name} className="grid place-items-center rounded-full shrink-0 transition-transform hover:scale-110">
+                {isSel
+                  ? <span className="w-10 h-10 rounded-full bg-[#F7518E] ring-4 ring-white shadow-lg grid place-items-center text-white"><p.Icon size={18} /></span>
+                  : p.id === "home"
+                    ? <span className="w-4 h-4 rounded-full bg-[#0A84FF] ring-[3px] ring-white shadow" />
+                    : <span className="w-[22px] h-[22px] rounded-full bg-white shadow ring-1 ring-black/10 grid place-items-center text-neutral-500"><p.Icon size={12} /></span>}
+              </button>
+            </div>
+          );
+        })}
+
+        <div className="absolute bottom-1.5 right-2.5 z-10 text-[9.5px] opacity-60 pointer-events-none">Peta ilustrasi Kab. Jombang — bukan untuk navigasi</div>
+
+        {/* ================= Place detail card ================= */}
+        {cardOpen && (
+          <div className="absolute left-3 top-3 z-20 w-[248px] max-h-[calc(100%-24px)] overflow-y-auto rounded-2xl bg-white/92 dark:bg-neutral-800/92 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-3.5">
+            <button onClick={() => setCardOpen(false)} title="Close" className="absolute right-2.5 top-2.5 p-1 rounded-full opacity-50 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"><X size={14} /></button>
+            <div className="text-[10px] font-semibold tracking-wide opacity-40 flex items-center gap-1"><Share size={10} /> TEMPAT</div>
+            <div className="text-center mt-1">
+              <div className="text-[16.5px] font-bold leading-tight px-3">{sel.name}</div>
+              <div className="text-[11.5px] text-[#0a84ff] mt-0.5">{sel.cat} · {sel.area}</div>
+            </div>
+            <div className="flex justify-center gap-3 mt-2.5">
+              <span className="flex flex-col items-center gap-1">
+                <span className="w-9 h-9 rounded-full bg-[#0a84ff] text-white grid place-items-center"><Phone size={15} /></span>
+                <span className="text-[9.5px] opacity-60">Telepon</span>
+              </span>
+              <span className="flex flex-col items-center gap-1">
+                <span className="w-9 h-9 rounded-full bg-[#0a84ff] text-white grid place-items-center"><Globe size={15} /></span>
+                <span className="text-[9.5px] opacity-60">Situs Web</span>
+              </span>
+              <span className="flex flex-col items-center gap-1">
+                <span className="w-9 h-9 rounded-full bg-[#0a84ff] text-white grid place-items-center"><Navigation size={15} /></span>
+                <span className="text-[9.5px] opacity-60">Rute</span>
+              </span>
+            </div>
+            <div className="flex justify-between mt-3 px-1 text-center">
+              <span className="flex-1">
+                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">JAM</span>
+                <span className="block text-[10.5px] font-medium mt-0.5">{sel.hours}</span>
+              </span>
+              <span className="flex-1">
+                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">ULASAN</span>
+                <span className="block mt-0.5">{stars(sel.rating)}</span>
+                <span className="block text-[10px] opacity-60">{sel.rating} ({sel.reviews})</span>
+              </span>
+              <span className="flex-1">
+                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">HARGA</span>
+                <span className="block text-[10.5px] font-medium mt-0.5">{sel.price}</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 mt-3">
+              {sel.photos.map((cls, i) => (
+                <span key={i} className={`relative h-[74px] rounded-lg overflow-hidden bg-gradient-to-br ${cls} grid place-items-center`}>
+                  <span className="absolute -right-3 -top-4 w-12 h-12 rounded-full bg-white/20" />
+                  <sel.Icon size={26} className="text-white/85" />
+                </span>
+              ))}
+            </div>
+            <div className="text-[13px] font-semibold mt-3.5 mb-1.5">About</div>
+            <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] p-2.5 text-[11.5px] leading-relaxed opacity-90">{sel.about}</div>
+            <div className="text-[10.5px] text-[#0a84ff] mt-1.5">More on Wikipedia</div>
+            <div className="flex items-baseline justify-between mt-3.5 mb-1.5">
+              <span className="text-[13px] font-semibold">Ratings &amp; Reviews</span>
+              <span className="text-[10.5px] text-[#0a84ff]">Open Reviews</span>
+            </div>
+            <div className="flex gap-2">
+              <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] p-2.5 text-center w-[86px] shrink-0">
+                <div className="text-[19px] font-bold leading-none">{sel.rating}</div>
+                <div className="mt-1.5">{stars(sel.rating)}</div>
+                <div className="text-[9.5px] opacity-55 mt-1">({sel.reviews})</div>
+              </div>
+              <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] p-2.5 flex-1">
+                <p className="text-[11px] leading-snug italic opacity-85">“{sel.review.text}”</p>
+                <p className="text-[10px] opacity-55 mt-1.5">— {sel.review.by}</p>
+              </div>
+            </div>
+            <div className="text-[13px] font-semibold mt-3.5 mb-1.5">Good to Know</div>
+            <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] px-2.5 py-1">
+              {sel.good.map(([I, text], i) => (
+                <div key={i} className={`flex items-center gap-2 py-[5px] text-[11.5px] ${i > 0 ? "border-t border-black/[0.05] dark:border-white/[0.07]" : ""}`}>
+                  <I size={13} className="opacity-55 shrink-0" />{text}
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 mt-3.5">
+              <button title="Add" className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><Plus size={15} /></button>
+              <button title="Favourite" onClick={() => toggleFav(sel.id)} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+                <Star size={15} className={favs.has(sel.id) ? "fill-amber-400 text-amber-400" : ""} />
+              </button>
+              <button title="Like" className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><ThumbsUp size={14} /></button>
+              <button title="More" className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><Ellipsis size={15} /></button>
+              <span className="flex-1" />
+              <button className="bg-[#0a84ff] hover:bg-[#0077ed] text-white text-[11.5px] font-semibold px-3 py-1.5 rounded-full">Add Stop</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /* ================= Terminal — a shell over the same virtual FS ================= */
