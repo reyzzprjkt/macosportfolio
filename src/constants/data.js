@@ -48,7 +48,6 @@ export const APP_INFO = {
   maps:       { version: "4.0", build: "2566.1.7", blurb: "Explore places and get directions." },
   resume:     { version: "1.0", build: "1", blurb: "Rizqi's résumé — ready to print or save as PDF." },
   settings:   { version: "26.1", build: "25A354", blurb: "Configure your Mac just the way you like it." },
-  siri:       { version: "26.1", build: "25A354", blurb: "Ask Siri about Rizqi and his projects." },
   clock:      { version: "1.2", build: "1.2.3", blurb: "World clock, alarms, stopwatch and timer." },
   appstore:   { version: "3.0", build: "2145.1.1", blurb: "Discover and download apps." },
   contacts:   { version: "14.0", build: "2610.1.2", blurb: "Keep your contacts in one place." },

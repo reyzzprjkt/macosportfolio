@@ -2,7 +2,7 @@
 import { cloneElement, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import {
-  CloudSun, Sparkles, Lightbulb, Play, Pause, SkipBack, SkipForward, Printer, Send, Check, Plus, Search, ExternalLink,
+  CloudSun, Lightbulb, Play, Pause, SkipBack, SkipForward, Printer, Send, Check, Plus, Search, ExternalLink,
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, LayoutGrid, List as ListIcon, Columns3, Images, X, Heart, Star,
   Wifi, Bluetooth, Info, Trash2, FolderOpen, Eye, EyeOff, RotateCw, Bookmark, Share, Lock, Globe, Pencil, Home,
   PanelLeft, Copy, Minus, Download, History, Camera, Layers, RectangleHorizontal, Map as MapIcon,
@@ -34,7 +34,6 @@ export const APPS = [
   { id: "settings", title: "Settings", icon: "/icons/settings.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 760, h: 580 },
   { id: "aboutmac", title: "About This Mac", icon: "/icons/harddisk.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 330, h: 470, fixed: true, hideTitle: true },
   { id: "aboutapp", title: "About", icon: "/icons/finder.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 300, h: 330, fixed: true, hideTitle: true },
-  { id: "siri", title: "Siri", icon: "/icons/siri.svg", color: "bg-gradient-to-b from-fuchsia-400 to-purple-600", w: 480, h: 540 },
   { id: "clock", title: "Clock", icon: "/icons/clock.svg", color: "bg-gradient-to-b from-neutral-600 to-black", w: 520, h: 420 },
   { id: "appstore", title: "App Store", icon: "/icons/appstore.svg", color: "bg-gradient-to-b from-blue-400 to-blue-600", w: 720, h: 480 },
   { id: "contacts", title: "Contacts", icon: "/icons/contacts.svg", color: "bg-gradient-to-b from-slate-400 to-slate-600", w: 620, h: 440 },
@@ -860,7 +859,7 @@ const INITIAL_MAIL = {
     { id: 101, from: "Rizqi", subject: "Re: Portfolio collaboration", body: "Thanks for reaching out! I'd be happy to help — sending over a few ideas tomorrow.\n\n— Rizqi", date: "2026-11-25", unread: false },
   ],
   drafts: [
-    { id: 201, from: "Rizqi", subject: "Ideas for v2", body: "Draft: Finder realism pass, Siri upgrade, guestbook app…", date: "2026-11-27", unread: false },
+    { id: 201, from: "Rizqi", subject: "Ideas for v2", body: "Draft: Finder realism pass, guestbook app…", date: "2026-11-27", unread: false },
   ],
   junk: [
     { id: 301, from: "Totally Legit SEO", subject: "GUARANTEED #1 ON GOOGLE!!!", body: "Buy our miracle SEO package now!!! (Definitely junk.)", date: "2026-11-20", unread: false },
@@ -2113,7 +2112,7 @@ function Calculator() {
     </div></div>);
 }
 
-/* ================= Resume / Siri / Trash ================= */
+/* ================= Resume / Trash ================= */
 function Resume() {
   return (<div className="h-full overflow-auto bg-white text-neutral-800 p-8 text-sm print:p-2">
     <div className="flex justify-between items-start"><div><h1 className="text-2xl font-bold">{ME.name}</h1>
@@ -2127,26 +2126,6 @@ function Resume() {
     {SKILLS.map((g) => <p key={g.group}><b>{g.group}:</b> {g.items.join(", ")}</p>)}
     <h3 className="font-bold mt-5 mb-1 border-b pb-1">Contact (dummy)</h3>
     <p>{SOCIALS.map((s) => `${s.name}: ${s.handle}`).join(" · ")}</p></div>);
-}
-function Siri() {
-  const [log, setLog] = useState([{ me: false, t: `Hi, I'm Siri — Rizqi's local assistant. Ask me about his projects, skills or contact, or say "open Terminal".` }]);
-  const [v, setV] = useState("");
-  const answer = (qRaw) => {
-    const q = qRaw.toLowerCase();
-    if (q.startsWith("open ")) { const id = q.slice(5).trim(); if (appById(id)) { open(id); return `Opening ${appById(id).title} for you.`; } return `I couldn't find an app called "${id}".`; }
-    if (q.includes("project")) return `Rizqi's featured (dummy) projects: ${PROJECTS.map((p) => p.name).join(", ")}. Open Safari or Finder → Projects to explore them as real files and case-study pages.`;
-    if (q.includes("skill") || q.includes("stack")) return `His stack: ${SKILLS.map((g) => g.items.join(", ")).join(" · ")}.`;
-    if (q.includes("contact") || q.includes("email") || q.includes("social")) return `You can reach Rizqi at ${ME.email} (dummy), or via ${SOCIALS.map((s) => s.name).join(", ")} — all dummy links for now.`;
-    if (q.includes("who") || q.includes("about")) return `${ME.name} is a ${ME.title}. His motto: "${ME.tagline}" — his About Me lives in Finder, in Desktop and Documents.`;
-    if (q.includes("price") || q.includes("hire") || q.includes("book")) return `For project inquiries, open the Mail app and send him a message — he usually replies within a day.`;
-    if (q.includes("hello") || q.includes("hi")) return `Hello! Ask me about Rizqi's projects or skills, or tell me to open an app.`;
-    return `I'm a local, rule-based assistant, so I only know Rizqi's portfolio. Try "projects", "skills", "contact", or "open Music". (A Groq-powered upgrade can be enabled with a GROQ_API_KEY.)`;
-  };
-  return (<div className="flex flex-col h-full text-sm"><div className="flex-1 overflow-auto p-4 space-y-2">
-    {log.map((m, i) => <div key={i} className={`max-w-[85%] px-3 py-2 rounded-2xl ${m.me ? "ml-auto bg-purple-500 text-white" : "bg-black/10 dark:bg-white/10"}`}>{m.t}</div>)}</div>
-    <form className="p-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!v.trim()) return; const a = answer(v); setLog([...log, { me: true, t: v }, { me: false, t: a }]); setV(""); }}>
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Ask Siri…" className="flex-1 bg-black/5 dark:bg-white/10 rounded-full px-4 py-2 outline-none" />
-      <button className="w-9 h-9 grid place-items-center rounded-full bg-gradient-to-br from-fuchsia-400 to-purple-600 text-white"><Sparkles size={15} /></button></form></div>);
 }
 function Trash() {
   const { trashItems, emptyTrash } = useStore();
@@ -2195,7 +2174,7 @@ function Stocks() {
     <p className="text-[11px] opacity-50 mt-3">Demo data for illustration — not live market prices.</p></div>);
 }
 function Tips() {
-  const tips = [["Browse like a Mac", "Finder is a real file browser now — sidebar, list/column/gallery views, search, Quick Look (right-click a file) and Get Info."], ["⌘K / Ctrl-K", "Opens Spotlight — search apps and projects instantly."], ["Right-click in Finder", "Open, Quick Look, Get Info, Set as Wallpaper, or Move to Trash — the Trash in the Dock fills up."], ["Terminal fan?", "Terminal shares Finder's file system — and changes persist: try `ls`, `cd Projects`, `mkdir Test`, `cat README.md`, `neofetch`. Undo everything via Settings → General → About → Reset demo data."], ["Ask Siri", "Siri knows Rizqi's projects and can open apps for you."]];
+  const tips = [["Browse like a Mac", "Finder is a real file browser now — sidebar, list/column/gallery views, search, Quick Look (right-click a file) and Get Info."], ["⌘K / Ctrl-K", "Opens Spotlight — search apps and projects instantly."], ["Right-click in Finder", "Open, Quick Look, Get Info, Set as Wallpaper, or Move to Trash — the Trash in the Dock fills up."], ["Terminal fan?", "Terminal shares Finder's file system — and changes persist: try `ls`, `cd Projects`, `mkdir Test`, `cat README.md`, `neofetch`. Undo everything via Settings → General → About → Reset demo data."]];
   return (<div className="p-5 text-sm"><H>Getting the most from your Mac</H>{tips.map(([t, d]) => (
     <div key={t} className="py-3 border-b border-black/5 dark:border-white/5"><div className="font-medium flex items-center gap-2"><Lightbulb size={15} className="text-amber-500" />{t}</div><p className="opacity-70 mt-0.5">{d}</p></div>))}</div>);
 }
@@ -2226,7 +2205,7 @@ export function AppContent({ appId }) {
     case "photos": return <Photos />; case "music": return <MusicApp />; case "terminal": return <Terminal />;
     case "notes": return <Notes />; case "calendar": return <CalendarApp />; case "calculator": return <Calculator />;
     case "weather": return <Weather />; case "maps": return <Maps />; case "resume": return <Resume />;
-    case "settings": return <SettingsApp />; case "aboutmac": return <AboutMacApp />; case "aboutapp": return <AboutAppPanel />; case "siri": return <Siri />; case "clock": return <ClockApp />;
+    case "settings": return <SettingsApp />; case "aboutmac": return <AboutMacApp />; case "aboutapp": return <AboutAppPanel />; case "clock": return <ClockApp />;
     case "appstore": return <AppStore />; case "contacts": return <Contacts />; case "reminders": return <Reminders />;
     case "messages": return <Messages />; case "tv": return <TV />; case "podcasts": return <Podcasts />;
     case "stocks": return <Stocks />; case "tips": return <Tips />; case "trash": return <Trash />;

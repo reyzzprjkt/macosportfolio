@@ -45,7 +45,7 @@ const projectFolder = (p) => ({
 const APP_FILES = [
   ["Finder", "finder"], ["Safari", "safari"], ["Mail", "mail"], ["Photos", "photos"], ["Music", "music"],
   ["Terminal", "terminal"], ["Notes", "notes"], ["Calendar", "calendar"], ["Calculator", "calculator"],
-  ["Weather", "weather"], ["Maps", "maps"], ["Settings", "settings"], ["Siri", "siri"], ["Clock", "clock"],
+  ["Weather", "weather"], ["Maps", "maps"], ["Settings", "settings"], ["Clock", "clock"],
   ["App Store", "appstore"], ["Contacts", "contacts"], ["Reminders", "reminders"], ["Messages", "messages"],
   ["TV", "tv"], ["Podcasts", "podcasts"], ["Stocks", "stocks"], ["Tips", "tips"],
 ].map(([name, app]) => ({ n: `${name}.app`, t: "file", kind: "Application", size: "128 MB", mod: "2026-11-01", app }));
@@ -68,7 +68,7 @@ const home = {
       { n: "Client Notes.txt", t: "file", kind: "Text Document", size: "2 KB", mod: "2026-11-21", tag: "orange", content: "Client notes (dummy)\n\n• NusaShop — new collection drops in December, wants a lookbook page.\n• KirimAja — happy with the dashboard; asked about a mobile app next.\n• SajiRasa — WhatsApp orders doubled since launch." },
       { n: "Ideas", t: "dir", mod: "2026-11-18", kids: [
         { n: "Guestbook App.txt", t: "file", kind: "Text Document", size: "1 KB", mod: "2026-11-18", content: "Idea: a Guestbook app inside this Mac where visitors can leave a note on the desktop." },
-        { n: "v2 Roadmap.md", t: "file", kind: "Markdown Document", size: "1 KB", mod: "2026-11-17", content: "# Portfolio v2 roadmap\n\n- Realistic Finder (real file browsing)\n- Siri with a real AI backend\n- More wallpapers\n- Guestbook" },
+        { n: "v2 Roadmap.md", t: "file", kind: "Markdown Document", size: "1 KB", mod: "2026-11-17", content: "# Portfolio v2 roadmap\n\n- Realistic Finder (real file browsing)\n- More wallpapers\n- Guestbook" },
       ]},
     ]},
     { n: "Downloads", t: "dir", mod: "2026-11-27", kids: [

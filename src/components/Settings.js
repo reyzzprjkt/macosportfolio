@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import {
   Wifi, Bluetooth, Globe, BatteryFull, BatteryCharging, Settings as Gear, Accessibility,
-  Contrast, PanelBottom, PanelTop, Monitor, Sparkles, Search, Image, Bell, Volume2, Moon,
+  Contrast, PanelBottom, PanelTop, Monitor, Search, Image, Bell, Volume2, Moon,
   Hourglass, Lock, Hand, Keyboard, MousePointer, ChevronLeft, ChevronRight, Info, RefreshCw,
   HardDrive, Heart, Airplay, KeyRound, CalendarClock, Languages, Check, Sun,
   ChevronsUpDown, IdCard, CreditCard, Cloud, Users, Laptop,
@@ -154,7 +154,6 @@ const SIDEBAR = [
   { id: "desktopdock", label: "Desktop & Dock", color: "#636366", Icon: PanelBottom },
   { id: "displays", label: "Displays", color: "#0a84ff", Icon: Monitor },
   { id: "menubar", label: "Menu Bar", color: "#48484a", Icon: PanelTop },
-  { id: "siri", label: "Siri", color: "linear-gradient(135deg,#a259e6,#f65e9c 55%,#5e9cf6)", Icon: Sparkles },
   { id: "spotlight", label: "Spotlight", color: "#4a6fa5", Icon: Search },
   { id: "wallpaper", label: "Wallpaper", color: "#0e9594", Icon: Image },
   "gap",
@@ -799,7 +798,6 @@ function PaneContent({ id }) {
     case "desktopdock": return <DesktopDockPane />;
     case "displays": return <DisplaysPane />;
     case "menubar": return <MenuBarPane />;
-    case "siri": return <SiriPane />;
     case "spotlight": return <SpotlightPane />;
     case "wallpaper": return <WallpaperPane />;
     case "notifications": return <NotificationsPane />;
@@ -1252,25 +1250,9 @@ function MenuBarPane() {
             { value: "always", label: "Always" },
           ]} />
         </Row>
-        <CToggle label="Show Siri in menu bar" defaultOn />
         <CToggle label="Show Control Center in menu bar" defaultOn />
       </Card>
       <Note>These switches are decorative in this demo — the menu bar stays put.</Note>
-    </div>
-  );
-}
-
-function SiriPane() {
-  return (
-    <div>
-      <PaneTitle>Siri</PaneTitle>
-      <Card>
-        <CToggle label="Ask Siri" defaultOn />
-        <CToggle label="Listen for “Hey Siri”" />
-        <Row><span className="flex-1"><Muted>Language</Muted></span><span>English (US)</span></Row>
-        <Row><span className="flex-1"><Muted>Voice</Muted></span><span>Voice 4</span></Row>
-      </Card>
-      <Note>On this Mac, Siri runs locally in your browser: it answers questions about {ME.name} — projects, skills and contact — and can open apps for you. Try “open Music”.</Note>
     </div>
   );
 }

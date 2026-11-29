@@ -5,7 +5,7 @@ import dayjs from "dayjs";
 import clsx from "clsx";
 import {
   Wifi, WifiOff, Bluetooth, Moon, Search, Sun, Volume2, Airplay,
-  X, Minus, Plus, CloudSun, CalendarDays, Sparkles,
+  X, Minus, Plus, CloudSun, CalendarDays,
   CircleUserRound, Lock, Zap, Power,
   Play, Pause, SkipBack, SkipForward, Radio, PanelLeft, Calculator, Clock, Contrast,
   Volume1, Camera, Timer, AudioWaveform,
@@ -143,7 +143,7 @@ function Dock() {
   const mobile = useMedia("(max-width: 640px)");
   const BASE = mobile ? 34 : 44;
   const MAX = 1.45, RANGE = mobile ? 84 : 118;
-  const dockApps = APPS.filter((a) => ["finder", "safari", "mail", "photos", "music", "terminal", "notes", "calendar", "weather", "maps", "settings", "siri"].includes(a.id));
+  const dockApps = APPS.filter((a) => ["finder", "safari", "mail", "photos", "music", "terminal", "notes", "calendar", "weather", "maps", "settings"].includes(a.id));
   const itemRefs = useRef([]);
   const centersRef = useRef(null);
   const rafRef = useRef(0);
@@ -676,7 +676,6 @@ function ControlCenter() {
       <div className="flex items-center justify-between">
         <SmallCircle onClick={() => openAndClose("clock")} icon={Timer} label="Timer" />
         <SmallCircle onClick={() => openAndClose("calculator")} icon={Calculator} label="Calculator" />
-        <SmallCircle onClick={() => openAndClose("siri")} icon={Sparkles} label="Siri" />
         <SmallCircle onClick={screenshot} icon={Camera} label="Screenshot" />
       </div>
 

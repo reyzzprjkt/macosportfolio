@@ -6,6 +6,7 @@
    restores exactly this state. */
 import dayjs from "dayjs";
 import { FS_ROOT, ICLOUD_ROOT } from "@/constants/fs";
+import { APP_INFO } from "@/constants/data";
 
 export const STORAGE_KEY = "rizqi-mac-state-v1";
 
@@ -86,6 +87,21 @@ function sanePrefs(raw) {
 
 const isDirTree = (x) => !!x && typeof x === "object" && x.t === "dir" && Array.isArray(x.kids);
 
+/* File-system nodes can carry an `app` id (Applications-folder entries,
+   media files with an "open with" target). A state saved while an app
+   existed that has since been removed from the portfolio would otherwise
+   leave a dead .app behind in Finder, so prune nodes that point at
+   unknown app ids when loading. APP_INFO keys every app id. */
+const KNOWN_APP_IDS = new Set(Object.keys(APP_INFO));
+function pruneUnknownAppNodes(node) {
+  if (!node || typeof node !== "object") return node;
+  if (node.t === "dir" && Array.isArray(node.kids)) {
+    node.kids = node.kids.filter((k) => !(k && k.app && !KNOWN_APP_IDS.has(k.app)));
+    node.kids.forEach(pruneUnknownAppNodes);
+  }
+  return node;
+}
+
 /* Read + validate the saved state. Every slice falls back to its default when
    missing or corrupt, so a bad payload can never break the desktop. */
 export function loadPersistedState() {
@@ -97,8 +113,8 @@ export function loadPersistedState() {
     if (!data || typeof data !== "object") return null;
     const d = defaultPersistedState();
     return {
-      fs: isDirTree(data.fs) ? data.fs : d.fs,
-      icloud: isDirTree(data.icloud) ? data.icloud : d.icloud,
+      fs: isDirTree(data.fs) ? pruneUnknownAppNodes(data.fs) : d.fs,
+      icloud: isDirTree(data.icloud) ? pruneUnknownAppNodes(data.icloud) : d.icloud,
       notes: Array.isArray(data.notes) ? data.notes : d.notes,
       calendarEvents: data.calendarEvents && typeof data.calendarEvents === "object" && !Array.isArray(data.calendarEvents) ? data.calendarEvents : d.calendarEvents,
       trash: Array.isArray(data.trash) ? data.trash : d.trash,
