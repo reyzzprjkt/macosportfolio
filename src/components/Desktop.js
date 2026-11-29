@@ -129,11 +129,14 @@ function Win({ w }) {
 /* ---------------- Dock ----------------
    Real macOS magnification: each icon's size is a smooth function of the
    cursor's distance to its (rest-state) centre — hovered icon peaks at
-   1.45×, neighbours fall off with a smoothstep curve, and because the
-   icons' actual width/height grow, the Dock grows with them. Sizes are
+   1.45×, neighbours fall off with a smoothstep curve. Sizes are
    written straight to the DOM inside requestAnimationFrame (no React
    re-render per mousemove); slot centres are cached on pointer-enter
    while everything is at rest size, which keeps the maths stable.
+   The bar itself is locked to its rest height (BASE + vertical
+   padding): magnification widens the Dock sideways only — icons stay
+   bottom-anchored and rise above the glass instead of pushing the bar
+   taller (Rizqi's preference over stock macOS behaviour).
    On phones the base icon shrinks and the Dock scrolls horizontally. */
 function Dock() {
   const { windows, openApp, trashItems } = useStore();
@@ -187,6 +190,7 @@ function Dock() {
   const itemStyle = { width: BASE, height: BASE };
   return (
     <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[9990] flex items-end gap-1.5 px-2.5 py-2 rounded-[22px] bg-white/25 dark:bg-black/30 backdrop-blur-2xl ring-1 ring-white/30 shadow-xl max-w-[calc(100vw-12px)] overflow-x-auto sm:overflow-visible no-scrollbar"
+      style={{ height: BASE + 16 }}
       onPointerMove={onMove} onPointerLeave={onLeave} onPointerCancel={onLeave}>
       <button ref={setItemRef(0)} title="Launchpad" onClick={() => useStore.getState().set({ launchpad: true })}
         className={itemCls} style={itemStyle}>
