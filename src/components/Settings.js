@@ -1301,6 +1301,20 @@ function WallpaperPane() {
 }
 
 function NotificationsPane() {
+  const prefs = useStore((s) => s.prefs);
+  const setPref = useStore((s) => s.setPref);
+  const allow = prefs.notifAllow || {};
+  /* The four apps that actually post to Notification Center — their
+     switches are live (persisted prefs.notifAllow, read by Desktop's
+     NotificationCenter): off means the app's group never appears there.
+     Icons are the apps' real MacTahoe icons (same files AppIcon uses). */
+  const apps = [
+    { id: "calendar", title: "Calendar", icon: "/icons/calendar.svg", sub: "Alerts and badges" },
+    { id: "mail", title: "Mail", icon: "/icons/mail.svg", sub: "Banners, sounds and badges" },
+    { id: "messages", title: "Messages", icon: "/icons/messages.svg", sub: "Banners, sounds and badges" },
+    { id: "photos", title: "Photos", icon: "/icons/photos.svg", sub: "Banners and badges" },
+  ];
+  const toggleApp = (id) => setPref({ notifAllow: { ...allow, [id]: allow[id] === false } });
   return (
     <div>
       <PaneTitle>Notifications</PaneTitle>
@@ -1310,11 +1324,20 @@ function NotificationsPane() {
       </Card>
       <SectionLabel>Application Notifications</SectionLabel>
       <Card>
-        <CToggle label="Mail" sub="Banners, sounds and badges" defaultOn />
-        <CToggle label="Messages" sub="Banners, sounds and badges" defaultOn />
-        <CToggle label="Calendar" sub="Alerts and badges" defaultOn />
+        {apps.map((a) => (
+          <Row key={a.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={a.icon} alt="" draggable={false} className="w-7 h-7 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div>{a.title}</div>
+              <div className="text-xs text-neutral-500 dark:text-white/50">{a.sub}</div>
+            </div>
+            <Toggle on={allow[a.id] !== false} onClick={() => toggleApp(a.id)} />
+          </Row>
+        ))}
         <CToggle label="Reminders" sub="Badges only" />
       </Card>
+      <Note>The Calendar, Mail, Messages and Photos switches are live — turn one off and its notifications disappear from Notification Center (click the time in the menu bar to check). They stay off across restarts, like a real Mac.</Note>
     </div>
   );
 }

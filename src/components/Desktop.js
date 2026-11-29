@@ -950,7 +950,11 @@ function NotificationCenter() {
   const topAlbum = Object.entries(albumCounts).sort((a, b) => b[1] - a[1])[0];
   if (topAlbum) groups.push({ appId: "photos", items: [{ title: "Memories", body: `${topAlbum[0]} — ${topAlbum[1]} photos to look back on`, when: "2h ago" }] });
 
-  const visible = groups.filter((g) => !s.ncCleared.includes(g.appId));
+  /* Settings → Notifications (persisted prefs.notifAllow) gates whole
+     groups on top of the session-only Clear (ncCleared): an app whose
+     "Allow notifications" switch is off never appears here. */
+  const notifAllow = s.prefs.notifAllow || {};
+  const visible = groups.filter((g) => notifAllow[g.appId] !== false && !s.ncCleared.includes(g.appId));
   const tile = "rounded-[22px] bg-white/55 dark:bg-white/[0.08] ring-1 ring-black/[0.04] dark:ring-white/[0.06] shadow backdrop-blur-2xl";
 
   return (

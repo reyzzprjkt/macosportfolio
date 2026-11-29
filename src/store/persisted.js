@@ -54,6 +54,11 @@ export const DEFAULT_PREFS = {
   lockRequireAfterSleep: "immediately", // "immediately" | "5min" | "1hr" | "never"
   lockShowHints: true,
   lockShowUser: true,
+  /* Notifications pane (Settings → Notifications). Per-app "Allow
+     notifications" flags, keyed by app id, read by the Notification
+     Center: a disabled app's group never appears there. All default on
+     (= the behaviour before the pane was wired). */
+  notifAllow: { calendar: true, mail: true, messages: true, photos: true },
   widgets: { clock: true, calendar: true, weather: true, date: false, clockDigital: false },
 };
 
@@ -90,6 +95,10 @@ function sanePrefs(raw) {
   if (raw.widgets && typeof raw.widgets === "object" && !Array.isArray(raw.widgets)) {
     out.widgets = { ...d.widgets };
     for (const k of Object.keys(d.widgets)) if (typeof raw.widgets[k] === "boolean") out.widgets[k] = raw.widgets[k];
+  }
+  if (raw.notifAllow && typeof raw.notifAllow === "object" && !Array.isArray(raw.notifAllow)) {
+    out.notifAllow = { ...d.notifAllow };
+    for (const k of Object.keys(d.notifAllow)) if (typeof raw.notifAllow[k] === "boolean") out.notifAllow[k] = raw.notifAllow[k];
   }
   return out;
 }
