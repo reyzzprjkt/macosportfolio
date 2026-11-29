@@ -9,6 +9,7 @@ import {
   CircleUserRound, Lock, Zap, Power,
   Play, Pause, SkipBack, SkipForward, Radio, PanelLeft, Calculator, Clock, Contrast,
   Volume1, Camera, Timer, AudioWaveform,
+  Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning,
 } from "lucide-react";
 import AppleLogo from "./AppleLogo";
 import Avatar from "./Avatar";
@@ -16,7 +17,7 @@ import TrackArt from "./TrackArt";
 import { Toggle } from "./Settings";
 import { useStore } from "@/store/useStore";
 import { APPS, appById, AppContent, AppIcon } from "./apps";
-import { ME, PROJECTS, SOCIALS, WALLPAPERS, WEATHER, TRACKS, accentHex } from "@/constants/data";
+import { ME, PROJECTS, SOCIALS, WALLPAPERS, TRACKS, accentHex } from "@/constants/data";
 import { HOME_PATH } from "@/constants/fs";
 
 /* Reactive media query (client-only; false during prerender). */
@@ -270,6 +271,130 @@ const WIDGET_DEFS = [
   { id: "clockDigital", name: "Clock (Digital)" },
 ];
 
+/* ---------------- Weather widget data (live: Ngoro, Jombang) -------------
+   Primary source Open-Meteo (no API key, CORS-open, built for static
+   sites); fallback wttr.in; last resort the static Ngoro fallback below so
+   the widget never looks broken. The last good result is cached in
+   localStorage for ~30 minutes so reloads don't refetch every time. */
+const NGORO_COORDS = { lat: -7.68386, lon: 112.25804 }; // Kecamatan Ngoro, Kab. Jombang — best Open-Meteo geocoding match
+const WX_CACHE_KEY = "ngoro-weather-v1";
+const WX_FALLBACK = { temp: 28, code: 3, hi: 32, lo: 24, hourly: [["Now", "28°", 3], ["13:00", "30°", 1], ["14:00", "31°", 1], ["15:00", "30°", 2], ["16:00", "29°", 2], ["17:00", "28°", 3]] };
+
+function wmoInfo(code) {
+  if (code === 0) return { label: "Cerah", Icon: Sun };
+  if (code === 1) return { label: "Cerah Berawan", Icon: CloudSun };
+  if (code === 2) return { label: "Berawan Sebagian", Icon: CloudSun };
+  if (code === 3) return { label: "Berawan", Icon: Cloud };
+  if (code === 45 || code === 48) return { label: "Berkabut", Icon: CloudFog };
+  if (code >= 51 && code <= 57) return { label: "Gerimis", Icon: CloudDrizzle };
+  if (code === 61 || code === 80) return { label: "Hujan Ringan", Icon: CloudRain };
+  if (code === 63 || code === 65 || code === 66 || code === 67 || code === 81 || code === 82) return { label: "Hujan", Icon: CloudRain };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Salju", Icon: CloudSnow };
+  if (code >= 95) return { label: "Hujan Petir", Icon: CloudLightning };
+  return { label: "Berawan", Icon: Cloud };
+}
+/* wttr.in speaks WWO weather codes, not WMO — translate the common ones. */
+function wwoToWmo(c) {
+  const n = parseInt(c, 10);
+  if (n === 113) return 0;
+  if (n === 116) return 2;
+  if (n === 119 || n === 122) return 3;
+  if ([143, 248, 260].includes(n)) return 45;
+  if ([176, 263, 266].includes(n)) return 51;
+  if ([293, 296, 353].includes(n)) return 61;
+  if ([299, 302, 305, 308, 356, 359].includes(n)) return 63;
+  if ([200, 386, 389, 392, 395].includes(n)) return 95;
+  if ([179, 182, 185, 227, 230, 320, 323, 326, 329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377].includes(n)) return 71;
+  return 3;
+}
+async function fetchOpenMeteo() {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${NGORO_COORDS.lat}&longitude=${NGORO_COORDS.lon}&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FJakarta&forecast_days=1`;
+  const r = await fetch(u);
+  if (!r.ok) throw new Error("open-meteo failed");
+  const j = await r.json();
+  const curHour = (j.current.time || "").slice(0, 13);
+  let idx = j.hourly.time.findIndex((t) => t.startsWith(curHour));
+  if (idx < 0) idx = new Date().getHours();
+  const hourly = [];
+  for (let k = 0; k < 6 && idx + k < j.hourly.time.length; k++) {
+    const i = idx + k;
+    hourly.push([k === 0 ? "Now" : j.hourly.time[i].slice(11, 16), `${Math.round(j.hourly.temperature_2m[i])}°`, j.hourly.weather_code[i]]);
+  }
+  return { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]), hourly };
+}
+async function fetchWttr() {
+  const r = await fetch("https://wttr.in/Ngoro,Jombang?format=j1");
+  if (!r.ok) throw new Error("wttr failed");
+  const j = await r.json();
+  const cc = j.current_condition[0];
+  const today = j.weather[0];
+  const hourly = [["Now", `${Math.round(+cc.temp_C)}°`, wwoToWmo(cc.weatherCode)]];
+  const nowH = new Date().getHours();
+  for (const h of today.hourly || []) {
+    if (hourly.length >= 6) break;
+    const hh = Math.floor(parseInt(h.time, 10) / 100);
+    if (hh > nowH) hourly.push([`${String(hh).padStart(2, "0")}:00`, `${Math.round(+h.tempC)}°`, wwoToWmo(h.weatherCode)]);
+  }
+  return { temp: Math.round(+cc.temp_C), code: wwoToWmo(cc.weatherCode), hi: Math.round(+today.maxtempC), lo: Math.round(+today.mintempC), hourly };
+}
+
+function WeatherWidget({ glass, glassStyle, onCtx }) {
+  const [wx, setWx] = useState(WX_FALLBACK);
+  useEffect(() => {
+    let alive = true;
+    let fresh = false;
+    try {
+      const raw = localStorage.getItem(WX_CACHE_KEY);
+      if (raw) {
+        const c = JSON.parse(raw);
+        if (c && c.data) { setWx(c.data); fresh = Date.now() - c.ts < 30 * 60 * 1000; }
+      }
+    } catch { /* cache is best-effort */ }
+    if (fresh) return undefined;
+    (async () => {
+      let data = null;
+      try { data = await fetchOpenMeteo(); } catch { try { data = await fetchWttr(); } catch { data = null; } }
+      if (data && alive) {
+        setWx(data);
+        try { localStorage.setItem(WX_CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch { /* ignore */ }
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+  const info = wmoInfo(wx.code);
+  const MainIcon = info.Icon;
+  return (
+    <div onContextMenu={onCtx} className={`${glass} w-[312px] p-4`} style={glassStyle}>
+      <div className="flex justify-between items-start">
+        <div>
+          <div className="font-medium text-[15px] leading-tight">Ngoro, Jombang</div>
+          <div className="text-[38px] font-light leading-[1.05]">{wx.temp}°</div>
+        </div>
+        <div className="text-right">
+          <MainIcon size={20} className="ml-auto" />
+          <div className="text-xs mt-1">{info.label}</div>
+          <div className="text-xs opacity-80">H:{wx.hi}° L:{wx.lo}°</div>
+        </div>
+      </div>
+      <div className="h-px bg-current opacity-15 my-2.5" />
+      <div className="flex justify-between">
+        {wx.hourly.map(([t, temp, code]) => {
+          const hr = t === "Now" ? null : Number(t.slice(0, 2));
+          const label = hr === null ? "Now" : `${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? "PM" : "AM"}`;
+          const HIcon = wmoInfo(code).Icon;
+          return (
+            <div key={t} className="flex flex-col items-center">
+              <span className="text-[10px] opacity-75">{label}</span>
+              <HIcon size={14} className="my-1" />
+              <span className="text-xs font-medium">{temp}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Widgets() {
   const prefs = useStore((s) => s.prefs);
   const dark = useStore((s) => s.dark);
@@ -310,35 +435,7 @@ function Widgets() {
         </div>
       )}
 
-      {vis.weather && (
-        <div onContextMenu={onCtx("weather")} className={`${glass} w-[312px] p-4`} style={glassStyle}>
-          <div className="flex justify-between items-start">
-            <div>
-              <div className="font-medium text-[15px] leading-tight">{WEATHER.city}</div>
-              <div className="text-[38px] font-light leading-[1.05]">{WEATHER.temp}°</div>
-            </div>
-            <div className="text-right">
-              <CloudSun size={20} className="ml-auto" />
-              <div className="text-xs mt-1">{WEATHER.condition}</div>
-              <div className="text-xs opacity-80">H:{WEATHER.hi}° L:{WEATHER.lo}°</div>
-            </div>
-          </div>
-          <div className="h-px bg-current opacity-15 my-2.5" />
-          <div className="flex justify-between">
-            {WEATHER.hourly.map(([t, temp], i) => {
-              const hr = t === "Now" ? null : Number(t.slice(0, 2));
-              const label = hr === null ? "Now" : `${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? "PM" : "AM"}`;
-              return (
-                <div key={t} className="flex flex-col items-center">
-                  <span className="text-[10px] opacity-75">{label}</span>
-                  {i === 0 ? <CloudSun size={14} className="my-1" /> : <Sun size={14} className="my-1" />}
-                  <span className="text-xs font-medium">{temp}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {vis.weather && <WeatherWidget glass={glass} glassStyle={glassStyle} onCtx={onCtx("weather")} />}
 
       {vis.date && (
         <div onContextMenu={onCtx("date")} className={`${glass} w-[312px] p-4`} style={glassStyle}>
