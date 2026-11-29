@@ -761,6 +761,7 @@ function MenuBar({ battery, charging, clock }) {
   const openAbout = () => { s.openApp("aboutmac", appById("aboutmac")); close(); };
   const open = (id) => { s.openApp(id, appById(id)); close(); };
   const sleep = () => { close(); s.set({ powerState: "sleep" }); };
+  const lock = () => { close(); s.set({ powerState: "locked" }); };
   const activeId = (APPS.find((a) => a.title === s.activeApp) || {}).id;
   /* "About ⟨App⟩" in the app-name menu opens the per-app About panel for
      the ACTIVE app (real macOS behavior) — About This Mac lives only in
@@ -804,8 +805,8 @@ function MenuBar({ battery, charging, clock }) {
             <MbItem label="Restart…" onClick={() => window.location.reload()} />
             <MbItem label="Shut Down…" onClick={() => { close(); s.set({ powerState: "off" }); }} />
             <MbSep />
-            <MbItem label="Lock Screen" meta="⌃⌘Q" onClick={sleep} />
-            <MbItem label={`Log Out ${ME.name}…`} meta="⇧⌘Q" onClick={sleep} />
+            <MbItem label="Lock Screen" meta="⌃⌘Q" onClick={lock} />
+            <MbItem label={`Log Out ${ME.name}…`} meta="⇧⌘Q" onClick={lock} />
           </div>
         )}
       </div>
@@ -945,8 +946,8 @@ function MenuBar({ battery, charging, clock }) {
             </div>
             <MbSep />
             <MbItem label="System Settings…" onClick={() => openSettings()} />
-            <MbItem label="Lock Screen" onClick={sleep} />
-            <MbItem label={`Log Out ${ME.name}…`} onClick={sleep} />
+            <MbItem label="Lock Screen" onClick={lock} />
+            <MbItem label={`Log Out ${ME.name}…`} onClick={lock} />
           </div>
         )}
       </div>
@@ -1013,8 +1014,100 @@ function ForceQuit() {
   );
 }
 
+/* ---------------- Lock screen (macOS Tahoe style) ----------------
+   Shown for powerState "locked" (Lock Screen / Log Out, and on wake from
+   Sleep). The background is the user's CURRENT wallpaper, sharp — the
+   desktop underneath is untouched, so unlocking returns to it exactly. */
+function LockScreen({ wp, dark, battery, charging, clock }) {
+  const s = useStore();
+  const [pw, setPw] = useState("");
+  const rootRef = useRef(null);
+  const groupRef = useRef(null);
+  const inputRef = useRef(null);
+  const hintRef = useRef(null);
+  const level = battery !== null ? battery : 100;
+  const bg = dark && wp.cssDark ? wp.cssDark : wp.css;
+
+  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    if (rootRef.current) gsap.fromTo(rootRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" });
+  }, []);
+
+  const focusField = () => inputRef.current?.focus();
+  const submit = (e) => {
+    e.preventDefault();
+    if (pw.length === 0) {
+      /* Wrong-password shake (empty submit), like the real thing. */
+      if (groupRef.current) gsap.fromTo(groupRef.current, { x: 0 },
+        { duration: 0.45, ease: "power1.inOut", keyframes: [{ x: -11 }, { x: 11 }, { x: -8 }, { x: 8 }, { x: -5 }, { x: 0 }] });
+      focusField();
+      return;
+    }
+    /* Any password unlocks: length ≥ 1, value never trimmed — even a
+       single space counts. Fade out, desktop state fully preserved. */
+    gsap.to(rootRef.current, {
+      opacity: 0, duration: 0.35, ease: "power1.out",
+      onComplete: () => s.set({ powerState: null }),
+    });
+  };
+
+  return (
+    <div ref={rootRef} className="absolute inset-0 z-[10000] text-white overflow-hidden"
+      style={{ background: bg }} onClick={focusField}>
+      {/* Top-right status: battery level, Wi-Fi, power (→ Sleep) */}
+      <div className="absolute top-0 right-0 flex items-center gap-3.5 px-5 py-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+        <span className="relative inline-block w-[25px] h-[12px] shrink-0" aria-label={`Battery ${level}%`}>
+          <span className="absolute inset-0 rounded-[4px] border border-white/70" />
+          <span className={clsx("absolute left-[2px] top-[2px] bottom-[2px] rounded-[2px]", level <= 20 ? "bg-red-400" : "bg-white")} style={{ width: `calc((100% - 4px) * ${level / 100})` }} />
+          <span className="absolute -right-[4px] top-1/2 -translate-y-1/2 w-[2px] h-[5px] rounded-r-sm bg-white/70" />
+        </span>
+        {charging && <Zap size={11} fill="currentColor" className="-ml-2.5" />}
+        <Wifi size={16} />
+        <button aria-label="Sleep" onClick={(e) => { e.stopPropagation(); s.set({ powerState: "sleep" }); }}
+          className="grid place-items-center hover:opacity-75 transition-opacity">
+          <Power size={15} />
+        </button>
+      </div>
+
+      {/* Date + huge clock, top centre */}
+      <div className="absolute inset-x-0 top-[8%] flex flex-col items-center pointer-events-none">
+        <div className="text-[22px] leading-tight font-semibold text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]">{clock.format("ddd MMM D")}</div>
+        <div className="font-bold text-white/90 leading-none tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.25)] tabular-nums"
+          style={{ fontSize: "clamp(76px, 8.5vw, 132px)" }}>{clock.format("h:mm")}</div>
+      </div>
+
+      {/* Bottom-centre login cluster */}
+      <div className="absolute inset-x-0 bottom-[6.5%] flex flex-col items-center">
+        <div className="text-[13px] font-medium text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mb-4">{ME.tagline}</div>
+        <div ref={groupRef} className="flex flex-col items-center">
+          <button aria-label={ME.name} onClick={(e) => { e.stopPropagation(); focusField(); }} className="rounded-full shadow-lg">
+            <Avatar size={56} />
+          </button>
+          <div className="text-[15px] font-semibold mt-2.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">{ME.name}</div>
+          <form onSubmit={submit} className="flex items-center gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
+            <input ref={inputRef} type="password" value={pw} onChange={(e) => setPw(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") setPw(""); }}
+              placeholder="Enter Password" aria-label="Enter Password" autoComplete="off"
+              className="w-[204px] rounded-full bg-white/25 backdrop-blur-md px-4 py-[7px] text-[13px] text-white placeholder-white/75 shadow-inner outline-none ring-1 ring-white/20 focus:ring-white/50" />
+            <button type="button" aria-label="Password hint"
+              onClick={() => {
+                focusField();
+                /* Re-emphasise the hint line below with a quick pulse. */
+                if (hintRef.current) gsap.fromTo(hintRef.current, { scale: 1 }, { scale: 1.14, duration: 0.16, yoyo: true, repeat: 1, ease: "power1.inOut" });
+              }}
+              className="w-[26px] h-[26px] rounded-full bg-white/25 backdrop-blur-md ring-1 ring-white/20 grid place-items-center text-[13px] font-medium hover:bg-white/35 transition-colors">?</button>
+          </form>
+          <div ref={hintRef} className="text-[11px] leading-snug text-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mt-3 max-w-[280px]">
+            Hint: any password works — even a single character.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Power overlays (Sleep / Lock / Shut Down) ---------------- */
-function PowerOverlay() {
+function PowerOverlay({ wp, dark, battery, charging, clock }) {
   const s = useStore();
   if (!s.powerState) return null;
   if (s.powerState === "off") return (
@@ -1025,8 +1118,10 @@ function PowerOverlay() {
       </button>
     </div>
   );
-  /* sleep / lock / log out: black screen, click or any key wakes */
-  return <div className="absolute inset-0 z-[10000] bg-black cursor-pointer" onClick={() => s.set({ powerState: null })} />;
+  if (s.powerState === "locked") return <LockScreen wp={wp} dark={dark} battery={battery} charging={charging} clock={clock} />;
+  /* sleep: black screen; click or any key wakes — to the lock screen,
+     like a real Mac, not straight back to the desktop */
+  return <div className="absolute inset-0 z-[10000] bg-black cursor-pointer" onClick={() => s.set({ powerState: "locked" })} />;
 }
 
 /* ---------------- Desktop ---------------- */
@@ -1057,7 +1152,10 @@ export default function Desktop() {
   useEffect(() => { if (navigator.getBattery) navigator.getBattery().then((b) => { const upd = () => { setBattery(Math.round(b.level * 100)); setCharging(b.charging); }; upd(); b.addEventListener("levelchange", upd); b.addEventListener("chargingchange", upd); }).catch(() => {}); }, []);
   useEffect(() => {
     const h = (e) => {
-      if (useStore.getState().powerState === "sleep") { useStore.getState().set({ powerState: null }); return; }
+      if (useStore.getState().powerState === "sleep") { useStore.getState().set({ powerState: "locked" }); return; }
+      /* While locked, keys belong to the password field — global shortcuts
+         (⌘K Spotlight, Escape-closes-overlays) stay inert behind the lock. */
+      if (useStore.getState().powerState === "locked") return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); s.set({ spotlight: !useStore.getState().spotlight }); }
       if (e.key === "Escape") s.set({ spotlight: false, launchpad: false, controlCenter: false, mbMenu: null, forceQuitOpen: false, contextMenu: null });
     };
@@ -1110,7 +1208,7 @@ export default function Desktop() {
       {s.spotlight && <Spotlight />}
       {s.controlCenter && <ControlCenter />}
       {s.forceQuitOpen && <ForceQuit />}
-      <PowerOverlay />
+      <PowerOverlay wp={wp} dark={s.dark} battery={battery} charging={charging} clock={clock} />
 
       {/* Context menu */}
       {s.contextMenu && (
