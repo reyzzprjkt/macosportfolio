@@ -19,6 +19,7 @@ import { APPS, appById, AppContent, AppIcon, INITIAL_MAIL, INITIAL_CONVS, PHOTO_
 import { ME, PROJECTS, SOCIALS, WALLPAPERS, TRACKS, accentHex } from "@/constants/data";
 import { HOME_PATH } from "@/constants/fs";
 import { useNgoroWeather, wmoInfo } from "@/lib/weather";
+import { ensurePlayer } from "@/lib/player";
 
 /* Reactive media query (client-only; false during prerender). */
 function useMedia(q) {
@@ -467,6 +468,7 @@ function ControlCenter() {
   const [mirroring, setMirroring] = useState(false);
   const [flash, setFlash] = useState(false);
   const track = TRACKS[s.npIndex % TRACKS.length];
+  const trackSecs = (Number(track.dur.split(":")[0]) * 60 + Number(track.dur.split(":")[1])) || 1;
   const openAndClose = (id) => { s.openApp(id, appById(id)); s.set({ controlCenter: false }); };
   const screenshot = () => { setFlash(true); setTimeout(() => setFlash(false), 320); };
 
@@ -529,12 +531,17 @@ function ControlCenter() {
           <TrackArt index={s.npIndex % TRACKS.length} className="w-10 h-10 rounded-[10px] shrink-0 shadow-sm" />
           <div className="mt-1.5 text-[10.5px] font-semibold leading-tight truncate">{track.title}</div>
           <div className="text-[9px] opacity-60 leading-tight truncate">{track.artist}</div>
-          <div className="flex items-center justify-between px-0.5 mt-auto">
-            <button aria-label="Previous track" onClick={() => s.set({ npIndex: (s.npIndex + TRACKS.length - 1) % TRACKS.length })} className="hover:opacity-60"><SkipBack size={14} fill="currentColor" /></button>
-            <button aria-label={s.npPlaying ? "Pause" : "Play"} onClick={() => s.set({ npPlaying: !s.npPlaying })} className="hover:opacity-60">
+          {/* Progress of the shared playback position (same npElapsed the
+              Music app's seek bar shows) — inside the same 113×113 tile. */}
+          <div className="mt-auto mb-1.5 h-1 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden" role="progressbar" aria-label="Playback progress" aria-valuemin={0} aria-valuemax={trackSecs} aria-valuenow={Math.round(s.npElapsed)}>
+            <div className="h-full rounded-full bg-neutral-700 dark:bg-white/85" style={{ width: `${Math.min(100, (s.npElapsed / trackSecs) * 100)}%` }} />
+          </div>
+          <div className="flex items-center justify-between px-0.5">
+            <button aria-label="Previous track" onClick={() => s.npStep(-1)} className="hover:opacity-60"><SkipBack size={14} fill="currentColor" /></button>
+            <button aria-label={s.npPlaying ? "Pause" : "Play"} onClick={() => s.npToggle()} className="hover:opacity-60">
               {s.npPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
             </button>
-            <button aria-label="Next track" onClick={() => s.set({ npIndex: (s.npIndex + 1) % TRACKS.length })} className="hover:opacity-60"><SkipForward size={14} fill="currentColor" /></button>
+            <button aria-label="Next track" onClick={() => s.npStep(1)} className="hover:opacity-60"><SkipForward size={14} fill="currentColor" /></button>
           </div>
         </div>
       </div>
@@ -1185,6 +1192,9 @@ export default function Desktop() {
   const [battery, setBattery] = useState(null);
   const [charging, setCharging] = useState(false);
   useEffect(() => { hydrate(); }, [hydrate]);
+  /* Shared music engine: reacts to the store's playback state so Control
+     Center / Music playback works even with no Music window mounted. */
+  useEffect(() => { ensurePlayer(); }, []);
   /* Effective appearance: prefs.appearanceMode drives the store's `dark`
      flag — Auto follows the OS preference (with a live change listener),
      Light/Dark pin it. Everything else in the app keeps reading `dark`. */

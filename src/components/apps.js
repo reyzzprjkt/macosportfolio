@@ -1067,42 +1067,27 @@ function Messages() {
 const ALBUMS = TRACKS.map((t, i) => ({ ...t, color: ["from-rose-500 to-red-600", "from-indigo-500 to-purple-600", "from-amber-400 to-orange-600", "from-emerald-400 to-teal-600"][i % 4], secs: Number(t.dur.split(":")[0]) * 60 + Number(t.dur.split(":")[1]) }));
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 function MusicApp() {
-  const [playing, setPlaying] = useState(false); const [idx, setIdx] = useState(0); const [elapsed, setElapsed] = useState(0);
+  /* Playback state is SHARED with the Control Center Now Playing tile: it
+     lives in the store (npIndex / npPlaying / npElapsed) and the audio
+     engine + position ticker live in src/lib/player.js. So playback can
+     be started/paused/skipped from either surface, and closing this
+     window no longer stops the music — real macOS behaviour. */
+  const idx = useStore((s) => s.npIndex);
+  const playing = useStore((s) => s.npPlaying);
+  const elapsed = useStore((s) => s.npElapsed);
+  const toggle = useStore((s) => s.npToggle);
+  const pick = useStore((s) => s.npPick);
+  const step = useStore((s) => s.npStep);
+  const npSeek = useStore((s) => s.npSeek);
   const [section, setSection] = useState("Listen Now");
-  const ctxRef = useRef(null); const oscTimer = useRef(null);
   const track = ALBUMS[idx];
-  const startAudio = () => {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    stopAudio();
-    const ctx = new AC(); ctxRef.current = ctx;
-    const scale = [261.6, 293.7, 329.6, 392, 440, 523.3]; let step = 0;
-    oscTimer.current = setInterval(() => {
-      if (!ctxRef.current) return;
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.frequency.value = scale[step % scale.length]; o.type = "sine";
-      g.gain.setValueAtTime(0.1, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.5);
-      step++;
-    }, 320);
-  };
-  const stopAudio = () => { clearInterval(oscTimer.current); ctxRef.current?.close().catch(() => {}); ctxRef.current = null; };
-  const toggle = () => { if (playing) { stopAudio(); setPlaying(false); } else { startAudio(); setPlaying(true); } };
-  const pick = (i) => { setIdx(i); setElapsed(0); if (playing) startAudio(); };
   const seekBarRef = useRef(null);
   const seekFromEvent = (e) => {
     const r = seekBarRef.current?.getBoundingClientRect();
     if (!r || r.width === 0) return;
     const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    setElapsed(ratio * track.secs);
+    npSeek(ratio * track.secs);
   };
-  const step = (d) => { setIdx((idx + d + ALBUMS.length) % ALBUMS.length); setElapsed(0); };
-  useEffect(() => {
-    if (!playing) return;
-    const t = setInterval(() => setElapsed((e) => { if (e + 0.5 >= track.secs) { step(1); return 0; } return e + 0.5; }), 500);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, idx]);
-  useEffect(() => () => stopAudio(), []);
   return (
     <div className="flex flex-col h-full text-sm">
       <div className="flex flex-1 min-h-0">

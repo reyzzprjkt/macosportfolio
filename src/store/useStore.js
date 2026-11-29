@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import dayjs from "dayjs";
 import { nodeAt } from "@/constants/fs";
+import { TRACKS } from "@/constants/data";
 import {
   clone, defaultPersistedState, loadPersistedState, savePersistedState, clearPersistedState,
 } from "./persisted";
@@ -51,8 +52,12 @@ export const useStore = create(immer((set, get) => ({
   /* Which app the generic "About ⟨App⟩" panel (app id "aboutapp") is
      currently showing — set by the app-name menu before opening it. */
   aboutAppId: null,
-  /* Control Center Now Playing state (the Music app doesn't consume this yet). */
-  npIndex: 0, npPlaying: false,
+  /* Shared music playback state — the single source of truth consumed by
+     BOTH the Music app and the Control Center Now Playing tile. The audio
+     engine + position ticker live in src/lib/player.js and react to these
+     fields, so playback runs independently of any window being mounted.
+     Not persisted: a reload starts paused on the first track. */
+  npIndex: 0, npPlaying: false, npElapsed: 0,
   /* Notification Center groups dismissed this session (app ids). Kept out
      of the persisted slices on purpose — a reload brings them back. */
   ncCleared: [],
@@ -117,6 +122,17 @@ export const useStore = create(immer((set, get) => ({
 
   /* Merge a patch into the prefs slice (appearance, accent, widgets…). */
   setPref: (patch) => set((s) => { Object.assign(s.prefs, patch); }),
+
+  /* ---- Shared music playback controls (Music app + Control Center) ----
+     Pure state transitions; src/lib/player.js turns them into audio and
+     advances npElapsed while playing (auto-stepping at the track's end). */
+  npToggle: () => set((s) => { s.npPlaying = !s.npPlaying; }),
+  npStep: (d) => set((s) => {
+    s.npIndex = (s.npIndex + d + TRACKS.length) % TRACKS.length;
+    s.npElapsed = 0;
+  }),
+  npPick: (i) => set((s) => { s.npIndex = i; s.npElapsed = 0; }),
+  npSeek: (sec) => set((s) => { s.npElapsed = Math.max(0, sec); }),
 
   setNotes: (notes) => set((s) => { s.notes = notes; }),
   setCalendarEvents: (updater) => set((s) => {
