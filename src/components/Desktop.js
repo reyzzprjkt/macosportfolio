@@ -625,6 +625,26 @@ function MbHead({ title, on, onToggle }) {
   );
 }
 
+/* Control Center menu-bar glyph — Apple's real symbol: two stacked
+   toggle pills. Top pill is an outline ring with a filled knob at the
+   left (the knob is wider than the ring's channel, so it merges into
+   the ring, as in the SF Symbol); bottom pill is solid with the knob
+   knocked out at the right — a true transparent cutout via mask, so
+   the menu bar shows through the hole. Drawn in currentColor. */
+function ControlCenterIcon() {
+  return (
+    <svg viewBox="0 0 36 28" className="block w-[18px] h-[14px]" aria-hidden="true" focusable="false">
+      <mask id="ccg-knob-cut">
+        <rect x="0" y="0" width="36" height="28" fill="white" />
+        <circle cx="29" cy="22.5" r="4.6" fill="black" />
+      </mask>
+      <rect x="1.6" y="1.6" width="32.8" height="7.8" rx="3.9" fill="none" stroke="currentColor" strokeWidth="3.2" />
+      <circle cx="7" cy="5.5" r="4.6" fill="currentColor" />
+      <rect x="0" y="17" width="36" height="11" rx="5.5" fill="currentColor" mask="url(#ccg-knob-cut)" />
+    </svg>
+  );
+}
+
 function MenuBar({ battery, charging, clock }) {
   const s = useStore();
   const mobileBar = useMedia("(max-width: 640px)");
@@ -654,7 +674,7 @@ function MenuBar({ battery, charging, clock }) {
   const hideApp = () => { s.set({ windows: s.windows.map((w) => (w.appId === activeId ? { ...w, minimized: true } : w)) }); close(); };
   const hideOthers = () => { s.set({ windows: s.windows.map((w) => (w.appId === activeId ? w : { ...w, minimized: true })) }); close(); };
   const quitApp = () => { s.windows.filter((w) => w.appId === activeId).forEach((w) => s.closeApp(w.uid)); close(); };
-  const btnCls = (name) => clsx("px-2 py-0.5 rounded-md transition-colors", s.mbMenu === name ? "bg-white/25" : "hover:bg-white/15");
+  const btnCls = (name) => clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === name ? "bg-white/25" : "hover:bg-white/15");
   const networks = [
     { name: "Home Network", locked: true },
     { name: "Coffee Shop 5G", locked: true },
@@ -664,7 +684,7 @@ function MenuBar({ battery, charging, clock }) {
   return (
     <div className="absolute top-0 inset-x-0 h-7 z-[9998] flex items-center px-2 sm:px-3 gap-0.5 sm:gap-1 text-[13px] text-white bg-black/25 backdrop-blur-xl shadow-sm">
       {/* Apple menu */}
-      <div className="relative">
+      <div className="relative flex items-center">
         <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? "bg-white/25" : "hover:bg-white/15")}><AppleLogo size={15} /></button>
         {s.mbMenu === "apple" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
@@ -686,7 +706,7 @@ function MenuBar({ battery, charging, clock }) {
       </div>
 
       {/* Active app menu */}
-      <div className="relative">
+      <div className="relative flex items-center">
         <button onClick={toggle("app")} className={clsx("font-semibold", btnCls("app"))}>{s.activeApp}</button>
         {s.mbMenu === "app" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
@@ -701,7 +721,7 @@ function MenuBar({ battery, charging, clock }) {
       </div>
 
       {/* Projects menu */}
-      <div className="relative hidden md:block">
+      <div className="relative hidden md:flex items-center">
         <button onClick={toggle("projects")} className={btnCls("projects")}>Projects</button>
         {s.mbMenu === "projects" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
@@ -715,7 +735,7 @@ function MenuBar({ battery, charging, clock }) {
       </div>
 
       {/* Contact menu */}
-      <div className="relative hidden md:block">
+      <div className="relative hidden md:flex items-center">
         <button onClick={toggle("contact")} className={btnCls("contact")}>Contact</button>
         {s.mbMenu === "contact" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
@@ -728,7 +748,7 @@ function MenuBar({ battery, charging, clock }) {
       </div>
 
       {/* Resume menu */}
-      <div className="relative hidden md:block">
+      <div className="relative hidden md:flex items-center">
         <button onClick={toggle("resume")} className={btnCls("resume")}>Resume</button>
         {s.mbMenu === "resume" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
@@ -742,7 +762,7 @@ function MenuBar({ battery, charging, clock }) {
 
       {/* Bluetooth — icon exists only while Bluetooth is on */}
       {s.bluetooth && (
-        <div className="relative">
+        <div className="relative flex items-center">
           <button onClick={toggle("bluetooth")} aria-label="Bluetooth" className={btnCls("bluetooth")}><Bluetooth size={14} /></button>
           {s.mbMenu === "bluetooth" && (
             <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
@@ -764,7 +784,7 @@ function MenuBar({ battery, charging, clock }) {
       )}
 
       {/* Wi-Fi */}
-      <div className="relative">
+      <div className="relative flex items-center">
         <button onClick={toggle("wifi")} aria-label="Wi-Fi" className={btnCls("wifi")}>{s.wifi ? <Wifi size={14} /> : <WifiOff size={14} />}</button>
         {s.mbMenu === "wifi" && (
           <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
@@ -792,10 +812,10 @@ function MenuBar({ battery, charging, clock }) {
 
       {/* Spotlight */}
       <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false }); }} aria-label="Spotlight"
-        className="px-2 py-0.5 rounded-md hover:bg-white/15 transition-colors"><Search size={14} /></button>
+        className="flex items-center justify-center px-2 py-0.5 rounded-md hover:bg-white/15 transition-colors"><Search size={14} /></button>
 
       {/* User profile — hidden on phones so the clock fits the bar */}
-      <div className="relative hidden sm:block">
+      <div className="relative hidden sm:flex items-center">
         <button onClick={toggle("user")} aria-label="User profile" className={btnCls("user")}><CircleUserRound size={15} /></button>
         {s.mbMenu === "user" && (
           <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
@@ -828,12 +848,12 @@ function MenuBar({ battery, charging, clock }) {
 
       {/* Control Center */}
       <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null }); }} aria-label="Control Center"
-        className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? "bg-white/25" : "hover:bg-white/15")}>
-        <span className="flex gap-1"><span className="w-3.5 h-[7px] rounded-full bg-white/90" /><span className="w-3.5 h-[7px] rounded-full bg-white/50" /></span>
+        className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? "bg-white/25" : "hover:bg-white/15")}>
+        <ControlCenterIcon />
       </button>
 
       {/* Battery */}
-      <div className="relative">
+      <div className="relative flex items-center">
         <button onClick={toggle("battery")} aria-label="Battery" className={clsx("flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "battery" ? "bg-white/25" : "hover:bg-white/15")}>
           <span className="text-xs tabular-nums hidden sm:inline">{level}%</span>
           {charging && <Zap size={10} fill="currentColor" />}
@@ -944,7 +964,6 @@ export default function Desktop() {
   if (!s.booted) return (
     <div className="h-screen bg-black text-white flex flex-col items-center justify-center gap-8">
       <AppleLogo size={88} className="text-white" /><div className="w-52 h-1.5 rounded-full bg-white/25 overflow-hidden"><div className="h-full w-2/3 bg-white rounded-full animate-pulse" /></div>
-      <p className="text-white/50 text-sm">macOS is starting…</p>
     </div>
   );
 
