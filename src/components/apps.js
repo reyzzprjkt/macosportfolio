@@ -58,7 +58,7 @@ export const AppIcon = ({ app, className = "" }) => (
 const H = ({ children }) => <h2 className="text-lg font-semibold mb-2">{children}</h2>;
 const open = (id) => { const a = appById(id); useStore.getState().openApp(id, a); };
 const fmtDate = (iso) => (iso ? dayjs(iso).format("MMM D, YYYY") : "—");
-const fileIcon = (node, cls = "w-10 h-10", style) => node.t === "dir"
+export const fileIcon = (node, cls = "w-10 h-10", style) => node.t === "dir"
   ? <img src="/icons/folder.svg" alt="" draggable={false} className={cls} style={style} />
   : node.kind === "Application" && node.app
     ? <img src={appById(node.app)?.icon || "/icons/file.svg"} alt="" draggable={false} className={cls} style={style} />
@@ -114,7 +114,7 @@ function Finder() {
   const loc = hist[hi];
   const rootNode = loc.root === "icloud" ? icloudTree : fsTree;
   const curNode = loc.type === "dir" ? nodeAt(rootNode, loc.path) : null;
-  const curName = loc.type === "dir" ? (loc.path.length === 0 ? "Macintosh HD" : loc.path[loc.path.length - 1]) : loc.type === "recents" ? "Recents" : loc.type === "airdrop" ? "AirDrop" : "Tag";
+  const curName = loc.type === "dir" ? (loc.path.length === 0 ? rootNode.n : loc.path[loc.path.length - 1]) : loc.type === "recents" ? "Recents" : loc.type === "airdrop" ? "AirDrop" : "Tag";
 
   const keyOf = (path) => path.join("/");
   const treeOf = (root) => (root === "icloud" ? icloudTree : fsTree);
@@ -172,24 +172,29 @@ function Finder() {
     else if (node.app) open(node.app);
     else setQuick(it);
   };
-  /* One-shot navigation requests from outside Finder (e.g. the desktop
-     "About Me" icon): jump to the folder, then open the file exactly the way
-     a double-click inside Finder would. Consumed once per nonce, then cleared. */
+  /* One-shot navigation requests from outside Finder (the desktop
+     "About Me" icon, Spotlight file results): jump to the folder in the
+     requested volume, then either open a file inside it exactly the way a
+     double-click inside Finder would (openFile) or merely select an item
+     (select — Spotlight's file results). Consumed once per nonce, cleared. */
   const finderRequest = useStore((s) => s.finderRequest);
   const storeSet = useStore((s) => s.set);
   const consumedNonce = useRef(0);
   useEffect(() => {
     if (!finderRequest || finderRequest.nonce === consumedNonce.current) return;
     consumedNonce.current = finderRequest.nonce;
-    const { path, openFile } = finderRequest;
+    const { path, openFile, select } = finderRequest;
+    const root = finderRequest.root === "icloud" ? "icloud" : "fs";
+    const tree = root === "icloud" ? icloudTree : fsTree;
     const cur = histRef.current || { hist, hi };
-    setHist([...cur.hist.slice(0, cur.hi + 1), { type: "dir", root: "fs", path }]);
+    setHist([...cur.hist.slice(0, cur.hi + 1), { type: "dir", root, path }]);
     setHi(cur.hi + 1);
-    setSel(null); setQuery("");
+    setQuery("");
+    setSel(select ? keyOf([...path, select]) : null);
     if (openFile) {
-      const dir = nodeAt(fsTree, path);
+      const dir = nodeAt(tree, path);
       const node = dir && dir.kids ? dir.kids.find((k) => k.n === openFile) : null;
-      if (node) openItem({ node, path: [...path, openFile], root: "fs" });
+      if (node) openItem({ node, path: [...path, openFile], root });
     }
     storeSet({ finderRequest: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1053,6 +1058,19 @@ function Notes() {
   const sel = notes.find((n) => n.id === selId);
   const title = (n) => n.body.split("\n")[0] || "New Note";
   const snippet = (n) => n.body.split("\n").slice(1).join(" ").trim() || "No additional text";
+  /* One-shot "open this note" requests from Spotlight: show All iCloud
+     (so the note can't be hidden by a folder/search filter) and select it.
+     Consumed once per nonce, then cleared. */
+  const notesRequest = useStore((s) => s.notesRequest);
+  const storeSet = useStore((s) => s.set);
+  const consumedNoteNonce = useRef(0);
+  useEffect(() => {
+    if (!notesRequest || notesRequest.nonce === consumedNoteNonce.current) return;
+    consumedNoteNonce.current = notesRequest.nonce;
+    if (notes.some((n) => n.id === notesRequest.id)) { setFolder("All"); setQ(""); setSelId(notesRequest.id); }
+    storeSet({ notesRequest: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notesRequest]);
   const add = () => { const n = { id: Date.now(), folder: folder === "All" ? "Notes" : folder, body: "", updated: dayjs().format("YYYY-MM-DD") }; setNotes([n, ...notes]); setSelId(n.id); };
   const del = () => { if (!sel) return; const rest = notes.filter((n) => n.id !== sel.id); setNotes(rest); setSelId(rest[0]?.id); };
   return (
@@ -1336,6 +1354,17 @@ function Photos() {
   const toggleFav = (id) => set({ photoFavs: favs.has(id) ? (favsArr || []).filter((x) => x !== id) : [...(favsArr || []), id] });
   const sorted = useMemo(() => [...PHOTO_ITEMS].sort((a, b) => b.date.localeCompare(a.date) || b.file.localeCompare(a.file)), []);
   const go = (s) => { setSection(s); setSel(null); };
+  /* One-shot "show this photo" requests from Spotlight: jump to the
+     Library and open the photo in the viewer. Consumed once per nonce. */
+  const photosRequest = useStore((s) => s.photosRequest);
+  const consumedPhotoNonce = useRef(0);
+  useEffect(() => {
+    if (!photosRequest || photosRequest.nonce === consumedPhotoNonce.current) return;
+    consumedPhotoNonce.current = photosRequest.nonce;
+    const item = PHOTO_ITEMS.find((p) => p.id === photosRequest.id);
+    if (item) { setSection({ type: "library" }); setSel(item.id); setViewing(item); }
+    set({ photosRequest: null });
+  }, [photosRequest]);
 
   /* Resolve the current sidebar selection into a titled, filtered view. */
   const view = (() => {

@@ -54,9 +54,15 @@ export const useStore = create(immer((set, get) => ({
      ("5min" / "1hr"): a shorter sleep wakes straight to the desktop. */
   sleepSince: null,
   wifiNetwork: "Home Network", settingsPane: null,
-  /* One-shot Finder navigation request (desktop "About Me" icon):
-     {root, path, openFile, nonce} — Finder consumes it, then clears it. */
+  /* One-shot Finder navigation request (desktop "About Me" icon,
+     Spotlight file results): {root, path, openFile?, select?, nonce} —
+     path is the folder to show; openFile opens a file inside it, select
+     merely selects an item inside it. Finder consumes it, then clears it. */
   finderRequest: null,
+  /* One-shot "show this photo" / "open this note" requests (Spotlight):
+     {id, nonce} — Photos / Notes consume them, then clear them. */
+  photosRequest: null,
+  notesRequest: null,
   /* Which app the generic "About ⟨App⟩" panel (app id "aboutapp") is
      currently showing — set by the app-name menu before opening it. */
   aboutAppId: null,
