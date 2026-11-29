@@ -1171,7 +1171,9 @@ function MusicApp() {
    Floating rounded sidebar card (same treatment as Settings), a grid of
    rounded thumbnails with real Finder-style filenames underneath, floating
    dark capsule controls (aspect, −/+ zoom, Years/Months/Days grouping).
-   All artwork is generated CSS — no external image files. Favourites live
+   Portfolio assets (Monterey, project covers) are generated CSS; Rizqi's
+   own photos are real files in public/photos/ referenced via `src` and
+   rendered as <img>. Favourites live
    in the persisted store slice `photoFavs` (photo ids), so they survive
    reloads and are cleared by "Reset demo data" like everything else. */
 const PHOTO_ITEMS = [
@@ -1182,30 +1184,45 @@ const PHOTO_ITEMS = [
     date: ["2026-11-18", "2026-11-19", "2026-11-21", "2026-11-22"][i],
     css: `linear-gradient(135deg,${["#ec4899,#f43f5e", "#0ea5e9,#2563eb", "#f59e0b,#ea580c", "#10b981,#0d9488"][i]})`,
   })),
-  { id: "alun-alun", file: "IMG_2301.HEIC", name: "Alun-Alun Jombang", date: "2026-11-29", kind: "photo", album: "Jombang", css: "radial-gradient(circle at 30% 12%, #bbf7d0 0, transparent 55%), linear-gradient(160deg, #4ade80, #15803d)" },
-  { id: "ringin-conto", file: "IMG_2307.HEIC", name: "Ringin Contong at Dusk", date: "2026-11-29", kind: "photo", album: "Jombang", css: "radial-gradient(circle at 72% 22%, #fde68a 0, transparent 50%), linear-gradient(165deg, #f59e0b, #9a3412)" },
-  { id: "route-shot", file: "IMG_2318.PNG", name: "Route to Alun-Alun", date: "2026-11-29", kind: "screenshot", album: "Screenshots", css: "radial-gradient(circle at 65% 30%, #bfdbfe 0, transparent 45%), linear-gradient(150deg, #dcfce7, #86efac 55%, #4ade80)" },
-  { id: "brantas", file: "IMG_2275.HEIC", name: "Brantas River Sunset", date: "2026-11-28", kind: "photo", album: "Jombang", css: "radial-gradient(circle at 50% 88%, #fecdd3 0, transparent 55%), linear-gradient(170deg, #fb923c, #e11d48)" },
-  { id: "sawah-ngoro", file: "IMG_2279.HEIC", name: "Ngoro Rice Fields", date: "2026-11-28", kind: "photo", album: "Jombang", people: true, icloud: true, css: "radial-gradient(circle at 20% 15%, #fef9c3 0, transparent 50%), linear-gradient(155deg, #a3e635, #3f6212)" },
-  { id: "tebuireng", file: "IMG_2260.HEIC", name: "Pondok Tebuireng", date: "2026-11-27", kind: "photo", album: "Jombang", icloud: true, css: "radial-gradient(circle at 80% 10%, #fef3c7 0, transparent 55%), linear-gradient(160deg, #d6a860, #92600f)" },
-  { id: "kopi", file: "IMG_2248.JPG", name: "Kopi di Kedai", date: "2026-11-26", kind: "photo", album: "Jombang", css: "radial-gradient(circle at 35% 30%, #fbbf24 0, transparent 45%), linear-gradient(150deg, #92400e, #451a03)" },
-  { id: "build-shot", file: "IMG_2190.PNG", name: "Build Succeeded", date: "2026-11-25", kind: "screenshot", album: "Screenshots", css: "radial-gradient(circle at 25% 20%, #334155 0, transparent 60%), linear-gradient(160deg, #1e293b, #020617)" },
-  { id: "chat-shot", file: "IMG_2177.PNG", name: "Chat with Client", date: "2026-11-24", kind: "screenshot", album: "Screenshots", icloud: true, css: "linear-gradient(160deg, #f1f5f9, #cbd5e1 60%, #94a3b8)" },
-  { id: "wonosalam-hills", file: "IMG_2289.HEIC", name: "Wonosalam Hills", date: "2026-11-23", kind: "photo", album: "Wonosalam Trip", people: true, css: "radial-gradient(circle at 70% 15%, #a7f3d0 0, transparent 50%), linear-gradient(165deg, #34d399, #065f46)" },
-  { id: "durian", file: "IMG_2294.JPG", name: "Durian Season", date: "2026-11-23", kind: "photo", album: "Wonosalam Trip", css: "radial-gradient(circle at 40% 60%, #fde047 0, transparent 55%), linear-gradient(150deg, #84cc16, #365314)" },
-  { id: "tretes", file: "IMG_2312.MOV", name: "Tretes Waterfall", date: "2026-11-23", kind: "video", dur: "0:42", album: "Wonosalam Trip", css: "radial-gradient(circle at 55% 8%, #e0f2fe 0, transparent 50%), linear-gradient(170deg, #22d3ee, #155e75)" },
-  { id: "masjid-agung", file: "IMG_1875.HEIC", name: "Masjid Agung Jombang", date: "2026-10-17", kind: "photo", album: "Jombang", css: "radial-gradient(circle at 50% 18%, #fef08a 0, transparent 45%), linear-gradient(160deg, #2dd4bf, #134e4a)" },
-  { id: "stasiun", file: "IMG_1880.MOV", name: "Stasiun Jombang", date: "2026-10-17", kind: "video", dur: "0:12", album: "Jombang", css: "radial-gradient(circle at 25% 12%, #e0f2fe 0, transparent 55%), linear-gradient(165deg, #7dd3fc, #1e40af)" },
-  { id: "anjasmoro", file: "IMG_1542.HEIC", name: "Anjasmoro View", date: "2026-06-14", kind: "photo", album: "Wonosalam Trip", css: "radial-gradient(circle at 60% 20%, #c7d2fe 0, transparent 55%), linear-gradient(170deg, #6366f1, #1e1b4b)" },
-  { id: "family-dinner", file: "IMG_1538.HEIC", name: "Family Dinner", date: "2026-06-13", kind: "photo", album: "Jombang", people: true, css: "radial-gradient(circle at 45% 25%, #fecdd3 0, transparent 55%), linear-gradient(155deg, #fb7185, #881337)" },
-  { id: "pasar-ngoro", file: "IMG_0903.HEIC", name: "Pasar Ngoro", date: "2025-08-17", kind: "photo", album: "Jombang", icloud: true, css: "radial-gradient(circle at 30% 70%, #fde68a 0, transparent 50%), linear-gradient(160deg, #f59e0b, #78350f)" },
+  /* Rizqi's real photos — files in public/photos/ (sent 2026-11-29).
+     Display filenames/dates are presentational (WhatsApp strips EXIF);
+     the damaged-port shot keeps its real watermark date, 2026-06-08. */
+  { id: "rz-01", src: "/photos/rizqi-01.jpg", file: "IMG_2401.HEIC", name: "Tarik Kabel Fiber", date: "2026-11-24", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-02", src: "/photos/rizqi-02.jpg", file: "IMG_2402.HEIC", name: "Naik Tiang ODP", date: "2026-11-10", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-03", src: "/photos/rizqi-03.jpg", file: "IMG_2403.JPG", name: "Kerja di Tiang ODP", date: "2026-11-10", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-04", src: "/photos/rizqi-04.jpg", file: "IMG_2404.HEIC", name: "Di Atas Tiang", date: "2026-10-28", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-05", src: "/photos/rizqi-05.jpg", file: "IMG_2405.JPG", name: "Port ODP Close-Up", date: "2026-10-28", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-06", src: "/photos/rizqi-06.jpg", file: "IMG_2406.HEIC", name: "Lembur Malam", date: "2026-09-19", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-07", src: "/photos/rizqi-07.jpg", file: "IMG_2407.JPG", name: "Siap Berangkat", date: "2026-08-30", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-08", src: "/photos/rizqi-08.jpg", file: "IMG_2408.HEIC", name: "Rehat Sejenak", date: "2026-08-12", kind: "photo", album: "Kerja Lapangan" },
+  { id: "rz-09", src: "/photos/rizqi-09.jpg", file: "IMG_2409.JPG", name: "Servis Laptop Acer", date: "2026-07-15", kind: "photo", album: "Servis & Tech" },
+  { id: "rz-10", src: "/photos/rizqi-10.jpg", file: "IMG_2410.HEIC", name: "Port Charger Rusak", date: "2026-06-08", kind: "photo", album: "Servis & Tech" },
+  { id: "rz-11", src: "/photos/rizqi-11.jpg", file: "IMG_2411.JPG", name: "Komponen SMD", date: "2026-05-21", kind: "photo", album: "Servis & Tech" },
+  { id: "rz-12", src: "/photos/rizqi-12.jpg", file: "IMG_2412.JPG", name: "Intel Core i9-11900K", date: "2026-03-14", kind: "photo", album: "Servis & Tech" },
+  { id: "rz-13", src: "/photos/rizqi-13.jpg", file: "IMG_2413.HEIC", name: "GeekVape & Crackz", date: "2026-02-08", kind: "photo", album: "Servis & Tech" },
+  { id: "rz-14", src: "/photos/rizqi-14.jpg", file: "IMG_2414.JPG", name: "Duo Siamese", date: "2026-11-02", kind: "photo", album: "Pets", people: true },
+  { id: "rz-15", src: "/photos/rizqi-15.jpg", file: "IMG_2415.JPG", name: "Meme Kucing Jawa", date: "2026-06-25", kind: "photo", album: "Pets", people: true },
+  { id: "rz-16", src: "/photos/rizqi-16.jpg", file: "IMG_2416.HEIC", name: "Kitten Oren 1", date: "2026-11-26", kind: "photo", album: "Pets", people: true },
+  { id: "rz-17", src: "/photos/rizqi-17.jpg", file: "IMG_2417.HEIC", name: "Kitten Oren 2", date: "2026-11-26", kind: "photo", album: "Pets", people: true },
+  { id: "rz-18", src: "/photos/rizqi-18.jpg", file: "IMG_2418.HEIC", name: "Kitten Oren 3", date: "2026-11-25", kind: "photo", album: "Pets", people: true },
+  { id: "rz-19", src: "/photos/rizqi-19.jpg", file: "IMG_2419.HEIC", name: "Merah Putih Ngoro", date: "2026-08-17", kind: "photo", album: "Jombang" },
+  { id: "rz-20", src: "/photos/rizqi-20.jpg", file: "IMG_2420.JPG", name: "Ngoro di Malam Hari", date: "2026-10-03", kind: "photo", album: "Jombang" },
+  { id: "rz-21", src: "/photos/rizqi-21.jpg", file: "IMG_2421.HEIC", name: "Cuci Truk Kuning", date: "2026-04-18", kind: "photo", album: "Jombang" },
+  { id: "rz-22", src: "/photos/rizqi-22.jpg", file: "IMG_2422.HEIC", name: "Selfie Spion — Berhelm", date: "2026-11-15", kind: "photo", album: "Jombang", people: true },
+  { id: "rz-23", src: "/photos/rizqi-23.jpg", file: "IMG_2423.JPG", name: "Selfie Spion di Rumah", date: "2026-09-27", kind: "photo", album: "Jombang", people: true },
+  { id: "rz-24", src: "/photos/rizqi-24.jpg", file: "IMG_2424.HEIC", name: "Nongkrong Malam", date: "2025-12-31", kind: "photo", album: "Jombang", people: true },
+  { id: "rz-25", src: "/photos/rizqi-25.jpg", file: "IMG_2425.JPG", name: "Jalan Pinus Wonosalam", date: "2026-01-11", kind: "photo", album: "Jalan-Jalan", people: true },
+  { id: "rz-26", src: "/photos/rizqi-26.jpg", file: "IMG_2426.HEIC", name: "Pantai Berkabut", date: "2025-12-26", kind: "photo", album: "Jalan-Jalan", people: true },
+  { id: "rz-27", src: "/photos/rizqi-27.jpg", file: "IMG_2427.JPG", name: "Anime Pink", date: "2026-11-05", kind: "photo", album: "Wallpapers" },
+  { id: "rz-28", src: "/photos/rizqi-28.jpg", file: "IMG_2428.HEIC", name: "Gojo Satoru", date: "2026-10-19", kind: "photo", album: "Wallpapers" },
+  { id: "rz-29", src: "/photos/rizqi-29.jpg", file: "IMG_2429.PNG", name: "Speedtest 82 Mbps", date: "2026-11-21", kind: "screenshot", album: "Kerja Lapangan" },
 ];
 /* Sidebar albums (Screenshots lives under Pinned instead), first-seen order. */
 const PHOTO_ALBUMS = (() => {
   const m = new Map();
   for (const p of PHOTO_ITEMS) {
     if (p.album === "Screenshots") continue;
-    if (!m.has(p.album)) m.set(p.album, { name: p.album, cover: p.css, count: 0 });
+    if (!m.has(p.album)) m.set(p.album, { name: p.album, cover: p.css, coverSrc: p.src, count: 0 });
     m.get(p.album).count++;
   }
   return [...m.values()];
@@ -1269,9 +1286,11 @@ function Photos() {
           <button onClick={() => prev && setViewing(prev)} disabled={!prev} title="Previous" className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"><ChevronLeft size={17} /></button>
           <button onClick={() => next && setViewing(next)} disabled={!next} title="Next" className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"><ChevronRight size={17} /></button>
           <button onClick={() => toggleFav(p.id)} title="Favorite" className={`p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 ${favs.has(p.id) ? "text-rose-500" : "opacity-70"}`}><Heart size={17} fill={favs.has(p.id) ? "currentColor" : "none"} /></button>
-          {p.wallpaperId && <button onClick={() => set({ wallpaper: p.wallpaperId })} className="px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs">Set as Wallpaper</button>}
+          {(p.wallpaperId || p.src) && <button onClick={() => set({ wallpaper: p.wallpaperId || p.src })} className="px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs">Set as Wallpaper</button>}
         </div>
-        <div className="flex-1 m-3 mt-0 rounded-xl shadow-lg" style={{ background: p.css }} />
+        {p.src
+          ? <div className="flex-1 min-h-0 m-3 mt-0 rounded-xl shadow-lg overflow-hidden bg-black/85"><img src={p.src} alt={p.name} draggable={false} className="block w-full h-full object-contain" /></div>
+          : <div className="flex-1 m-3 mt-0 rounded-xl shadow-lg" style={{ background: p.css }} />}
         <div className="text-center pb-3 shrink-0"><div className="font-medium">{p.name}</div><div className="text-xs opacity-55">{p.file} · {dayjs(p.date).format("MMM D, YYYY")} · {p.album}</div></div>
       </div>
     );
@@ -1287,9 +1306,11 @@ function Photos() {
     return [...m.entries()].map(([label, gItems]) => ({ label, items: gItems }));
   })();
 
-  const Row = ({ icon: Icon, label, active, onClick, blue, lock, thumb }) => (
+  const Row = ({ icon: Icon, label, active, onClick, blue, lock, thumb, thumbSrc }) => (
     <button onClick={onClick} className={`flex items-center gap-2.5 w-full text-left px-2 py-[7px] rounded-[10px] text-[13px] transition-colors ${active ? "bg-black/[0.07] dark:bg-white/10 font-medium" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"}`}>
-      {thumb
+      {thumbSrc
+        ? <img src={thumbSrc} alt="" draggable={false} className="w-[22px] h-[22px] rounded-[5px] shrink-0 shadow-sm ring-1 ring-black/10 object-cover" />
+        : thumb
         ? <span className="w-[22px] h-[22px] rounded-[5px] shrink-0 shadow-sm ring-1 ring-black/10" style={{ background: thumb }} />
         : <Icon size={17} className={`shrink-0 ${blue ? "text-[#0A84FF]" : "opacity-60"}`} />}
       <span className="flex-1 truncate">{label}</span>
@@ -1303,6 +1324,7 @@ function Photos() {
       <div onClick={() => setSel(p.id)} onDoubleClick={() => setViewing(p)} title={`${p.name} — double-click to open`}
         className="relative w-full rounded-[10px] overflow-hidden group shadow-sm cursor-pointer"
         style={{ background: p.css, aspectRatio: square ? "1 / 1" : "4 / 3", boxShadow: sel === p.id ? "0 0 0 2.5px var(--accent, #0A84FF)" : undefined }}>
+        {p.src && <img src={p.src} alt={p.name} draggable={false} className="absolute inset-0 w-full h-full object-cover" />}
         <span onClick={(e) => { e.stopPropagation(); toggleFav(p.id); }} title="Favorite"
           className={`absolute top-1.5 left-1.5 w-[20px] h-[20px] rounded-full bg-white/85 shadow grid place-items-center transition-opacity ${favs.has(p.id) ? "opacity-100 text-rose-500" : "text-neutral-500 opacity-0 group-hover:opacity-100"}`}>
           <Heart size={11} fill={favs.has(p.id) ? "currentColor" : "none"} />
@@ -1334,7 +1356,7 @@ function Photos() {
           <GroupLabel>Albums</GroupLabel>
           <Row icon={LayoutGrid} label="All Albums" active={section.type === "albums"} onClick={() => go({ type: "albums" })} />
           {PHOTO_ALBUMS.map((a) => (
-            <Row key={a.name} label={a.name} thumb={a.cover} active={section.type === "album" && section.album === a.name} onClick={() => go({ type: "album", album: a.name })} />
+            <Row key={a.name} label={a.name} thumb={a.cover} thumbSrc={a.coverSrc} active={section.type === "album" && section.album === a.name} onClick={() => go({ type: "album", album: a.name })} />
           ))}
         </div>
       </aside>
@@ -1380,7 +1402,7 @@ function Photos() {
             <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${PHOTO_ZOOMS[zoom] + 40}px, 1fr))` }}>
               {PHOTO_ALBUMS.map((a) => (
                 <button key={a.name} onClick={() => go({ type: "album", album: a.name })} className="text-left min-w-0 group">
-                  <span className="block w-full rounded-[12px] shadow-sm ring-1 ring-black/[0.04] group-hover:shadow-md transition-shadow" style={{ background: a.cover, aspectRatio: "4 / 3" }} />
+                  <span className="relative block w-full rounded-[12px] overflow-hidden shadow-sm ring-1 ring-black/[0.04] group-hover:shadow-md transition-shadow" style={{ background: a.cover, aspectRatio: "4 / 3" }}>{a.coverSrc && <img src={a.coverSrc} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />}</span>
                   <span className="block mt-1.5 text-[13px] font-medium truncate">{a.name}</span>
                   <span className="block text-[12px] opacity-50">{a.count} Photos</span>
                 </button>

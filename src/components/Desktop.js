@@ -1064,7 +1064,11 @@ export default function Desktop() {
     </div>
   );
 
-  const wp = WALLPAPERS.find((w) => w.id === s.wallpaper) || WALLPAPERS[0];
+  /* Wallpaper state is a WALLPAPERS id, or an image path ("/photos/…")
+     when set from a real photo in the Photos app. */
+  const wp = s.wallpaper && s.wallpaper.startsWith("/")
+    ? { css: `url('${s.wallpaper}') center / cover no-repeat` }
+    : WALLPAPERS.find((w) => w.id === s.wallpaper) || WALLPAPERS[0];
   const accent = accentHex(s.prefs.accent);
   const highlight = s.prefs.highlight === "accent" ? accent : s.prefs.highlight;
   return (
