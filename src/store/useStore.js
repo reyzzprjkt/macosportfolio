@@ -196,10 +196,14 @@ export const useStore = create(immer((set, get) => ({
       if (existing) {
         const w = st.windows.find((w) => w.appId === appId);
         w.minimized = false; w.z = ++zTop;
+        /* Remember the name this window speaks for in the menu bar (the
+           About panel borrows its target app's name) so closeApp can hand
+           focus to the right app when a window above/below it closes. */
+        w.title = meta?.title || w.title || appId;
       } else {
         const off = (seq++ % 6) * 28;
         st.windows.push({
-          uid: `${appId}-${Date.now()}`, appId,
+          uid: `${appId}-${Date.now()}`, appId, title: meta?.title || appId,
           x: 120 + off, y: 70 + off,
           w: meta?.w || 760, h: meta?.h || 500,
           z: ++zTop, minimized: false, maximized: false,
@@ -207,10 +211,29 @@ export const useStore = create(immer((set, get) => ({
       }
     });
   },
-  closeApp: (uid) => set((s) => { s.windows = s.windows.filter((w) => w.uid !== uid); }),
+  /* Closing a window keeps the menu bar honest (real macOS behaviour):
+     if the closed window had focus, focus passes to the next topmost
+     window and the menu bar names THAT app; when the LAST window goes,
+     the active app falls back to the default, Finder. Closing a window
+     that did not have focus never changes the active app. */
+  closeApp: (uid) => set((s) => {
+    const closing = s.windows.find((w) => w.uid === uid);
+    if (!closing) return;
+    const topVisible = (list) => list.filter((w) => !w.minimized)
+      .reduce((top, w) => (!top || w.z > top.z ? w : top), null);
+    const wasFocused = topVisible(s.windows)?.uid === uid;
+    s.windows = s.windows.filter((w) => w.uid !== uid);
+    if (s.windows.length === 0) { s.activeApp = "Finder"; return; }
+    if (!wasFocused) return;
+    /* Prefer the next visible window; if only minimized windows remain,
+       their app still becomes active (its windows stay minimized). */
+    const next = topVisible(s.windows)
+      || s.windows.reduce((top, w) => (!top || w.z > top.z ? w : top), null);
+    s.activeApp = next?.title || "Finder";
+  }),
   focusApp: (uid, title) => set((s) => {
     const w = s.windows.find((w) => w.uid === uid);
-    if (w) { w.z = ++zTop; w.minimized = false; }
+    if (w) { w.z = ++zTop; w.minimized = false; w.title = title || w.title; }
     s.activeApp = title;
   }),
   minimizeApp: (uid) => set((s) => { const w = s.windows.find((w) => w.uid === uid); if (w) w.minimized = true; }),
