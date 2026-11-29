@@ -1015,8 +1015,9 @@ function ForceQuit() {
 }
 
 /* ---------------- Lock screen (macOS Tahoe style) ----------------
-   Shown for powerState "locked" (Lock Screen / Log Out, and on wake from
-   Sleep). The background is the user's CURRENT wallpaper, sharp — the
+   Shown for powerState "locked" (after boot as the login window, Lock
+   Screen / Log Out, and on wake from Sleep). The background is the user's
+   CURRENT wallpaper, sharp — the
    desktop underneath is untouched, so unlocking returns to it exactly. */
 function LockScreen({ wp, dark, battery, charging, clock }) {
   const s = useStore();
@@ -1030,6 +1031,11 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
 
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => {
+    /* Boot lock (power-on login window): appear fully opaque — fading in
+       from transparent would let the desktop ghost through right after the
+       boot screen. Manual locks keep the fade. Consume the flag either way
+       is unnecessary: only boot() sets it, and only this mount reads it. */
+    if (s.bootLock) { s.set({ bootLock: false }); return; }
     if (rootRef.current) gsap.fromTo(rootRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" });
   }, []);
 

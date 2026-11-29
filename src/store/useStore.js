@@ -39,6 +39,11 @@ export const useStore = create(immer((set, get) => ({
      (null | "sleep" | "off"), Force Quit dialog, connected Wi-Fi network,
      and the Settings pane other UI asks Settings to open on. */
   mbMenu: null, powerState: null, forceQuitOpen: false,
+  /* Set by boot(): this mount's lock screen is the power-on login window.
+     LockScreen reads it to skip its fade-in (so the desktop never ghosts
+     through after the boot screen) and clears it. Not persisted — every
+     fresh page load boots again and re-locks. */
+  bootLock: false,
   wifiNetwork: "Home Network", settingsPane: null,
   /* One-shot Finder navigation request (desktop "About Me" icon):
      {root, path, openFile, nonce} — Finder consumes it, then clears it. */
@@ -67,7 +72,10 @@ export const useStore = create(immer((set, get) => ({
   photoFavs: defaults.photoFavs,
 
   set: (patch) => set((s) => { Object.assign(s, patch); }),
-  boot: () => set((s) => { s.booted = true; }),
+  /* Boot lands on the lock screen (login window), like a real Mac powering
+     on — booted and powerState flip in the SAME update, so the desktop is
+     never rendered unobstructed, not even for one frame. */
+  boot: () => set((s) => { s.booted = true; s.powerState = "locked"; s.bootLock = true; }),
 
   /* Load the saved demo state once, on the client. Initial render uses the
      seed defaults (identical to the server render), then swaps in the saved
