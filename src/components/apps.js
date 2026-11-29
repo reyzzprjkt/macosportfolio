@@ -9,7 +9,8 @@ import {
   Pin, Route, BookOpen, MapPin, TrainFront, Hospital, MoonStar, Trees, Droplets, Mountain, Store, Sprout,
   Building2, Landmark, Navigation, Compass, Phone, ThumbsUp, Ellipsis, CreditCard, Users, Car, Clock,
 } from "lucide-react";
-import { ME, SOCIALS, PROJECTS, SKILLS, WALLPAPERS, WEATHER, TRACKS, appInfo, folderFilter } from "@/constants/data";
+import { ME, SOCIALS, PROJECTS, SKILLS, WALLPAPERS, TRACKS, appInfo, folderFilter } from "@/constants/data";
+import { useNgoroWeather, wmoInfo } from "@/lib/weather";
 import { HOME_PATH, nodeAt, walkFiles, TAG_COLORS } from "@/constants/fs";
 import { useStore } from "@/store/useStore";
 import TrackArt from "./TrackArt";
@@ -1433,12 +1434,21 @@ function Photos() {
   );
 }
 function Weather() {
-  return (<div className="h-full bg-gradient-to-b from-sky-500 to-indigo-600 text-white p-6 text-sm">
-    <div className="text-2xl font-semibold">{WEATHER.city}</div><div className="text-6xl font-thin my-1">{WEATHER.temp}°</div>
-    <div className="opacity-90">{WEATHER.condition} · H:{WEATHER.hi}° L:{WEATHER.lo}°</div>
-    <div className="flex gap-4 mt-6 bg-white/15 rounded-2xl p-3 overflow-x-auto">{WEATHER.hourly.map(([h, t]) => <div key={h} className="text-center"><div className="text-xs opacity-80">{h}</div><CloudSun className="mx-auto my-1" size={18} /><div className="font-medium">{t}</div></div>)}</div>
-    <div className="mt-4 bg-white/15 rounded-2xl p-3">{WEATHER.daily.map(([d, lo, hi]) => <div key={d} className="flex justify-between py-1"><span>{d}</span><span className="opacity-80">{lo}</span><span className="font-medium">{hi}</span></div>)}</div>
-    <p className="text-[11px] opacity-70 mt-3">Static fallback data (demo) — connect wttr.in for live weather.</p></div>);
+  /* Same live Ngoro data path as the desktop Weather widget (shared hook,
+     shared cache): Open-Meteo → wttr.in → static Ngoro snapshot. */
+  const wx = useNgoroWeather();
+  const info = wmoInfo(wx.code);
+  const hourLabel = (h) => {
+    if (h === "Now") return "Now";
+    const hr = Number(h.slice(0, 2));
+    return `${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? "PM" : "AM"}`;
+  };
+  return (<div className="h-full overflow-y-auto bg-gradient-to-b from-sky-500 to-indigo-600 text-white p-6 text-sm">
+    <div className="text-2xl font-semibold">Ngoro, Jombang</div><div className="text-6xl font-thin my-1">{wx.temp}°</div>
+    <div className="opacity-90">{info.label} · H:{wx.hi}° L:{wx.lo}°</div>
+    <div className="flex gap-4 mt-6 bg-white/15 rounded-2xl p-3 overflow-x-auto">{wx.hourlyFull.map(([h, t, code], i) => { const HIcon = wmoInfo(code).Icon; return (<div key={`${h}-${i}`} className="text-center shrink-0"><div className="text-xs opacity-80">{hourLabel(h)}</div><HIcon className="mx-auto my-1" size={18} /><div className="font-medium">{t}</div></div>); })}</div>
+    <div className="mt-4 bg-white/15 rounded-2xl p-3">{wx.daily.map((d) => { const DIcon = wmoInfo(d.code).Icon; return (<div key={d.day} className="flex items-center py-1"><span className="w-16">{d.day}</span><DIcon size={15} className="opacity-90" /><span className="flex-1" /><span className="opacity-80">{d.lo}°</span><span className="font-medium ml-3">{d.hi}°</span></div>); })}</div>
+    <p className="text-[11px] opacity-70 mt-3">Live weather for Ngoro, Jombang — data by Open-Meteo (fallback wttr.in).</p></div>);
 }
 /* ================= Maps — Ngoro / Jombang (Rizqi's home turf) ============
    Sidebar (Library + Recents) + floating place card over a REAL map:
@@ -2086,7 +2096,7 @@ function ClockApp() {
   useEffect(() => { const t = setInterval(() => setNow(dayjs()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!run) return; const t = setInterval(() => setSw((s) => s + 1), 1000); return () => clearInterval(t); }, [run]);
   return (<div className="p-6 text-sm text-center"><div className="text-6xl font-thin tabular-nums">{now.format("HH:mm:ss")}</div>
-    <div className="opacity-60 mt-1">{now.format("dddd, MMMM D YYYY")} · Jakarta (WIB)</div>
+    <div className="opacity-60 mt-1">{now.format("dddd, MMMM D YYYY")} · Ngoro (WIB)</div>
     <div className="mt-8 p-4 rounded-2xl bg-black/5 dark:bg-white/5"><div className="font-medium mb-1">Stopwatch</div>
       <div className="text-3xl tabular-nums">{String(Math.floor(sw / 60)).padStart(2, "0")}:{String(sw % 60).padStart(2, "0")}</div>
       <div className="flex gap-2 justify-center mt-3"><button onClick={() => setRun(!run)} className="px-4 py-1.5 rounded-full bg-blue-500 text-white">{run ? "Stop" : "Start"}</button>

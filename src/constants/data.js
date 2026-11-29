@@ -44,7 +44,7 @@ export const APP_INFO = {
   notes:      { version: "4.11", build: "2938.1.1", blurb: "Capture thoughts, lists and ideas." },
   calendar:   { version: "15.0", build: "2924.1.1", blurb: "Plan your schedule and events." },
   calculator: { version: "12.0", build: "194", blurb: "Basic, scientific and programmer calculations." },
-  weather:    { version: "5.0", build: "2145.1.3", blurb: "Check forecasts for Jakarta and beyond." },
+  weather:    { version: "5.0", build: "2145.1.3", blurb: "Check forecasts for Ngoro and beyond." },
   maps:       { version: "4.0", build: "2566.1.7", blurb: "Explore places and get directions." },
   resume:     { version: "1.0", build: "1", blurb: "Rizqi's résumé — ready to print or save as PDF." },
   settings:   { version: "26.1", build: "25A354", blurb: "Configure your Mac just the way you like it." },
@@ -120,10 +120,6 @@ export const SKILLS = [
 export const WALLPAPERS = [
   { id: "monterey", name: "Monterey", css: "url('/wallpapers/monterey-light.jpg') center / cover no-repeat", cssDark: "url('/wallpapers/monterey-dark.jpg') center / cover no-repeat" },
 ];
-
-export const WEATHER = { city: "Jakarta", temp: 31, condition: "Partly Cloudy", hi: 33, lo: 26,
-  hourly: [["Now","31°"],["13:00","32°"],["14:00","32°"],["15:00","31°"],["16:00","30°"],["17:00","29°"]],
-  daily: [["Today","26°","33°"],["Sat","25°","32°"],["Sun","25°","31°"],["Mon","26°","32°"],["Tue","26°","33°"]] };
 
 export const TRACKS = [
   { title: "Midnight Drive", artist: "LoFi Jakarta", dur: "2:34" },
