@@ -848,7 +848,9 @@ function Safari() {
 }
 
 /* ================= Mail — three panes, working compose → Sent ================= */
-const INITIAL_MAIL = {
+/* Exported: Notification Center (Desktop.js) shows the top inbox messages
+   from this same seed data. */
+export const INITIAL_MAIL = {
   inbox: [
     { id: 1, from: "Sinta — NusaShop", subject: "New lookbook page?", body: "Hi Rizqi,\n\nThe new collection drops in December. Could you add a lookbook page to NusaShop before then? The current storefront you built still gets compliments every week.\n\nThanks!\nSinta", date: "2026-11-28", unread: true },
     { id: 2, from: "Bima — KirimAja", subject: "Dashboard feedback + next phase", body: "Hi Rizqi,\n\nThe tracking dashboard is a hit with the ops team. Next phase: we'd love a mobile app. Can we schedule a call next week?\n\n— Bima", date: "2026-11-27", unread: true },
@@ -1014,13 +1016,16 @@ function Reminders() {
       <span className={it.d ? "line-through opacity-50" : ""}>{it.t}</span></button>))}
     <p className="text-xs opacity-50 mt-3">{items.filter((i) => !i.d).length} remaining</p></div>);
 }
+/* Seed conversations — exported so Notification Center (Desktop.js) can
+   show the latest snippet per thread from the same data. */
+export const INITIAL_CONVS = [
+  { id: "sinta", name: "Sinta — NusaShop", color: "from-pink-400 to-rose-500", msgs: [{ me: false, t: "Hi Rizqi! Love your macOS portfolio 😄" }, { me: true, t: "Thanks! It runs entirely in the browser." }, { me: false, t: "Can you build one for my brand?" }] },
+  { id: "bima", name: "Bima — KirimAja", color: "from-sky-400 to-blue-600", msgs: [{ me: false, t: "The dashboard demo was 🔥" }, { me: true, t: "Glad the ops team liked it!" }] },
+  { id: "rina", name: "Bu Rina — SajiRasa", color: "from-amber-400 to-orange-500", msgs: [{ me: false, t: "Website-nya bagus sekali, nak Rizqi!" }] },
+];
 function Messages() {
   const REPLIES = ["Sounds good! 👍", "Haha yes, exactly.", "Let's jump on a call tomorrow?", "Nice — send me the link when it's live!", "Perfect, thanks Rizqi!"];
-  const [convs, setConvs] = useState([
-    { id: "sinta", name: "Sinta — NusaShop", color: "from-pink-400 to-rose-500", msgs: [{ me: false, t: "Hi Rizqi! Love your macOS portfolio 😄" }, { me: true, t: "Thanks! It runs entirely in the browser." }, { me: false, t: "Can you build one for my brand?" }] },
-    { id: "bima", name: "Bima — KirimAja", color: "from-sky-400 to-blue-600", msgs: [{ me: false, t: "The dashboard demo was 🔥" }, { me: true, t: "Glad the ops team liked it!" }] },
-    { id: "rina", name: "Bu Rina — SajiRasa", color: "from-amber-400 to-orange-500", msgs: [{ me: false, t: "Website-nya bagus sekali, nak Rizqi!" }] },
-  ]);
+  const [convs, setConvs] = useState(INITIAL_CONVS);
   const [active, setActive] = useState("sinta");
   const [v, setV] = useState("");
   const conv = convs.find((c) => c.id === active);
@@ -1176,7 +1181,7 @@ function MusicApp() {
    rendered as <img>. Favourites live
    in the persisted store slice `photoFavs` (photo ids), so they survive
    reloads and are cleared by "Reset demo data" like everything else. */
-const PHOTO_ITEMS = [
+export const PHOTO_ITEMS = [
   { id: "monterey", file: "IMG_2041.HEIC", name: "Monterey", css: WALLPAPERS[0].css, date: "2026-11-20", kind: "photo", album: "Wallpapers", wallpaperId: "monterey" },
   ...PROJECTS.map((p, i) => ({
     id: `project-${i}`, name: `${p.name} Cover`, album: "Projects", kind: "photo",

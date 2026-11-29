@@ -34,7 +34,7 @@ export const useStore = create(immer((set, get) => ({
   dark: false,
   brightness: 100,
   wifi: true, bluetooth: true, focus: false, airdrop: true,
-  launchpad: false, spotlight: false, controlCenter: false, contextMenu: null,
+  launchpad: false, spotlight: false, controlCenter: false, notifCenter: false, contextMenu: null,
   /* Menu bar state (not persisted): which dropdown is open, power overlay
      (null | "sleep" | "off"), Force Quit dialog, connected Wi-Fi network,
      and the Settings pane other UI asks Settings to open on. */
@@ -53,6 +53,9 @@ export const useStore = create(immer((set, get) => ({
   aboutAppId: null,
   /* Control Center Now Playing state (the Music app doesn't consume this yet). */
   npIndex: 0, npPlaying: false,
+  /* Notification Center groups dismissed this session (app ids). Kept out
+     of the persisted slices on purpose — a reload brings them back. */
+  ncCleared: [],
 
   /* ---- Shared, persisted demo state (single source of truth) ----
      fsRoot/icloudRoot: the virtual file system Finder AND Terminal operate on.
