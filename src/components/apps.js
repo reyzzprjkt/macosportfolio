@@ -279,10 +279,12 @@ function Finder() {
   const crumbs = loc.type === "dir" ? (loc.root === "icloud" ? ["iCloud Drive", ...loc.path] : loc.path.length === 0 ? ["Macintosh HD"] : loc.path) : [curName];
 
   return (
-    <div ref={boxRef} className="relative flex h-full text-sm overflow-hidden" onClick={() => menu && setMenu(null)} onContextMenu={(e) => onCtx(e, null)}>
-      {/* Sidebar — frosted Tahoe style: Recents on top, then Favorites and
-          Locations in the same order as a stock macOS sidebar. */}
-      <aside className="w-52 shrink-0 bg-white/50 dark:bg-white/[0.05] backdrop-blur-xl border-r border-black/[0.06] dark:border-white/[0.08] p-2.5 overflow-auto select-none">
+    <div ref={boxRef} className="relative flex h-full text-sm overflow-hidden bg-[#f5f5f7] dark:bg-[#1e1e1e]" onClick={() => menu && setMenu(null)} onContextMenu={(e) => onCtx(e, null)}>
+      {/* Sidebar — floating rounded card, same treatment as Photos/Settings:
+          Recents on top, then Favorites and Locations in the same order as
+          a stock macOS sidebar. Scroll is clipped to the card. */}
+      <aside className="w-52 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col select-none">
+        <div className="overflow-y-auto p-2.5 flex-1">
         {sideBtn("Recents", <RotateCw size={15} />, loc.type === "recents", () => navigate({ type: "recents", root: "fs", path: [] }))}
         <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">Favorites</div>
         {sideBtn("Applications", <LayoutGrid size={15} />, isDir("fs", [...HOME_PATH, "Applications"]), () => goDir("fs", [...HOME_PATH, "Applications"]), { root: "fs", path: [...HOME_PATH, "Applications"] })}
@@ -305,6 +307,7 @@ function Finder() {
           </button>
         ))}
         <p className="px-2 pt-4 text-[10px] leading-relaxed opacity-40">Rizqi&apos;s files live here — About Me, projects, résumé &amp; more, as real files.</p>
+        </div>
       </aside>
 
       {/* Main */}
@@ -967,8 +970,10 @@ function MailApp() {
     setComposing(false); setDraft({ to: "", subject: "", body: "" }); setBox("sent"); setSelId(msg.id);
   };
   return (
-    <div className="relative flex h-full text-sm">
-      <aside className="w-44 shrink-0 bg-black/[0.04] dark:bg-white/[0.04] p-2.5 overflow-auto">
+    <div className="relative flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
+      {/* Mailboxes — floating rounded sidebar card, same as Photos/Finder. */}
+      <aside className="w-44 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
+        <div className="overflow-y-auto p-2.5 flex-1">
         <div className="px-2 pt-1 pb-1 text-[11px] font-semibold opacity-50">Mailboxes</div>
         {MAILBOXES.map(([id, label]) => (
           <button key={id} onClick={() => { setBox(id); setSelId((boxes[id] || [])[0]?.id); }} className={`flex items-center w-full text-left px-2 py-[6px] rounded-md text-[13px] ${box === id ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>
@@ -979,6 +984,7 @@ function MailApp() {
         ))}
         <button onClick={() => setComposing(true)} className="mt-4 flex items-center gap-1.5 px-2 py-1.5 text-blue-500 text-[13px] font-medium"><Plus size={14} /> New Message</button>
         <p className="px-2 pt-3 text-[10px] opacity-40 leading-relaxed">Demo mailbox — messages are stored only in this window. Reach Rizqi for real (dummy): {ME.email}</p>
+        </div>
       </aside>
       <div className="w-64 shrink-0 border-r border-black/[0.07] dark:border-white/[0.07] flex flex-col">
         <label className="flex items-center gap-1.5 m-2 bg-black/[0.05] dark:bg-white/10 rounded-lg px-2.5 py-1.5">
@@ -1050,14 +1056,17 @@ function Notes() {
   const add = () => { const n = { id: Date.now(), folder: folder === "All" ? "Notes" : folder, body: "", updated: dayjs().format("YYYY-MM-DD") }; setNotes([n, ...notes]); setSelId(n.id); };
   const del = () => { if (!sel) return; const rest = notes.filter((n) => n.id !== sel.id); setNotes(rest); setSelId(rest[0]?.id); };
   return (
-    <div className="flex h-full text-sm">
-      <aside className="w-40 shrink-0 bg-black/[0.04] dark:bg-white/[0.04] p-2.5 overflow-auto">
+    <div className="flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
+      {/* Folders — floating rounded sidebar card, same as Photos/Finder. */}
+      <aside className="w-40 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
+        <div className="overflow-y-auto p-2.5 flex-1">
         <div className="px-2 pt-1 pb-1 text-[11px] font-semibold opacity-50">iCloud</div>
         {folders.map((f) => (
           <button key={f} onClick={() => setFolder(f)} className={`flex w-full text-left px-2 py-[6px] rounded-md text-[13px] ${folder === f ? "bg-amber-400/40 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>
             <span className="flex-1">{f === "All" ? "All iCloud" : f}</span><span className="opacity-40 text-[11px]">{f === "All" ? notes.length : notes.filter((n) => n.folder === f).length}</span>
           </button>
         ))}
+        </div>
       </aside>
       <div className="w-60 shrink-0 border-r border-black/[0.07] dark:border-white/[0.07] flex flex-col">
         <label className="flex items-center gap-1.5 m-2 bg-black/[0.05] dark:bg-white/10 rounded-lg px-2.5 py-1.5">
@@ -1169,9 +1178,11 @@ function MusicApp() {
     npSeek(ratio * track.secs);
   };
   return (
-    <div className="flex flex-col h-full text-sm">
+    <div className="flex flex-col h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
       <div className="flex flex-1 min-h-0">
-        <aside className="w-48 shrink-0 bg-black/[0.04] dark:bg-white/[0.04] p-3 overflow-auto">
+        {/* Nav — floating rounded sidebar card, same as Photos/Finder. */}
+        <aside className="w-48 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
+          <div className="overflow-y-auto p-3 flex-1">
           <div className="flex items-center gap-2 font-semibold text-rose-500 mb-3"><img src="/icons/music.svg" alt="" className="w-5 h-5" draggable={false} /> Music</div>
           {["Listen Now", "Browse", "Radio"].map((s) => (
             <button key={s} onClick={() => setSection(s)} className={`block w-full text-left px-2 py-[6px] rounded-md text-[13px] ${section === s ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>{s}</button>
@@ -1181,6 +1192,7 @@ function MusicApp() {
             <button key={s} onClick={() => setSection(s)} className={`block w-full text-left px-2 py-[6px] rounded-md text-[13px] ${section === s ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>{s}</button>
           ))}
           <p className="px-2 pt-4 text-[10px] opacity-40 leading-relaxed">Demo library — playback is generative WebAudio, no audio files.</p>
+          </div>
         </aside>
         <div className="flex-1 overflow-auto p-5 min-w-0">
           <h2 className="text-xl font-bold mb-1">{section}</h2>
@@ -1749,9 +1761,9 @@ function Maps() {
   const LIBRARY = [["Pinned", Pin], ["Places", MapPin], ["Guides", BookOpen], ["Routes", Route]];
 
   return (
-    <div className="flex h-full text-sm">
-      {/* ================= Sidebar ================= */}
-      <div className="w-[212px] shrink-0 flex flex-col border-r border-black/[0.07] dark:border-white/[0.08] bg-white/60 dark:bg-white/[0.04] min-h-0">
+    <div className="flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
+      {/* ================= Sidebar — floating rounded card, same as Photos/Finder ================= */}
+      <div className="w-[212px] shrink-0 flex flex-col m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl min-h-0">
         <div className="p-2.5 pb-1">
           <div className="flex items-center gap-1.5 rounded-lg bg-black/[0.05] dark:bg-white/10 px-2 py-1.5">
             <Search size={13} className="opacity-50 shrink-0" />
@@ -2081,8 +2093,10 @@ function CalendarApp() {
   };
   const miniCells = cells;
   return (
-    <div className="flex h-full text-sm">
-      <aside className="w-52 shrink-0 bg-black/[0.04] dark:bg-white/[0.04] p-3 overflow-auto">
+    <div className="flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
+      {/* Mini month + Calendars — floating rounded sidebar card, same as Photos/Finder. */}
+      <aside className="w-52 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
+        <div className="overflow-y-auto p-3 flex-1">
         <div className="text-rose-500 font-semibold text-sm">{base.format("MMMM")}</div>
         <div className="text-xl font-bold mb-2">{base.format("YYYY")}</div>
         <div className="grid grid-cols-7 gap-[2px] text-center text-[10px]">
@@ -2097,6 +2111,7 @@ function CalendarApp() {
           </label>
         ))}
         <p className="pt-4 text-[10px] opacity-40 leading-relaxed">Click a day, type below the grid, and add your own event. Events are saved on this Mac — they survive a reload.</p>
+        </div>
       </aside>
       <div className="flex-1 flex flex-col min-w-0 p-4 overflow-auto">
         <div className="flex items-center gap-2 mb-3">
