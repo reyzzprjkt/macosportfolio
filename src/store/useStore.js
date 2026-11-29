@@ -36,6 +36,10 @@ export const useStore = create(immer((set, get) => ({
   brightness: 100,
   wifi: true, bluetooth: true, focus: false, airdrop: true,
   launchpad: false, spotlight: false, controlCenter: false, notifCenter: false, contextMenu: null,
+  /* Mission Control overlay (F3 / Ctrl+↑ / Launchpad tile): while on, the
+     Win components render every window as a scaled thumbnail (transform
+     only — window geometry in state is never touched). Not persisted. */
+  missionControl: false,
   /* Menu bar state (not persisted): which dropdown is open, power overlay
      (null | "sleep" | "off"), Force Quit dialog, connected Wi-Fi network,
      and the Settings pane other UI asks Settings to open on. */
@@ -249,7 +253,7 @@ export const useStore = create(immer((set, get) => ({
     const existing = s.windows.find((w) => w.appId === appId);
     set((st) => {
       st.activeApp = meta?.title || appId;
-      st.launchpad = false; st.spotlight = false;
+      st.launchpad = false; st.spotlight = false; st.missionControl = false;
       if (existing) {
         const w = st.windows.find((w) => w.appId === appId);
         w.minimized = false; w.z = ++zTop;

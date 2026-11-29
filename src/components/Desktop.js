@@ -34,6 +34,62 @@ function useMedia(q) {
   return m;
 }
 
+/* Reactive viewport size (client-only; a sane default until mount). */
+function useViewport() {
+  const [vp, setVp] = useState({ w: 1440, h: 900 });
+  useEffect(() => {
+    const fn = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    fn();
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  return vp;
+}
+
+/* ---------------- Mission Control layout ----------------
+   One layout computation shared by the Win components (which transform
+   themselves into their cell) and the MissionControl overlay (which
+   draws the labels at the same coordinates). Window order is the store
+   array order (creation order) — stable even if z-order changes while
+   the overview is open. Each window keeps its natural rect; the layout
+   returns the translate/scale that centres it, shrunk to fit, in its
+   grid cell (transform-origin: centre, matching GSAP's default). */
+const MC_TOP = 124;    // below the menu bar + Spaces strip
+const MC_BOTTOM = 92;  // above the Dock zone
+const MC_SIDE = 44;
+function mcRect(w, vw, vh) {
+  return w.maximized ? { x: 0, y: 28, w: vw, h: vh - 28 } : { x: w.x, y: w.y, w: w.w, h: w.h };
+}
+function mcLayout(windows, vw, vh) {
+  const map = new Map();
+  const n = windows.length;
+  if (!n) return map;
+  const availW = Math.max(200, vw - MC_SIDE * 2);
+  const availH = Math.max(160, vh - MC_TOP - MC_BOTTOM);
+  const cols = Math.min(n, Math.max(1, Math.round(Math.sqrt(n * (availW / availH)))));
+  const rows = Math.ceil(n / cols);
+  const cw = availW / cols, ch = availH / rows;
+  windows.forEach((w, i) => {
+    const rect = mcRect(w, vw, vh);
+    const row = Math.floor(i / cols);
+    const inRow = Math.min(cols, n - row * cols);
+    const col = i - row * cols;
+    /* Centre a short last row, like macOS does. */
+    const rowOff = ((cols - inRow) * cw) / 2;
+    const cx = MC_SIDE + rowOff + cw * (col + 0.5);
+    const cy = MC_TOP + ch * (row + 0.5);
+    const scale = Math.max(0.05, Math.min((cw - 44) / rect.w, (ch - 58) / rect.h, 1));
+    map.set(w.uid, {
+      rect, cx, cy, scale,
+      dx: cx - (rect.x + rect.w / 2),
+      dy: cy - (rect.y + rect.h / 2),
+    });
+  });
+  return map;
+}
+/* Opening Mission Control closes every other overlay, like macOS. */
+const MC_OPEN = { missionControl: true, launchpad: false, spotlight: false, controlCenter: false, notifCenter: false, mbMenu: null, contextMenu: null, forceQuitOpen: false };
+
 /* ---------------- Window ---------------- */
 function Win({ w }) {
   const { focusApp, closeApp, minimizeApp, toggleMax, moveWindow, resizeWindow, dark, aboutAppId } = useStore();
@@ -45,6 +101,27 @@ function Win({ w }) {
     ? { backgroundColor: dark ? "color-mix(in srgb, #5b4bc4 18%, rgba(24,24,28,0.94))" : "color-mix(in srgb, #7a5af8 9%, rgba(255,255,255,0.94))" }
     : null;
   const ref = useRef(null);
+  /* Mission Control: while the overview is open this window renders as a
+     scaled thumbnail of itself. The transform is GSAP-driven (x/y/scale)
+     so the window's state geometry is never mutated — exiting animates
+     the same element back to identity and everything is exactly where
+     it was. Minimized windows join the overview too (see below). */
+  const missionControl = useStore((s) => s.missionControl);
+  const allWindows = useStore((s) => s.windows);
+  const vp = useViewport();
+  const wasMcRef = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (missionControl) {
+      wasMcRef.current = true;
+      const lay = mcLayout(allWindows, vp.w, vp.h).get(w.uid);
+      if (lay) gsap.to(el, { x: lay.dx, y: lay.dy, scale: lay.scale, duration: 0.5, ease: "power3.inOut" });
+    } else if (wasMcRef.current) {
+      wasMcRef.current = false;
+      gsap.to(el, { x: 0, y: 0, scale: 1, duration: 0.45, ease: "power3.inOut" });
+    }
+  }, [missionControl, allWindows, vp, w.uid]);
   const app = appById(w.appId);
   /* The generic About panel speaks for its target app: while it's focused
      the menu bar shows the target app's name, not "About". */
@@ -78,9 +155,15 @@ function Win({ w }) {
     const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
   };
-  if (w.minimized) return null;
+  if (w.minimized && !missionControl) return null;
   let style;
-  if (w.maximized) {
+  if (missionControl) {
+    /* Overview: the section takes its NATURAL rect (the layout math and
+       the GSAP transform are computed from it) — no maximized/mobile
+       clamping while thumbnailed. */
+    const r = mcRect(w, vp.w, vp.h);
+    style = { left: r.x, top: r.y, width: r.w, height: r.h, zIndex: w.z, ...(w.maximized ? { borderRadius: 0 } : {}) };
+  } else if (w.maximized) {
     style = { left: 0, top: 28, width: "100%", height: "calc(100% - 28px)", zIndex: w.z, borderRadius: 0 };
   } else if (mobile) {
     /* Phone fit (≤640px only; desktop rendering is untouched): clamp the
@@ -123,6 +206,14 @@ function Win({ w }) {
       </header>
       <div className="flex-1 overflow-auto relative"><AppContent appId={w.appId} /></div>
       {!w.maximized && !app.fixed && <div onPointerDown={startResize} className="absolute bottom-0 right-0 w-5 h-5 cursor-nwse-resize" />}
+      {/* Mission Control: a capture layer over the thumbnail — every
+          control inside is inert, and a click selects the window (exits
+          the overview and focuses it, un-minimizing if needed). */}
+      {missionControl && (
+        <div role="button" aria-label={`Show ${app.title}`} className="absolute inset-0 z-50 cursor-pointer"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); useStore.getState().set({ missionControl: false }); focusApp(w.uid, focusTitle); }} />
+      )}
     </section>
   );
 }
@@ -193,7 +284,7 @@ function Dock() {
     <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[9990] flex items-end gap-1.5 px-2.5 py-2 rounded-[22px] bg-white/25 dark:bg-black/30 backdrop-blur-2xl ring-1 ring-white/30 shadow-xl max-w-[calc(100vw-12px)] overflow-x-auto sm:overflow-visible no-scrollbar"
       style={{ height: BASE + 16 }}
       onPointerMove={onMove} onPointerLeave={onLeave} onPointerCancel={onLeave}>
-      <button ref={setItemRef(0)} title="Launchpad" onClick={() => useStore.getState().set({ launchpad: true, notifCenter: false })}
+      <button ref={setItemRef(0)} title="Launchpad" onClick={() => useStore.getState().set({ launchpad: true, notifCenter: false, missionControl: false })}
         className={itemCls} style={itemStyle}>
         <img src="/icons/launchpad.svg" alt="Launchpad" draggable={false} className="w-full h-full drop-shadow" /></button>
       {dockApps.map((a, i) => {
@@ -412,6 +503,18 @@ function Widgets() {
 }
 
 /* ---------------- Overlays ---------------- */
+/* Mission Control's Launchpad tile icon — drawn, not an app icon: a mini
+   desktop with window rectangles, echoing Apple's own glyph. */
+function MissionControlIcon({ className = "" }) {
+  return (
+    <span className={`relative block overflow-hidden rounded-[16px] bg-gradient-to-b from-[#6ea8e4] via-[#a9c9ee] to-[#ead9ef] ring-1 ring-black/10 ${className}`} aria-hidden="true">
+      <span className="absolute left-[8%] top-[11%] w-[52%] h-[45%] rounded-[3px] bg-white/95 shadow-sm" />
+      <span className="absolute right-[8%] top-[24%] w-[43%] h-[38%] rounded-[3px] bg-white/75 shadow-sm" />
+      <span className="absolute left-[24%] bottom-[10%] w-[48%] h-[36%] rounded-[3px] bg-white/90 shadow-sm" />
+    </span>
+  );
+}
+
 function Launchpad() {
   const { set, openApp } = useStore();
   const [q, setQ] = useState("");
@@ -421,6 +524,15 @@ function Launchpad() {
       <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Search"
         className="w-64 text-center bg-white/20 text-white placeholder-white/60 rounded-lg py-1.5 outline-none ring-1 ring-white/30 mb-10" />
       <div className="grid grid-cols-4 sm:grid-cols-6 gap-x-8 gap-y-7 px-8" onClick={(e) => e.stopPropagation()}>
+        {/* Mission Control is an ACTION tile, not an app: it fires the
+            overview overlay and never enters APPS, the Dock, the window
+            system, APP_INFO or persisted state. */}
+        {"mission control".includes(q.toLowerCase()) && (
+          <button onClick={() => set(MC_OPEN)} className="flex flex-col items-center gap-1.5 w-16">
+            <MissionControlIcon className="w-14 h-14 drop-shadow-lg" />
+            <span className="text-white text-xs drop-shadow text-center leading-tight">Mission Control</span>
+          </button>
+        )}
         {list.map((a) => (
           <button key={a.id} onClick={() => openApp(a.id, a)} className="flex flex-col items-center gap-1.5 w-16">
             <AppIcon app={a} className="w-14 h-14 drop-shadow-lg" />
@@ -735,6 +847,52 @@ function NotificationCenter() {
   );
 }
 
+/* ---------------- Mission Control ----------------
+   The overview shell: a dim over the desktop (clicking it exits without
+   changing focus), the Spaces strip up top — one "Desktop" space, drawn
+   with the current wallpaper, plus the decorative "+" macOS shows for
+   adding a space — and the app icon + name label under every thumbnail.
+   The thumbnails themselves are the real window elements, transformed
+   by the Win components using the same mcLayout() math, so this shell
+   never touches window state. Everything here is pointer-events-none
+   except the dim catcher; window selection happens through the capture
+   layer inside each Win. */
+function MissionControl({ wp, dark }) {
+  const s = useStore();
+  const vp = useViewport();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) gsap.fromTo(ref.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" });
+  }, []);
+  const layout = mcLayout(s.windows, vp.w, vp.h);
+  const bg = dark && wp.cssDark ? wp.cssDark : wp.css;
+  return (
+    <div ref={ref} className="absolute inset-0 z-[5]">
+      <div className="absolute inset-0 bg-black/45" onClick={() => s.set({ missionControl: false })} />
+      {/* Spaces strip */}
+      <div className="absolute inset-x-0 top-7 flex flex-col items-center pt-2 pointer-events-none">
+        <div className="w-[104px] h-[58px] rounded-lg ring-2 ring-white/80 shadow-lg overflow-hidden" style={{ background: bg }} />
+        <div className="mt-1 text-[11px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Desktop</div>
+        <span className="absolute right-4 top-2 w-6 h-6 grid place-items-center rounded-full text-white/70 text-lg leading-none" aria-hidden="true">+</span>
+      </div>
+      {/* Thumbnail labels (icon + app name), Tahoe style */}
+      {s.windows.map((w) => {
+        const lay = layout.get(w.uid);
+        if (!lay) return null;
+        const app = appById(w.appId);
+        const title = w.appId === "aboutapp" ? (appById(s.aboutAppId)?.title || app.title) : app.title;
+        return (
+          <div key={w.uid} className="absolute flex items-center gap-1.5 pointer-events-none"
+            style={{ left: lay.cx, top: lay.cy + (lay.rect.h * lay.scale) / 2 + 9, transform: "translateX(-50%)" }}>
+            <AppIcon app={app} className="w-5 h-5 drop-shadow" />
+            <span className="text-[13px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] whitespace-nowrap">{title}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ---------------- Menu bar ----------------
    Composition (items, order, dropdown contents) follows the reference
    portfolio's navbar: Apple menu, active-app menu, Projects / Contact /
@@ -803,7 +961,7 @@ function MenuBar({ battery, charging, clock }) {
   ]);
   const level = battery !== null ? battery : 100;
   const close = () => s.set({ mbMenu: null });
-  const toggle = (name) => (e) => { e.stopPropagation(); s.set({ mbMenu: s.mbMenu === name ? null : name, controlCenter: false, notifCenter: false, contextMenu: null }); };
+  const toggle = (name) => (e) => { e.stopPropagation(); s.set({ mbMenu: s.mbMenu === name ? null : name, controlCenter: false, notifCenter: false, missionControl: false, contextMenu: null }); };
   const openSettings = (pane) => { s.set({ settingsPane: pane || "general" }); s.openApp("settings", appById("settings")); close(); };
   const openAbout = () => { s.openApp("aboutmac", appById("aboutmac")); close(); };
   const open = (id) => { s.openApp(id, appById(id)); close(); };
@@ -964,7 +1122,7 @@ function MenuBar({ battery, charging, clock }) {
       </div>
 
       {/* Spotlight */}
-      <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false, notifCenter: false }); }} aria-label="Spotlight"
+      <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false, notifCenter: false, missionControl: false }); }} aria-label="Spotlight"
         className="flex items-center justify-center px-2 py-0.5 rounded-md hover:bg-white/15 transition-colors"><Search size={14} /></button>
 
       {/* User profile — hidden on phones so the clock fits the bar */}
@@ -1000,7 +1158,7 @@ function MenuBar({ battery, charging, clock }) {
       </div>
 
       {/* Control Center */}
-      <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null, notifCenter: false }); }} aria-label="Control Center"
+      <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null, notifCenter: false, missionControl: false }); }} aria-label="Control Center"
         className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? "bg-white/25" : "hover:bg-white/15")}>
         <ControlCenterIcon />
       </button>
@@ -1031,7 +1189,7 @@ function MenuBar({ battery, charging, clock }) {
       {/* Date/time — clicking toggles Notification Center, like a real
           Mac. Padding mirrors the old span (pl-1.5, text ending at the
           bar's right padding via -mr-2) so the clock doesn't move. */}
-      <button onClick={(e) => { e.stopPropagation(); s.set({ notifCenter: !s.notifCenter, controlCenter: false, mbMenu: null, contextMenu: null }); }}
+      <button onClick={(e) => { e.stopPropagation(); s.set({ notifCenter: !s.notifCenter, controlCenter: false, mbMenu: null, contextMenu: null, missionControl: false }); }}
         aria-label="Notification Center" aria-pressed={s.notifCenter}
         className={clsx("tabular-nums pl-1.5 pr-2 -mr-2 py-0.5 rounded-md whitespace-nowrap transition-colors", s.notifCenter ? "bg-white/25" : "hover:bg-white/15")}>
         {clock.format(mobileBar ? "h:mm A" : "ddd MMM D  h:mm A")}
@@ -1232,7 +1390,18 @@ export default function Desktop() {
       /* While locked, keys belong to the password field — global shortcuts
          (⌘K Spotlight, Escape-closes-overlays) stay inert behind the lock. */
       if (useStore.getState().powerState === "locked") return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); s.set({ spotlight: !useStore.getState().spotlight, notifCenter: false }); }
+      /* Mission Control: F3 or Control+↑ toggles the overview (the same
+         keys a real Mac uses). While it's up, keys are inert except the
+         toggles themselves and Escape, which exits without changing
+         focus. (Never reached while locked/sleeping — handled above.) */
+      const mc = useStore.getState().missionControl;
+      if (e.key === "F3" || (e.ctrlKey && e.key === "ArrowUp")) {
+        e.preventDefault();
+        s.set(mc ? { missionControl: false } : MC_OPEN);
+        return;
+      }
+      if (mc) { if (e.key === "Escape") s.set({ missionControl: false }); return; }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); s.set({ spotlight: !useStore.getState().spotlight, notifCenter: false, missionControl: false }); }
       if (e.key === "Escape") s.set({ spotlight: false, launchpad: false, controlCenter: false, notifCenter: false, mbMenu: null, forceQuitOpen: false, contextMenu: null });
     };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
@@ -1256,7 +1425,7 @@ export default function Desktop() {
   return (
     <main className={clsx("h-screen w-screen overflow-hidden relative select-none", s.dark && "dark", s.prefs.scrollBars === "always" && "scrollbars-always")}
       style={{ background: s.dark && wp.cssDark ? wp.cssDark : wp.css, filter: `brightness(${s.brightness}%)`, "--accent": accent, "--highlight": highlight }}
-      onContextMenu={(e) => { e.preventDefault(); s.set({ contextMenu: { x: e.clientX, y: e.clientY } }); }}
+      onContextMenu={(e) => { e.preventDefault(); if (!s.missionControl) s.set({ contextMenu: { x: e.clientX, y: e.clientY } }); }}
       onClick={() => { if (s.contextMenu) s.set({ contextMenu: null }); if (s.mbMenu) s.set({ mbMenu: null }); if (s.notifCenter) s.set({ notifCenter: false }); }}>
 
       <MenuBar battery={battery} charging={charging} clock={clock} />
@@ -1284,6 +1453,7 @@ export default function Desktop() {
       {s.spotlight && <Spotlight />}
       {s.controlCenter && <ControlCenter />}
       {s.notifCenter && <NotificationCenter />}
+      {s.missionControl && <MissionControl wp={wp} dark={s.dark} />}
       {s.forceQuitOpen && <ForceQuit />}
       <PowerOverlay wp={wp} dark={s.dark} battery={battery} charging={charging} clock={clock} />
 
