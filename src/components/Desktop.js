@@ -545,19 +545,15 @@ function Launchpad() {
             <span className="text-white text-xs drop-shadow">{a.title}</span>
           </button>
         ))}
-        {storeTiles.map((a) => {
-          const G = a.icon.G;
-          return (
-            <button key={`store-${a.id}`}
-              onClick={() => { set({ appStoreRequest: { id: a.id, nonce: Date.now() } }); openApp("appstore", appById("appstore")); }}
-              className="flex flex-col items-center gap-1.5 w-16">
-              <span className={`w-14 h-14 rounded-[14px] bg-gradient-to-br ${a.icon.g} grid place-items-center text-white drop-shadow-lg`}>
-                <G className="w-8 h-8" strokeWidth={1.8} />
-              </span>
-              <span className="text-white text-xs drop-shadow">{a.name}</span>
-            </button>
-          );
-        })}
+        {storeTiles.map((a) => (
+          <button key={`store-${a.id}`}
+            onClick={() => { set({ appStoreRequest: { id: a.id, nonce: Date.now() } }); openApp("appstore", appById("appstore")); }}
+            className="flex flex-col items-center gap-1.5 w-16">
+            <img src={a.icon} alt="" draggable={false}
+              className="w-14 h-14 rounded-[13px] object-cover drop-shadow-lg ring-1 ring-white/25 select-none" />
+            <span className="text-white text-xs drop-shadow text-center leading-tight">{a.name}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

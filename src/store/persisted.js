@@ -7,6 +7,7 @@
 import dayjs from "dayjs";
 import { FS_ROOT, ICLOUD_ROOT } from "@/constants/fs";
 import { APP_INFO } from "@/constants/data";
+import { STORE_APPS } from "@/components/apps/appStoreCatalog";
 
 export const STORAGE_KEY = "rizqi-mac-state-v1";
 
@@ -76,8 +77,8 @@ export function defaultPersistedState() {
        Seeds mirror STORE_SEED_INSTALLED / STORE_SEED_UPDATES there: three
        pre-installed apps, two with pending updates (badge starts at 2). */
     storeState: {
-      installed: ["focusflow", "waveforms", "deploykit"],
-      updates: ["focusflow", "deploykit"],
+      installed: ["things-3", "slack", "stray"],
+      updates: ["things-3", "slack"],
     },
   };
 }
@@ -111,15 +112,22 @@ function sanePrefs(raw) {
   return out;
 }
 
-/* App Store slice: two id lists. Updates only make sense for installed
+/* App Store slice: two id lists, validated against the live catalog.
+   Ids the catalog doesn't know are dropped — a state saved while the
+   store carried the old fictional catalog holds only unknown ids, so
+   when nothing known survives, re-seed with the starter state instead
+   of leaving the store empty. Updates only make sense for installed
    apps, so drop any update id that isn't installed while loading. */
+const KNOWN_STORE_IDS = new Set(STORE_APPS.map((a) => a.id));
 function saneStoreState(raw, fallback) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return clone(fallback);
   const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string"))] : null);
-  const installed = ids(raw.installed);
-  const updates = ids(raw.updates);
-  if (!installed || !updates) return clone(fallback);
-  return { installed, updates: updates.filter((id) => installed.includes(id)) };
+  const installedRaw = ids(raw.installed);
+  const updatesRaw = ids(raw.updates);
+  if (!installedRaw || !updatesRaw) return clone(fallback);
+  const installed = installedRaw.filter((id) => KNOWN_STORE_IDS.has(id));
+  if (installedRaw.length > 0 && installed.length === 0) return clone(fallback);
+  return { installed, updates: updatesRaw.filter((id) => installed.includes(id)) };
 }
 
 const isDirTree = (x) => !!x && typeof x === "object" && x.t === "dir" && Array.isArray(x.kids);

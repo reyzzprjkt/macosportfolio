@@ -13,22 +13,22 @@ import {
    A working little storefront modelled on the Mac App Store: floating
    sidebar (Discover / Arcade / Create / Work / Play / Develop /
    Categories / Updates), editorial Discover page, chart-style lists,
-   live search, and a full product page per app. GET really installs:
-   install + pending-update state lives in the persisted storeState
-   slice, and installed apps show up in Launchpad (clicking one lands
-   back here, on its product page — see appStoreRequest). */
+   live search, and a full product page per app. The catalog is real
+   Mac apps with official artwork + metadata (see appStoreCatalog.js);
+   icons and screenshots are local files in public/appstore/. GET
+   really installs: install + pending-update state lives in the
+   persisted storeState slice, and installed apps show up in Launchpad
+   (clicking one lands back here, on its product page — see
+   appStoreRequest). */
 
-/* Gradient-tile app icon (no image assets — glyph on a colour pair). */
-export function StoreIcon({ app, size = 48, radius = 12, glyphSize }) {
-  const G = app.icon.G;
+/* App icon — the app's real artwork, masked like a macOS icon
+   (rounded ~22.5% with a hairline ring). */
+export function StoreIcon({ app, size = 48, radius }) {
+  const r = radius != null ? radius : Math.round(size * 0.225);
   return (
-    <span
-      className={`bg-gradient-to-br ${app.icon.g} grid place-items-center text-white shrink-0 shadow-sm`}
-      style={{ width: size, height: size, borderRadius: radius }}
-      aria-hidden
-    >
-      <G style={{ width: glyphSize || Math.round(size * 0.52), height: glyphSize || Math.round(size * 0.52) }} strokeWidth={1.8} />
-    </span>
+    <img src={app.icon} alt="" draggable={false}
+      className="shrink-0 object-cover shadow-sm ring-1 ring-black/[0.06] dark:ring-white/[0.08] select-none"
+      style={{ width: size, height: size, borderRadius: r }} />
   );
 }
 
@@ -40,7 +40,8 @@ const Stars = ({ n, className = "w-3.5 h-3.5" }) => (
 
 /* The GET / UPDATE / OPEN pill with a real install flow: tap → circular
    progress (~1.2s) → the store action lands and the label flips. OPEN
-   (re)opens the product page — the honest thing for a fictional app. */
+   (re)opens the product page — the store apps aren't actual binaries
+   on this simulated Mac, so the product page is where "opening" lands. */
 function GetButton({ app, onOpen }) {
   const installed = useStore((s) => s.storeState.installed.includes(app.id));
   const hasUpdate = useStore((s) => s.storeState.updates.includes(app.id));
@@ -100,16 +101,18 @@ function AppRow({ app, rank, onOpen, last }) {
   );
 }
 
-/* Editorial card (hero + stories) — gradient art panel, app glyph as art. */
-function StoryCard({ eyebrow, headline, sub, g, app, big, onOpen }) {
-  const G = app.icon.G;
+/* Editorial card (hero + stories) — the featured app's first real
+   screenshot is the art, with a scrim + headline over it, like the
+   real store's Today cards. */
+function StoryCard({ eyebrow, headline, sub, app, big, onOpen }) {
   return (
     <button onClick={() => onOpen(app.id)}
-      className={`relative overflow-hidden rounded-3xl text-left text-white bg-gradient-to-br ${g} shadow-md w-full ${big ? "h-60" : "h-40"}`}>
-      <G className={`absolute -right-6 ${big ? "-bottom-10 w-56 h-56" : "-bottom-8 w-40 h-40"} text-white/20 rotate-[-10deg]`} strokeWidth={1.2} />
+      className={`relative overflow-hidden rounded-3xl text-left text-white shadow-md w-full bg-neutral-800 ${big ? "h-60" : "h-40"}`}>
+      <img src={app.shots[0]} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+      <span className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/35" />
       <span className="absolute inset-x-0 top-0 p-5 block">
         <span className="block text-[11px] font-bold tracking-widest text-white/80">{eyebrow}</span>
-        <span className={`block font-bold leading-tight mt-1 ${big ? "text-[26px] max-w-md" : "text-lg max-w-[240px]"}`}>{headline}</span>
+        <span className={`block font-bold leading-tight mt-1 drop-shadow ${big ? "text-[26px] max-w-md" : "text-lg max-w-[240px]"}`}>{headline}</span>
         <span className={`block text-white/85 mt-1 ${big ? "text-sm max-w-sm" : "text-xs max-w-[220px]"}`}>{sub}</span>
       </span>
       <span className="absolute left-5 bottom-4 flex items-center gap-2 bg-black/25 backdrop-blur-md rounded-full pl-1 pr-3 py-1">
@@ -121,57 +124,12 @@ function StoryCard({ eyebrow, headline, sub, g, app, big, onOpen }) {
   );
 }
 
-/* "Screenshots": CSS mock-UIs — window chrome over the app's gradient,
-   dressed per shot flavour (editor / player / chart / game / code /
-   dash / media). Zero image assets, like everything else here. */
-function MockShot({ app, i }) {
-  const G = app.icon.G;
-  const bar = (w) => <span className="block h-2 rounded-full bg-white/30" style={{ width: w }} />;
+/* One real App Store screenshot (official artwork, downloaded into
+   public/appstore/shots/ — see appStoreCatalog.js). */
+function RealShot({ app, src }) {
   return (
-    <div className={`relative w-[290px] h-[185px] shrink-0 rounded-xl overflow-hidden bg-gradient-to-br ${app.icon.g} shadow-sm select-none`}>
-      <div className="absolute top-0 inset-x-0 h-6 bg-black/20 flex items-center gap-1.5 px-3">
-        <span className="w-2 h-2 rounded-full bg-[#FF5F57]" /><span className="w-2 h-2 rounded-full bg-[#FEBC2E]" /><span className="w-2 h-2 rounded-full bg-[#28C840]" />
-        <span className="ml-2 h-2.5 w-24 rounded bg-white/25" />
-      </div>
-      {i === 0 && (
-        <div className="absolute inset-0 pt-6 flex flex-col items-center justify-center gap-2.5">
-          <span className="w-16 h-16 rounded-2xl bg-white/20 grid place-items-center text-white"><G className="w-9 h-9" strokeWidth={1.6} /></span>
-          <span className="text-white font-bold text-[15px] drop-shadow">{app.name}</span>
-          {bar(120)}
-          {app.shot === "player" && <span className="mt-1 w-10 h-10 rounded-full bg-white text-black/70 grid place-items-center text-sm pl-0.5">▶</span>}
-          {app.shot === "chart" && (
-            <span className="flex items-end gap-1.5 h-9 mt-1">{[40, 65, 50, 85, 70, 100].map((h, j) => <span key={j} className="w-3.5 rounded-t bg-white/50" style={{ height: `${h}%` }} />)}</span>
-          )}
-          {app.shot === "game" && <span className="flex gap-2 mt-1"><span className="px-2 py-0.5 rounded-full bg-black/30 text-white text-[10px] font-bold">SCORE 12 480</span><span className="px-2 py-0.5 rounded-full bg-black/30 text-white text-[10px] font-bold">♥ ♥ ♥</span></span>}
-        </div>
-      )}
-      {i === 1 && (
-        <div className="absolute inset-0 pt-6 flex">
-          <div className="w-[68px] bg-black/20 p-2.5 flex flex-col gap-2">
-            <span className="h-5 rounded bg-white/35" /><span className="h-5 rounded bg-white/20" /><span className="h-5 rounded bg-white/20" /><span className="h-5 rounded bg-white/20" />
-          </div>
-          <div className="flex-1 p-3.5 flex flex-col gap-2.5">
-            {bar("70%")}{bar("90%")}{bar("55%")}
-            <span className="flex-1 rounded-lg bg-white/15 grid place-items-center text-white/80"><G className="w-10 h-10" strokeWidth={1.4} /></span>
-            {bar("80%")}
-          </div>
-        </div>
-      )}
-      {i === 2 && (
-        <div className="absolute inset-0 pt-9 px-3.5 pb-3.5 flex flex-col gap-2.5">
-          <div className="flex gap-2.5">
-            {[0, 1, 2].map((j) => (
-              <span key={j} className="flex-1 h-[74px] rounded-lg bg-white/15 p-2 flex flex-col gap-1.5">
-                <span className="w-5 h-5 rounded bg-white/35" />{bar("80%")}{bar("55%")}
-              </span>
-            ))}
-          </div>
-          <div className="flex-1 rounded-lg bg-black/15 p-3 flex items-end gap-2">
-            {[55, 80, 45, 95, 65, 75, 100, 60].map((h, j) => <span key={j} className="flex-1 rounded-t bg-white/45" style={{ height: `${h}%` }} />)}
-          </div>
-        </div>
-      )}
-    </div>
+    <img src={src} alt={`${app.name} screenshot`} draggable={false}
+      className="w-[290px] h-[181px] shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-black/[0.05] dark:ring-white/[0.06] select-none bg-neutral-200 dark:bg-neutral-800" />
   );
 }
 
@@ -379,7 +337,7 @@ export function AppStore() {
           ))}
         </div>
         <div className="flex gap-3 overflow-x-auto py-4 -mx-1 px-1">
-          {[0, 1, 2].map((i) => <MockShot key={i} app={detail} i={i} />)}
+          {detail.shots.map((src) => <RealShot key={src} app={detail} src={src} />)}
         </div>
         <p className="text-sm leading-relaxed opacity-90">{detail.description}</p>
         <div className="flex items-baseline justify-between mt-7 mb-1">
