@@ -15,7 +15,7 @@ import Avatar from "./Avatar";
 import TrackArt from "./TrackArt";
 import { Toggle } from "./Settings";
 import { useStore } from "@/store/useStore";
-import { APPS, appById, AppContent, AppIcon, INITIAL_MAIL, INITIAL_CONVS, PHOTO_ITEMS, fileIcon } from "./apps";
+import { APPS, appById, AppContent, AppIcon, INITIAL_MAIL, INITIAL_CONVS, PHOTO_ITEMS, fileIcon, storeAppById } from "./apps";
 import { ME, PROJECTS, SOCIALS, WALLPAPERS, TRACKS, accentHex } from "@/constants/data";
 import { HOME_PATH } from "@/constants/fs";
 import { useNgoroWeather, wmoInfo } from "@/lib/weather";
@@ -519,6 +519,12 @@ function Launchpad() {
   const { set, openApp } = useStore();
   const [q, setQ] = useState("");
   const list = APPS.filter((a) => !["aboutmac", "aboutapp"].includes(a.id) && a.title.toLowerCase().includes(q.toLowerCase()));
+  /* Apps "installed" from the App Store get Launchpad tiles too (after
+     the built-ins). They are NOT in APPS — clicking one opens the App
+     Store on that app's product page via a one-shot request. */
+  const storeInstalled = useStore((s) => s.storeState.installed);
+  const storeTiles = storeInstalled.map((id) => storeAppById(id))
+    .filter((a) => a && a.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="absolute inset-0 z-[9995] bg-black/30 backdrop-blur-2xl flex flex-col items-center pt-16" onClick={() => set({ launchpad: false })}>
       <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Search"
@@ -539,6 +545,19 @@ function Launchpad() {
             <span className="text-white text-xs drop-shadow">{a.title}</span>
           </button>
         ))}
+        {storeTiles.map((a) => {
+          const G = a.icon.G;
+          return (
+            <button key={`store-${a.id}`}
+              onClick={() => { set({ appStoreRequest: { id: a.id, nonce: Date.now() } }); openApp("appstore", appById("appstore")); }}
+              className="flex flex-col items-center gap-1.5 w-16">
+              <span className={`w-14 h-14 rounded-[14px] bg-gradient-to-br ${a.icon.g} grid place-items-center text-white drop-shadow-lg`}>
+                <G className="w-8 h-8" strokeWidth={1.8} />
+              </span>
+              <span className="text-white text-xs drop-shadow">{a.name}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

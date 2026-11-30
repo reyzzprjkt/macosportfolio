@@ -28,6 +28,7 @@ export { APPS, appById, AppIcon, fileIcon } from "./shared";
 export { INITIAL_MAIL } from "./Mail";
 export { INITIAL_CONVS } from "./Messages";
 export { PHOTO_ITEMS } from "./Photos";
+export { STORE_APPS, storeAppById } from "./appStoreCatalog";
 
 export function AppContent({ appId }) {
   switch (appId) {

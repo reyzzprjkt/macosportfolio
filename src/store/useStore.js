@@ -63,6 +63,10 @@ export const useStore = create(immer((set, get) => ({
      {id, nonce} — Photos / Notes consume them, then clear them. */
   photosRequest: null,
   notesRequest: null,
+  /* One-shot "show this store app" request (Launchpad tiles of installed
+     App Store apps): {id, nonce} — the App Store consumes it and opens
+     that app's product page. Not persisted. */
+  appStoreRequest: null,
   /* Which app the generic "About ⟨App⟩" panel (app id "aboutapp") is
      currently showing — set by the app-name menu before opening it. */
   aboutAppId: null,
@@ -92,6 +96,9 @@ export const useStore = create(immer((set, get) => ({
   prefs: defaults.prefs,
   /* Photos favourites (photo ids from PHOTO_ITEMS in apps.js). */
   photoFavs: defaults.photoFavs,
+  /* App Store install state: { installed: [ids], updates: [ids] } —
+     ids from the store catalog (appStoreCatalog.js). Persisted. */
+  storeState: defaults.storeState,
 
   set: (patch) => set((s) => { Object.assign(s, patch); }),
   /* Boot lands on the lock screen (login window), like a real Mac powering
@@ -137,6 +144,7 @@ export const useStore = create(immer((set, get) => ({
         s.trashItems = saved.trash;
         s.prefs = saved.prefs;
         s.photoFavs = saved.photoFavs;
+        s.storeState = saved.storeState;
       }
     });
   },
@@ -153,6 +161,7 @@ export const useStore = create(immer((set, get) => ({
       s.trashItems = d.trash;
       s.prefs = d.prefs;
       s.photoFavs = d.photoFavs;
+      s.storeState = d.storeState;
     });
   },
 
@@ -169,6 +178,18 @@ export const useStore = create(immer((set, get) => ({
   }),
   npPick: (i) => set((s) => { s.npIndex = i; s.npElapsed = 0; }),
   npSeek: (sec) => set((s) => { s.npElapsed = Math.max(0, sec); }),
+
+  /* ---- App Store install flow ----
+     A fresh install lands on the latest version, so it also clears any
+     pending update for that app. Updates only ever leave the list. */
+  storeInstall: (id) => set((s) => {
+    if (!s.storeState.installed.includes(id)) s.storeState.installed.push(id);
+    s.storeState.updates = s.storeState.updates.filter((x) => x !== id);
+  }),
+  storeApplyUpdate: (id) => set((s) => {
+    s.storeState.updates = s.storeState.updates.filter((x) => x !== id);
+  }),
+  storeApplyAllUpdates: () => set((s) => { s.storeState.updates = []; }),
 
   setNotes: (notes) => set((s) => { s.notes = notes; }),
   setCalendarEvents: (updater) => set((s) => {
@@ -318,7 +339,7 @@ if (typeof window !== "undefined") {
   let last = null;
   useStore.subscribe((state) => {
     if (!state.hydrated) return;
-    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.trashItems, state.prefs, state.photoFavs];
+    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.trashItems, state.prefs, state.photoFavs, state.storeState];
     if (last && slices.every((v, i) => v === last[i])) return;
     last = slices;
     clearTimeout(timer);

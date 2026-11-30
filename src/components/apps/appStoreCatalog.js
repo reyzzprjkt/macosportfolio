@@ -280,13 +280,13 @@ export const STORE_STORIES = [
   {
     appId: "focusflow", eyebrow: "EDITORS' CHOICE",
     headline: "Deep Work, Minus the Guilt",
-    sub: "FocusFlow's gentle timers are changing how this Mac gets things done.",
+    sub: "Gentle timers that are changing how this Mac works.",
     g: "from-emerald-400 to-teal-600",
   },
   {
     appId: "turbokart", eyebrow: "APPLE ARCADE",
     headline: "TurboKart GP Adds the Ngoro Circuit",
-    sub: "A sunset sprint past rice fields. Mind the goat.",
+    sub: "A sunset sprint. Mind the goat.",
     g: "from-amber-400 to-red-500",
   },
 ];

@@ -71,6 +71,14 @@ export function defaultPersistedState() {
     trash: clone(DEFAULT_TRASH),
     prefs: clone(DEFAULT_PREFS),
     photoFavs: [], // Photos favourites, by photo id (see apps.js PHOTO_ITEMS)
+    /* App Store state: which catalog apps are "installed" on this Mac and
+       which of those have an update waiting (ids from appStoreCatalog.js).
+       Seeds mirror STORE_SEED_INSTALLED / STORE_SEED_UPDATES there: three
+       pre-installed apps, two with pending updates (badge starts at 2). */
+    storeState: {
+      installed: ["focusflow", "waveforms", "deploykit"],
+      updates: ["focusflow", "deploykit"],
+    },
   };
 }
 
@@ -101,6 +109,17 @@ function sanePrefs(raw) {
     for (const k of Object.keys(d.notifAllow)) if (typeof raw.notifAllow[k] === "boolean") out.notifAllow[k] = raw.notifAllow[k];
   }
   return out;
+}
+
+/* App Store slice: two id lists. Updates only make sense for installed
+   apps, so drop any update id that isn't installed while loading. */
+function saneStoreState(raw, fallback) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return clone(fallback);
+  const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string"))] : null);
+  const installed = ids(raw.installed);
+  const updates = ids(raw.updates);
+  if (!installed || !updates) return clone(fallback);
+  return { installed, updates: updates.filter((id) => installed.includes(id)) };
 }
 
 const isDirTree = (x) => !!x && typeof x === "object" && x.t === "dir" && Array.isArray(x.kids);
@@ -138,6 +157,7 @@ export function loadPersistedState() {
       trash: Array.isArray(data.trash) ? data.trash : d.trash,
       prefs: sanePrefs(data.prefs),
       photoFavs: Array.isArray(data.photoFavs) ? data.photoFavs.filter((x) => typeof x === "string") : d.photoFavs,
+      storeState: saneStoreState(data.storeState, d.storeState),
     };
   } catch {
     return null;
@@ -155,6 +175,7 @@ export function savePersistedState(state) {
       trash: state.trashItems,
       prefs: state.prefs,
       photoFavs: state.photoFavs,
+      storeState: state.storeState,
     }));
   } catch {
     /* storage full / private mode — the demo keeps working in memory */
