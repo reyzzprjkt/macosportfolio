@@ -1142,7 +1142,19 @@ function MenuBar({ battery, charging, clock }) {
   const hideApp = () => { s.set({ windows: s.windows.map((w) => (w.appId === activeId ? { ...w, minimized: true } : w)) }); close(); };
   const hideOthers = () => { s.set({ windows: s.windows.map((w) => (w.appId === activeId ? w : { ...w, minimized: true })) }); close(); };
   const quitApp = () => { s.windows.filter((w) => w.appId === activeId).forEach((w) => s.closeApp(w.uid)); close(); };
-  const btnCls = (name) => clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === name ? "bg-white/25" : "hover:bg-white/15");
+  /* Menu Bar Border pref (default OFF) = the macOS Tahoe look. OFF renders
+     the bar FULLY CLEAR: no background tint, no backdrop blur, no shadow —
+     the wallpaper shows straight through and only the glyphs float on it.
+     With no dark glass behind them, the glyphs follow the appearance like
+     a real clear Tahoe bar: near-black in light mode, white in dark mode
+     (hover/active pills and the battery glyph follow suit). ON restores
+     the frosted bar exactly as it was: bg-black/25 + backdrop-blur-xl +
+     shadow-sm divider, white glyphs in both modes. */
+  const borderOn = !!s.prefs.menuBarBorder;
+  const clearLight = !borderOn && !s.dark; // clear bar over the light wallpaper
+  const pillOn = clearLight ? "bg-black/15" : "bg-white/25";
+  const pillHover = clearLight ? "hover:bg-black/10" : "hover:bg-white/15";
+  const btnCls = (name) => clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === name ? pillOn : pillHover);
   const networks = [
     { name: "Home Network", locked: true },
     { name: "Coffee Shop 5G", locked: true },
@@ -1150,14 +1162,15 @@ function MenuBar({ battery, charging, clock }) {
     { name: "Airport Free WiFi", locked: false },
   ];
   return (
-    <div className={clsx("absolute top-0 inset-x-0 h-7 z-[9998] flex items-center px-2 sm:px-3 gap-0.5 sm:gap-1 text-[13px] text-white bg-black/25 backdrop-blur-xl", s.prefs.menuBarBorder && "shadow-sm")}>
+    <div className={clsx("absolute top-0 inset-x-0 h-7 z-[9998] flex items-center px-2 sm:px-3 gap-0.5 sm:gap-1 text-[13px]",
+      borderOn ? "text-white bg-black/25 backdrop-blur-xl shadow-sm" : (s.dark ? "text-white" : "text-neutral-900"))}>
       {/* Apple menu */}
       <div className="relative flex items-center">
         {/* Optical correction: the logo glyph's ink centroid sits ~1.3px below
             its box centre (heavy body, thin leaf), so the centred box still
             reads as "too low" next to the text/icons. Nudge the glyph up so
             its visual centre lands on the bar's centre line (probe-verified). */}
-        <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? "bg-white/25" : "hover:bg-white/15")}><AppleLogo size={15} style={{ transform: "translateY(-1.3px)" }} /></button>
+        <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? pillOn : pillHover)}><AppleLogo size={15} style={{ transform: "translateY(-1.3px)" }} /></button>
         {s.mbMenu === "apple" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
             <MbItem label="About This Mac" onClick={openAbout} />
@@ -1284,7 +1297,7 @@ function MenuBar({ battery, charging, clock }) {
 
       {/* Spotlight */}
       <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false, notifCenter: false, missionControl: false }); }} aria-label="Spotlight"
-        className="flex items-center justify-center px-2 py-0.5 rounded-md hover:bg-white/15 transition-colors"><Search size={14} /></button>
+        className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", pillHover)}><Search size={14} /></button>
 
       {/* User profile — hidden on phones so the clock fits the bar */}
       <div className="relative hidden sm:flex items-center">
@@ -1320,19 +1333,19 @@ function MenuBar({ battery, charging, clock }) {
 
       {/* Control Center */}
       <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null, notifCenter: false, missionControl: false }); }} aria-label="Control Center"
-        className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? "bg-white/25" : "hover:bg-white/15")}>
+        className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? pillOn : pillHover)}>
         <ControlCenterIcon />
       </button>
 
       {/* Battery */}
       <div className="relative flex items-center">
-        <button onClick={toggle("battery")} aria-label="Battery" className={clsx("flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "battery" ? "bg-white/25" : "hover:bg-white/15")}>
+        <button onClick={toggle("battery")} aria-label="Battery" className={clsx("flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "battery" ? pillOn : pillHover)}>
           <span className="text-xs tabular-nums hidden sm:inline">{level}%</span>
           {charging && <Zap size={10} fill="currentColor" />}
           <span className="relative inline-block w-[25px] h-[12px] shrink-0">
-            <span className="absolute inset-0 rounded-[4px] border border-white/60" />
-            <span className={clsx("absolute left-[2px] top-[2px] bottom-[2px] rounded-[2px]", level <= 20 ? "bg-red-400" : "bg-white")} style={{ width: `calc((100% - 4px) * ${level / 100})` }} />
-            <span className="absolute -right-[4px] top-1/2 -translate-y-1/2 w-[2px] h-[5px] rounded-r-sm bg-white/60" />
+            <span className={clsx("absolute inset-0 rounded-[4px] border", clearLight ? "border-black/50" : "border-white/60")} />
+            <span className={clsx("absolute left-[2px] top-[2px] bottom-[2px] rounded-[2px]", level <= 20 ? "bg-red-400" : (clearLight ? "bg-neutral-900" : "bg-white"))} style={{ width: `calc((100% - 4px) * ${level / 100})` }} />
+            <span className={clsx("absolute -right-[4px] top-1/2 -translate-y-1/2 w-[2px] h-[5px] rounded-r-sm", clearLight ? "bg-black/50" : "bg-white/60")} />
           </span>
         </button>
         {s.mbMenu === "battery" && (
@@ -1352,7 +1365,7 @@ function MenuBar({ battery, charging, clock }) {
           bar's right padding via -mr-2) so the clock doesn't move. */}
       <button onClick={(e) => { e.stopPropagation(); s.set({ notifCenter: !s.notifCenter, controlCenter: false, mbMenu: null, contextMenu: null, missionControl: false }); }}
         aria-label="Notification Center" aria-pressed={s.notifCenter}
-        className={clsx("tabular-nums pl-1.5 pr-2 -mr-2 py-0.5 rounded-md whitespace-nowrap transition-colors", s.notifCenter ? "bg-white/25" : "hover:bg-white/15")}>
+        className={clsx("tabular-nums pl-1.5 pr-2 -mr-2 py-0.5 rounded-md whitespace-nowrap transition-colors", s.notifCenter ? pillOn : pillHover)}>
         {clock.format(mobileBar ? "h:mm A" : "ddd MMM D  h:mm A")}
       </button>
     </div>
