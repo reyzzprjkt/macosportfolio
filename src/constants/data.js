@@ -14,8 +14,9 @@ export const AVATAR_URL = "https://avatars.githubusercontent.com/u/329869979?v=4
 /* The address shown as his Apple Account (Settings → Apple Account). */
 export const ACCOUNT_EMAIL = "reyzzprjkt@gmail.com";
 
-/* Dummy Mac specs — one source of truth shared by the standalone
-   About This Mac window and Settings → General → About. */
+/* Dummy Mac specs — one source of truth for Settings → General →
+   About (also what the Apple menu's "About This Mac" opens, like real
+   macOS Tahoe) and the Apple Account device view. */
 export const MAC = {
   name: "MacBook Pro",
   sub: "16-inch, 2025",
@@ -58,7 +59,6 @@ export const APP_INFO = {
   stocks:     { version: "8.0", build: "2145.1.6", blurb: "Follow the market at a glance." },
   tips:       { version: "14.0", build: "25A354", blurb: "Get the most from your Mac." },
   trash:      { version: "26.1", build: "25A354", blurb: "Review and empty items you've deleted." },
-  aboutmac:   { version: "26.1", build: "25A354", blurb: "See information about this Mac." },
 };
 export const appInfo = (id) => APP_INFO[id] || { version: "26.1", build: "25A354", blurb: "Part of macOS Tahoe." };
 

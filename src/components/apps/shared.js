@@ -19,7 +19,6 @@ export const APPS = [
   { id: "maps", title: "Maps", icon: "/icons/maps.svg", color: "bg-gradient-to-b from-emerald-400 to-teal-600", w: 760, h: 520 },
   { id: "resume", title: "Resume", icon: "/icons/resume.svg", color: "bg-gradient-to-b from-slate-400 to-slate-600", w: 700, h: 560 },
   { id: "settings", title: "Settings", icon: "/icons/settings.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 760, h: 580 },
-  { id: "aboutmac", title: "About This Mac", icon: "/icons/harddisk.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 330, h: 470, fixed: true, hideTitle: true },
   { id: "aboutapp", title: "About", icon: "/icons/finder.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 300, h: 330, fixed: true, hideTitle: true },
   { id: "clock", title: "Clock", icon: "/icons/clock.svg", color: "bg-gradient-to-b from-neutral-600 to-black", w: 520, h: 420 },
   { id: "appstore", title: "App Store", icon: "/icons/appstore.svg", color: "bg-gradient-to-b from-blue-400 to-blue-600", w: 980, h: 620 },

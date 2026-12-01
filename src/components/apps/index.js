@@ -22,7 +22,7 @@ import { Podcasts } from "./Podcasts";
 import { Stocks } from "./Stocks";
 import { Tips } from "./Tips";
 import { AboutAppPanel } from "./AboutApp";
-import { SettingsApp, AboutMacApp } from "../Settings";
+import { SettingsApp } from "../Settings";
 
 export { APPS, appById, AppIcon, fileIcon } from "./shared";
 export { INITIAL_MAIL } from "./Mail";
@@ -36,7 +36,7 @@ export function AppContent({ appId }) {
     case "photos": return <Photos />; case "music": return <MusicApp />; case "terminal": return <Terminal />;
     case "notes": return <Notes />; case "calendar": return <CalendarApp />; case "calculator": return <Calculator />;
     case "weather": return <Weather />; case "maps": return <Maps />; case "resume": return <Resume />;
-    case "settings": return <SettingsApp />; case "aboutmac": return <AboutMacApp />; case "aboutapp": return <AboutAppPanel />; case "clock": return <ClockApp />;
+    case "settings": return <SettingsApp />; case "aboutapp": return <AboutAppPanel />; case "clock": return <ClockApp />;
     case "appstore": return <AppStore />; case "contacts": return <Contacts />; case "reminders": return <Reminders />;
     case "messages": return <Messages />; case "tv": return <TV />; case "podcasts": return <Podcasts />;
     case "stocks": return <Stocks />; case "tips": return <Tips />; case "trash": return <Trash />;

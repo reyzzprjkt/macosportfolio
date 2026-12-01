@@ -85,8 +85,8 @@ function ChevRow({ label, right }) {
 }
 
 /* MacBook Pro front-view illustration (CSS/SVG-free): black bezel, the
-   Monterey wallpaper on screen, aluminium deck with a notch. Shared by the
-   standalone About This Mac window and Settings → General → About. */
+   Monterey wallpaper on screen, aluminium deck with a notch. Used by the
+   Apple Account device view. */
 export function MacBookArt({ width = 168 }) {
   const deckW = width + 46;
   return (
@@ -101,44 +101,11 @@ export function MacBookArt({ width = 168 }) {
   );
 }
 
-/* ================= Standalone About This Mac window ================= */
-
-export function AboutMacApp() {
-  const set = useStore((s) => s.set);
-  const openApp = useStore((s) => s.openApp);
-  const rows = [
-    ["Processor", MAC.processor],
-    ["Graphics", MAC.graphics],
-    ["Memory", MAC.memory],
-    ["Startup disk", MAC.startupDisk],
-    ["Serial number", MAC.serial],
-    ["macOS", `Tahoe ${MAC.osVersion}`],
-  ];
-  return (
-    <div className="h-full flex flex-col items-center px-6 pt-2 pb-4 text-center overflow-auto">
-      <MacBookArt width={128} />
-      <h1 className="text-[22px] font-bold mt-4 leading-tight">{MAC.name}</h1>
-      <p className="text-xs text-neutral-500 dark:text-white/50 mt-0.5">{MAC.sub}</p>
-      <dl className="mt-4 space-y-[5px] text-xs">
-        {rows.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[88px_1fr] gap-2">
-            <dt className="text-right font-semibold text-neutral-600 dark:text-white/85">{k}</dt>
-            <dd className="text-left text-neutral-600 dark:text-white/65">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <button
-        onClick={() => { set({ settingsPane: "general" }); openApp("settings", { title: "Settings", w: 760, h: 580 }); }}
-        className="mt-5 px-3.5 py-1 rounded-md bg-neutral-200 dark:bg-white/15 ring-1 ring-black/[0.06] dark:ring-white/10 text-xs font-medium hover:bg-neutral-300 dark:hover:bg-white/20 transition-colors"
-      >
-        More Info...
-      </button>
-      <p className="mt-auto pt-4 text-[10px] leading-relaxed text-neutral-400 dark:text-white/35">
-        ™ and © 1983-2026 Apple Inc.<br />All Rights Reserved.
-      </p>
-    </div>
-  );
-}
+/* About This Mac used to be a standalone classic window (app id
+   "aboutmac"). Like real macOS Tahoe it now lives in Settings → General
+   → About (AboutView below); the Apple menu item deep-links there via
+   settingsPane: "about". The window, its registry entry and its
+   AppContent case are retired — nothing can open it anymore. */
 
 /* ================= Sidebar definition ================= */
 
@@ -277,7 +244,7 @@ export function SettingsApp() {
         </div>
         <div className="flex-1 overflow-auto px-6 pb-6 pt-1">
           {cur.pane === "general"
-            ? (cur.view === "list" || !cur.view ? <GeneralList go={go} /> : <GeneralSub view={cur.view} />)
+            ? (cur.view === "list" || !cur.view ? <GeneralList go={go} /> : <GeneralSub view={cur.view} go={go} />)
             : cur.pane === "account"
               ? (cur.view === "main" || !cur.view ? <AppleAccountPane go={go} /> : <AccountSub view={cur.view} />)
               : <PaneContent id={cur.pane} />}
@@ -328,9 +295,9 @@ function GeneralList({ go }) {
   );
 }
 
-function GeneralSub({ view }) {
+function GeneralSub({ view, go }) {
   switch (view) {
-    case "about": return <AboutView />;
+    case "about": return <AboutView go={go} />;
     case "software": return <SoftwareUpdateView />;
     case "storage": return <StorageView />;
     case "applecare": return <AppleCareView />;
@@ -342,29 +309,134 @@ function GeneralSub({ view }) {
   }
 }
 
-function AboutView() {
+/* Small macOS Tahoe swirl glyph (abstract conic-gradient disc). */
+function TahoeGlyph({ size = 20 }) {
+  return (
+    <span aria-hidden className="rounded-[5px] shrink-0 ring-1 ring-black/10 dark:ring-white/15"
+      style={{
+        width: size, height: size,
+        background: "conic-gradient(from 215deg, #f7b733, #fc4a1a, #b24592, #4a90d9, #38b2ac, #a8e063, #f7b733)",
+      }} />
+  );
+}
+
+/* Pill button like the reference About page ("Details…", "System Report…"). */
+const AboutPill = ({ children, onClick }) => (
+  <button onClick={onClick}
+    className="px-2.5 py-[3px] rounded-md bg-black/[0.07] dark:bg-white/[0.12] hover:bg-black/[0.12] dark:hover:bg-white/[0.18] text-xs font-medium transition-colors shrink-0">
+    {children}
+  </button>
+);
+
+/* Settings → General → About, laid out after the real macOS Tahoe About
+   page (Rizqi's reference photo): centered product photo + model name,
+   right-aligned spec rows with hairlines, then the macOS / Displays /
+   Storage groups with their Settings shortcuts and a System Report…
+   button. This page is also what the Apple menu's "About This Mac"
+   opens now, exactly like real Tahoe. */
+function AboutView({ go }) {
   const resetDemoData = useStore((s) => s.resetDemoData);
   const [resetDone, setResetDone] = useState(false);
-  const rows = [
-    ["Name", MAC.name],
+  const [report, setReport] = useState(false);
+  const used = STORAGE_SEGMENTS.reduce((a, s) => a + s.gb, 0);
+  const free = STORAGE_TOTAL - used;
+  const specs = [
+    ["Name", `${MAC.owner}'s ${MAC.name}`],
     ["Chip", MAC.chip],
+    ["Graphics", "20-core GPU"],
     ["Memory", MAC.memory],
     ["Serial number", MAC.serial],
-    ["macOS", `${MAC.osName} ${MAC.osVersion}`],
-    ["Owner", MAC.owner],
   ];
+  const reportRows = [
+    ["Model Name", `${MAC.name} (${MAC.sub})`],
+    ["Chip", MAC.chip],
+    ["Total Number of Cores", "12 (8 Performance and 4 Efficiency)"],
+    ["Graphics", MAC.graphics],
+    ["Memory", MAC.memory],
+    ["Startup disk", MAC.startupDisk],
+    ["Serial Number (system)", MAC.serial],
+    ["macOS", `${MAC.osName} ${MAC.osVersion} (25A354)`],
+  ];
+  const label = "text-neutral-500 dark:text-white/50";
+  const hairline = "border-black/[0.07] dark:border-white/[0.08]";
   return (
-    <div>
-      <div className="flex flex-col items-center text-center pt-1 pb-4">
-        <MacBookArt width={150} />
-        <h2 className="text-xl font-bold mt-3">{MAC.name}</h2>
-        <p className="text-xs text-neutral-500 dark:text-white/50 mt-0.5">{MAC.sub}</p>
+    <div className="max-w-[520px] mx-auto">
+      <div className="flex flex-col items-center text-center pt-2">
+        {/* Official Apple MacBook Pro product render (Apple Store CDN),
+            tile backdrop removed: public/images/macbook-pro.png */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/macbook-pro.png" alt={MAC.name} draggable={false} className="h-[118px] w-auto select-none" />
+        <h2 className="text-[26px] font-bold mt-2 leading-tight">{MAC.name}</h2>
       </div>
-      <Card>
-        {rows.map(([k, v]) => (
-          <Row key={k}><span className="w-32 shrink-0 text-neutral-500 dark:text-white/50">{k}</span><span>{v}</span></Row>
+
+      <div className={`divide-y divide-black/[0.07] dark:divide-white/[0.08] text-[13px] mt-2`}>
+        {specs.map(([k, v]) => (
+          <div key={k} className="flex items-baseline gap-3 py-[7px]">
+            <span className={`shrink-0 ${label}`}>{k}</span>
+            <span className="flex-1 text-right">{v}</span>
+          </div>
         ))}
-      </Card>
+        <div className="flex items-center gap-3 py-[7px]">
+          <span className={`shrink-0 ${label}`}>Coverage</span>
+          <span className="flex-1 text-right">AppleCare+</span>
+          <AboutPill onClick={() => go && go({ pane: "general", view: "applecare" })}>Details…</AboutPill>
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <div className={`text-[13px] font-medium ${label} mb-0.5`}>macOS</div>
+        <div className={`flex items-center gap-2.5 py-[7px] border-t ${hairline} text-[13px]`}>
+          <TahoeGlyph />
+          <span className="flex-1">{MAC.osName}</span>
+          <span className={label}>Version {MAC.osVersion}</span>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <div className={`text-[13px] font-medium ${label} mb-0.5`}>Displays</div>
+        <div className={`flex items-center gap-2.5 py-[7px] border-t ${hairline} text-[13px]`}>
+          <Monitor size={18} className="shrink-0 text-neutral-500 dark:text-white/55" />
+          <span className="flex-1">Built-in Liquid Retina XDR Display</span>
+          <span className={label}>14-inch (3024 × 1964)</span>
+        </div>
+        <div className="flex justify-end pt-1">
+          <AboutPill onClick={() => go && go({ pane: "displays", view: null })}>Display Settings…</AboutPill>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <div className={`text-[13px] font-medium ${label} mb-0.5`}>Storage</div>
+        <div className={`flex items-center gap-2.5 py-[7px] border-t ${hairline} text-[13px]`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/harddisk.svg" alt="" draggable={false} className="w-[18px] h-[18px] shrink-0" />
+          <span className="flex-1">{MAC.startupDisk}</span>
+          <span className={label}>{free} GB available of {STORAGE_TOTAL} GB</span>
+        </div>
+        <div className="flex justify-end pt-1">
+          <AboutPill onClick={() => go && go({ pane: "general", view: "storage" })}>Storage Settings…</AboutPill>
+        </div>
+      </div>
+
+      <div className="flex justify-center mt-6">
+        <AboutPill onClick={() => setReport(!report)}>System Report…</AboutPill>
+      </div>
+      {report && (
+        <Card className="mt-4 px-4 py-3">
+          <div className="font-semibold text-[13px] mb-1.5">Hardware Overview</div>
+          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.07] text-[12.5px]">
+            {reportRows.map(([k, v]) => (
+              <div key={k} className="flex gap-3 py-[5px]">
+                <span className={`w-[150px] shrink-0 text-right font-medium ${label}`}>{k}:</span>
+                <span className="flex-1">{v}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end mt-2.5">
+            <AboutPill onClick={() => setReport(false)}>Close</AboutPill>
+          </div>
+        </Card>
+      )}
+
       <Note>
         Built with Next.js, React, Tailwind CSS &amp; Zustand. App icons:{" "}
         <a href="https://github.com/vinceliuice/MacTahoe-icon-theme" target="_blank" rel="noreferrer" className="underline">MacTahoe icon theme</a>{" "}

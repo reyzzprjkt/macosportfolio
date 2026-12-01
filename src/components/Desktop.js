@@ -1139,7 +1139,9 @@ function MenuBar({ battery, charging, clock }) {
   const close = () => s.set({ mbMenu: null });
   const toggle = (name) => (e) => { e.stopPropagation(); s.set({ mbMenu: s.mbMenu === name ? null : name, controlCenter: false, notifCenter: false, missionControl: false, contextMenu: null }); };
   const openSettings = (pane) => { s.set({ settingsPane: pane || "general" }); s.openApp("settings", appById("settings")); close(); };
-  const openAbout = () => { s.openApp("aboutmac", appById("aboutmac")); close(); };
+  /* Like real macOS Tahoe, "About This Mac" opens System Settings at
+     General → About (the classic standalone window is retired). */
+  const openAbout = () => openSettings("about");
   const open = (id) => { s.openApp(id, appById(id)); close(); };
   const sleep = () => { close(); s.goSleep(); };
   const lock = () => { close(); s.set({ powerState: "locked" }); };
