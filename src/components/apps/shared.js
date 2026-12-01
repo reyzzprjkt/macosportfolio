@@ -24,7 +24,7 @@ export const APPS = [
   { id: "clock", title: "Clock", icon: "/icons/clock.svg", color: "bg-gradient-to-b from-neutral-600 to-black", w: 520, h: 420 },
   { id: "appstore", title: "App Store", icon: "/icons/appstore.svg", color: "bg-gradient-to-b from-blue-400 to-blue-600", w: 980, h: 620 },
   { id: "contacts", title: "Contacts", icon: "/icons/contacts.svg", color: "bg-gradient-to-b from-slate-400 to-slate-600", w: 620, h: 440 },
-  { id: "reminders", title: "Reminders", icon: "/icons/reminders.svg", color: "bg-gradient-to-b from-orange-400 to-amber-500", w: 560, h: 440 },
+  { id: "reminders", title: "Reminders", icon: "/icons/reminders.svg", color: "bg-gradient-to-b from-orange-400 to-amber-500", w: 720, h: 480 },
   { id: "messages", title: "Messages", icon: "/icons/messages.svg", color: "bg-gradient-to-b from-green-400 to-emerald-500", w: 700, h: 460 },
   { id: "tv", title: "TV", icon: "/icons/tv.svg", color: "bg-gradient-to-b from-neutral-700 to-black", w: 680, h: 460 },
   { id: "podcasts", title: "Podcasts", icon: "/icons/podcasts.svg", color: "bg-gradient-to-b from-purple-400 to-purple-600", w: 620, h: 440 },

@@ -63,12 +63,54 @@ export const DEFAULT_PREFS = {
   widgets: { clock: true, calendar: true, weather: true, date: false, clockDigital: false },
 };
 
+/* Reminders seeds are relative to "today" so the demo always has something
+   due now. The four items are the ones the old stub shipped with. */
+export function seedReminders() {
+  const today = dayjs();
+  return {
+    lists: [
+      { id: "list-reminders", name: "Reminders", color: "#f59e0b" },
+      { id: "list-work", name: "Work", color: "#3b82f6" },
+    ],
+    items: [
+      { id: "rem-1", listId: "list-reminders", title: "Reply to client emails", done: false, due: today.format("YYYY-MM-DD") },
+      { id: "rem-2", listId: "list-reminders", title: "Push portfolio v1", done: true, due: today.subtract(1, "day").format("YYYY-MM-DD") },
+      { id: "rem-3", listId: "list-reminders", title: "Book coworking for Friday", done: false, due: today.add(2, "day").format("YYYY-MM-DD") },
+      { id: "rem-4", listId: "list-reminders", title: "Invoice NusaShop project", done: false, due: today.add(4, "day").format("YYYY-MM-DD") },
+      { id: "rem-5", listId: "list-work", title: "Follow up Telkom Akses", done: false, due: today.add(1, "day").format("YYYY-MM-DD") },
+    ],
+  };
+}
+
+/* Reminders slice: two lists + flat items. A bad payload falls back to the
+   seed; items pointing at an unknown list are re-homed to the first list. */
+function saneReminders(raw, fallback) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return clone(fallback);
+  if (!Array.isArray(raw.lists) || !Array.isArray(raw.items)) return clone(fallback);
+  const lists = raw.lists
+    .filter((l) => l && typeof l.id === "string" && typeof l.name === "string" && l.name.trim())
+    .map((l) => ({ id: l.id, name: l.name.slice(0, 40), color: typeof l.color === "string" && l.color ? l.color : "#f59e0b" }));
+  if (lists.length === 0) return clone(fallback);
+  const listIds = new Set(lists.map((l) => l.id));
+  const items = raw.items
+    .filter((it) => it && typeof it.id === "string" && typeof it.title === "string" && it.title.trim())
+    .map((it) => ({
+      id: it.id,
+      listId: listIds.has(it.listId) ? it.listId : lists[0].id,
+      title: it.title.slice(0, 200),
+      done: it.done === true,
+      due: typeof it.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(it.due) ? it.due : null,
+    }));
+  return { lists, items };
+}
+
 export function defaultPersistedState() {
   return {
     fs: clone(FS_ROOT),
     icloud: clone(ICLOUD_ROOT),
     notes: clone(DEFAULT_NOTES),
     calendarEvents: seedCalendarEvents(),
+    reminders: seedReminders(),
     trash: clone(DEFAULT_TRASH),
     prefs: clone(DEFAULT_PREFS),
     photoFavs: [], // Photos favourites, by photo id (see apps.js PHOTO_ITEMS)
@@ -162,6 +204,7 @@ export function loadPersistedState() {
       icloud: isDirTree(data.icloud) ? pruneUnknownAppNodes(data.icloud) : d.icloud,
       notes: Array.isArray(data.notes) ? data.notes : d.notes,
       calendarEvents: data.calendarEvents && typeof data.calendarEvents === "object" && !Array.isArray(data.calendarEvents) ? data.calendarEvents : d.calendarEvents,
+      reminders: saneReminders(data.reminders, d.reminders),
       trash: Array.isArray(data.trash) ? data.trash : d.trash,
       prefs: sanePrefs(data.prefs),
       photoFavs: Array.isArray(data.photoFavs) ? data.photoFavs.filter((x) => typeof x === "string") : d.photoFavs,
@@ -180,6 +223,7 @@ export function savePersistedState(state) {
       icloud: state.icloudRoot,
       notes: state.notes,
       calendarEvents: state.calendarEvents,
+      reminders: state.reminders,
       trash: state.trashItems,
       prefs: state.prefs,
       photoFavs: state.photoFavs,

@@ -88,6 +88,9 @@ export const useStore = create(immer((set, get) => ({
   icloudRoot: defaults.icloud,
   notes: defaults.notes,
   calendarEvents: defaults.calendarEvents,
+  /* Reminders: { lists: [{id, name, color}], items: [{id, listId, title,
+     done, due}] } — persisted like Notes. */
+  reminders: defaults.reminders,
   trashItems: defaults.trash, // [{id, name, node|null, root, parentPath}]
   /* Appearance & widget preferences (Settings → Appearance, desktop
      widgets). `dark` above stays the single EFFECTIVE appearance the app
@@ -141,6 +144,7 @@ export const useStore = create(immer((set, get) => ({
         s.icloudRoot = saved.icloud;
         s.notes = saved.notes;
         s.calendarEvents = saved.calendarEvents;
+        s.reminders = saved.reminders;
         s.trashItems = saved.trash;
         s.prefs = saved.prefs;
         s.photoFavs = saved.photoFavs;
@@ -158,6 +162,7 @@ export const useStore = create(immer((set, get) => ({
       s.icloudRoot = d.icloud;
       s.notes = d.notes;
       s.calendarEvents = d.calendarEvents;
+      s.reminders = d.reminders;
       s.trashItems = d.trash;
       s.prefs = d.prefs;
       s.photoFavs = d.photoFavs;
@@ -192,6 +197,7 @@ export const useStore = create(immer((set, get) => ({
   storeApplyAllUpdates: () => set((s) => { s.storeState.updates = []; }),
 
   setNotes: (notes) => set((s) => { s.notes = notes; }),
+  setReminders: (reminders) => set((s) => { s.reminders = reminders; }),
   setCalendarEvents: (updater) => set((s) => {
     s.calendarEvents = typeof updater === "function" ? updater(s.calendarEvents) : updater;
   }),
@@ -339,7 +345,7 @@ if (typeof window !== "undefined") {
   let last = null;
   useStore.subscribe((state) => {
     if (!state.hydrated) return;
-    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.trashItems, state.prefs, state.photoFavs, state.storeState];
+    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.reminders, state.trashItems, state.prefs, state.photoFavs, state.storeState];
     if (last && slices.every((v, i) => v === last[i])) return;
     last = slices;
     clearTimeout(timer);
