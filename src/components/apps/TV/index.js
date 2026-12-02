@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Play, Plus, Check, Search, ChevronLeft, Clock, Star, Film, Tv as TvIcon, Bookmark, Compass,
 } from "lucide-react";
+import { useT, tNow } from "@/lib/i18n";
 
 /* ================= TV — real catalogue from the iTunes Search API ================
    Same idea as the App Store rebuild (real Apple catalogue, official artwork):
@@ -90,6 +91,7 @@ function Row({ title, items, onOpen }) {
 }
 
 export function TV() {
+  const t = useT();
   const [tab, setTab] = useState("watch");
   const [shelves, setShelves] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -126,7 +128,7 @@ export function TV() {
       };
       try { window.localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch {}
       setShelves(data);
-    } catch (e) { setError("Couldn't reach the iTunes Store — check your connection and retry."); }
+    } catch (e) { setError(tNow("tv.errorLoad")); }
     setLoading(false);
   };
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -137,7 +139,7 @@ export function TV() {
     if (!q) return;
     setSearching(true); setResults(null);
     try { setResults(await searchiTunes(q, 25)); }
-    catch { setResults([]); setError("Search failed — check your connection and retry."); }
+    catch { setResults([]); setError(tNow("tv.errorSearch")); }
     setSearching(false);
   };
 
@@ -151,11 +153,11 @@ export function TV() {
   const shows = useMemo(() => shelves?.shows || [], [shelves]);
 
   const nav = [
-    { id: "watch", label: "Watch Now", Icon: Compass },
-    { id: "movies", label: "Movies", Icon: Film },
-    { id: "shows", label: "TV Shows", Icon: TvIcon },
-    { id: "upnext", label: "Up Next", Icon: Bookmark, badge: upNext.length },
-    { id: "search", label: "Search", Icon: Search },
+    { id: "watch", label: t("tv.watchNow"), Icon: Compass },
+    { id: "movies", label: t("tv.movies"), Icon: Film },
+    { id: "shows", label: t("tv.tvShows"), Icon: TvIcon },
+    { id: "upnext", label: t("tv.upNext"), Icon: Bookmark, badge: upNext.length },
+    { id: "search", label: t("common.search"), Icon: Search },
   ];
 
   const openDetail = (it) => { setSelected(it); setPlaying(false); };
@@ -172,14 +174,14 @@ export function TV() {
             {badge ? <span className="ml-auto text-[11px] bg-white/20 rounded-full px-1.5">{badge}</span> : null}
           </button>
         ))}
-        <p className="text-[11px] opacity-50 px-2 mt-4 leading-snug">Catalogue &amp; trailers from the iTunes Store (US). Prices in USD; full films aren&apos;t free to stream.</p>
+        <p className="text-[11px] opacity-50 px-2 mt-4 leading-snug">{t("tv.sidebarNote")}</p>
       </div>
 
       <div className="flex-1 overflow-y-auto p-5">
         {selected ? (
           <div>
             <button onClick={() => setSelected(null)} className="flex items-center gap-1 text-xs opacity-70 hover:opacity-100 mb-3">
-              <ChevronLeft size={14} /> Back
+              <ChevronLeft size={14} /> {t("tv.back")}
             </button>
             {playing && selected.preview ? (
               <video key={selected.id} src={selected.preview} controls autoPlay className="w-full max-h-[320px] rounded-2xl bg-black ring-1 ring-white/10" />
@@ -195,90 +197,90 @@ export function TV() {
                     <span>{selected.rating}</span>
                     {selected.mins ? <><span>·</span><span className="inline-flex items-center gap-1"><Clock size={11} />{Math.floor(selected.mins / 60)}h {selected.mins % 60}m</span></> : null}
                   </div>
-                  <p className="text-[13px] leading-relaxed opacity-80 mt-3 line-clamp-6">{selected.desc || "No synopsis available."}</p>
+                  <p className="text-[13px] leading-relaxed opacity-80 mt-3 line-clamp-6">{selected.desc || t("tv.noSynopsis")}</p>
                   <div className="flex flex-wrap gap-2 mt-4">
                     {selected.preview && (
                       <button onClick={() => setPlaying(true)} className="px-4 py-2 rounded-full bg-white text-black font-medium inline-flex items-center gap-1.5">
-                        <Play size={14} /> Watch Trailer
+                        <Play size={14} /> {t("tv.watchTrailer")}
                       </button>
                     )}
                     <button onClick={() => toggleUpNext(selected)}
                       className={`px-4 py-2 rounded-full font-medium inline-flex items-center gap-1.5 ${inUpNext(selected.id) ? "bg-white/20" : "bg-white/10 hover:bg-white/15"}`}>
-                      {inUpNext(selected.id) ? <><Check size={14} /> In Up Next</> : <><Plus size={14} /> Up Next</>}
+                      {inUpNext(selected.id) ? <><Check size={14} /> {t("tv.inUpNext")}</> : <><Plus size={14} /> {t("tv.upNext")}</>}
                     </button>
                     <button onClick={() => buy(selected)}
                       className={`px-4 py-2 rounded-full font-medium ${isOwned(selected.id) ? "bg-green-500/20 text-green-300" : "bg-blue-500 hover:bg-blue-400"}`}>
-                      {isOwned(selected.id) ? "Owned ✓" : `Buy ${money(selected.price)}`}
+                      {isOwned(selected.id) ? t("tv.ownedLabel") : t("tv.buy", { price: money(selected.price) })}
                     </button>
                     {selected.rent != null && !isOwned(selected.id) && (
                       <button onClick={() => buy(selected)} className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 font-medium">
-                        Rent {money(selected.rent)}
+                        {t("tv.rent", { price: money(selected.rent) })}
                       </button>
                     )}
                   </div>
-                  {selected.url && <a href={selected.url} target="_blank" rel="noreferrer" className="text-xs opacity-60 hover:opacity-100 underline mt-3 inline-block">View on the iTunes Store ↗</a>}
+                  {selected.url && <a href={selected.url} target="_blank" rel="noreferrer" className="text-xs opacity-60 hover:opacity-100 underline mt-3 inline-block">{t("tv.viewItunes")}</a>}
                 </div>
               </div>
             )}
-            {playing && <div className="text-xs opacity-60 mt-2">Trailer preview from Apple — full {selected.kind === "movie" ? "film" : "episode"} available on the store.</div>}
+            {playing && <div className="text-xs opacity-60 mt-2">{t("tv.trailerNote", { kind: selected.kind === "movie" ? t("tv.film") : t("tv.episode") })}</div>}
           </div>
         ) : tab === "search" ? (
           <div>
-            <h2 className="text-lg font-semibold mb-3">Search</h2>
+            <h2 className="text-lg font-semibold mb-3">{t("common.search")}</h2>
             <form onSubmit={doSearch} className="flex gap-2">
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Movies, shows, actors…"
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tv.searchPlaceholder")}
                 className="flex-1 bg-white/10 rounded-full px-4 py-2 outline-none text-[13px] placeholder:text-white/40" />
-              <button className="px-4 py-2 rounded-full bg-white text-black font-medium text-[13px]">Search</button>
+              <button className="px-4 py-2 rounded-full bg-white text-black font-medium text-[13px]">{t("common.search")}</button>
             </form>
-            {searching && <p className="opacity-60 mt-4">Searching…</p>}
+            {searching && <p className="opacity-60 mt-4">{t("tv.searching")}</p>}
             {results && (
               results.length === 0
-                ? <p className="opacity-60 mt-4">No results for “{query}”.</p>
+                ? <p className="opacity-60 mt-4">{t("tv.noResults", { query })}</p>
                 : <div className="flex flex-wrap gap-3 mt-4">{results.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>
             )}
-            {!results && !searching && <p className="opacity-50 mt-4 text-[13px]">Try “dune”, “breaking bad”, “pixar”…</p>}
+            {!results && !searching && <p className="opacity-50 mt-4 text-[13px]">{t("tv.tryHint")}</p>}
           </div>
         ) : tab === "upnext" ? (
           <div>
-            <h2 className="text-lg font-semibold mb-3">Up Next {upNext.length ? `(${upNext.length})` : ""}</h2>
+            <h2 className="text-lg font-semibold mb-3">{t("tv.upNext")} {upNext.length ? `(${upNext.length})` : ""}</h2>
             {upNext.length === 0
-              ? <p className="opacity-60">Nothing saved yet — open any title and tap “Up Next”.</p>
+              ? <p className="opacity-60">{t("tv.nothingSaved")}</p>
               : <div className="flex flex-wrap gap-3">{upNext.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>}
             {owned.length > 0 && (
               <div className="mt-6">
-                <div className="font-semibold text-[15px] mb-2">Owned ({owned.length})</div>
+                <div className="font-semibold text-[15px] mb-2">{t("tv.ownedCount", { count: owned.length })}</div>
                 <div className="flex flex-wrap gap-3">{owned.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>
               </div>
             )}
           </div>
         ) : tab === "movies" ? (
           <div>
-            <h2 className="text-lg font-semibold mb-3">Movies</h2>
-            {loading ? <p className="opacity-60">Loading…</p> : <div className="flex flex-wrap gap-3">{movies.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>}
+            <h2 className="text-lg font-semibold mb-3">{t("tv.movies")}</h2>
+            {loading ? <p className="opacity-60">{t("tv.loading")}</p> : <div className="flex flex-wrap gap-3">{movies.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>}
           </div>
         ) : tab === "shows" ? (
           <div>
-            <h2 className="text-lg font-semibold mb-3">TV Shows</h2>
-            {loading ? <p className="opacity-60">Loading…</p> : <div className="flex flex-wrap gap-3">{shows.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>}
+            <h2 className="text-lg font-semibold mb-3">{t("tv.tvShows")}</h2>
+            {loading ? <p className="opacity-60">{t("tv.loading")}</p> : <div className="flex flex-wrap gap-3">{shows.map((it) => <Poster key={it.id} it={it} onOpen={openDetail} />)}</div>}
           </div>
         ) : (
           <div>
-            {loading && <p className="opacity-60">Loading Watch Now…</p>}
-            {error && <div className="bg-red-500/15 text-red-200 rounded-xl px-4 py-3 text-[13px]">{error} <button onClick={() => load(true)} className="underline font-medium ml-1">Retry</button></div>}
+            {loading && <p className="opacity-60">{t("tv.loadingWatchNow")}</p>}
+            {error && <div className="bg-red-500/15 text-red-200 rounded-xl px-4 py-3 text-[13px]">{error} <button onClick={() => load(true)} className="underline font-medium ml-1">{t("tv.retry")}</button></div>}
             {hero && (
               <button onClick={() => openDetail(hero)} className="w-full text-left relative rounded-2xl overflow-hidden ring-1 ring-white/10 group">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={hero.art} alt={hero.title} draggable={false} className="w-full h-[240px] object-cover object-top opacity-90 group-hover:opacity-100 transition" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                 <div className="absolute bottom-0 p-4">
-                  <div className="text-xs font-semibold tracking-wide text-white/80 flex items-center gap-1"><Star size={11} /> FEATURED · {hero.genre}</div>
+                  <div className="text-xs font-semibold tracking-wide text-white/80 flex items-center gap-1"><Star size={11} /> {t("tv.featured")} · {hero.genre}</div>
                   <div className="text-2xl font-bold">{hero.title}</div>
                   <div className="text-xs opacity-80">{hero.year} · {hero.rating}{hero.mins ? ` · ${Math.floor(hero.mins / 60)}h ${hero.mins % 60}m` : ""}</div>
                 </div>
               </button>
             )}
-            <Row title="Movies" items={movies} onOpen={openDetail} />
-            <Row title="TV Shows" items={shows} onOpen={openDetail} />
+            <Row title={t("tv.movies")} items={movies} onOpen={openDetail} />
+            <Row title={t("tv.tvShows")} items={shows} onOpen={openDetail} />
           </div>
         )}
       </div>

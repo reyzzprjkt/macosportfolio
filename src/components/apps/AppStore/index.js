@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Star } from "lucide-react";
 import { useStore } from "@/store/useStore";
+import { useT } from "@/lib/i18n";
 import Avatar from "@/components/Avatar";
 import { ACCOUNT_EMAIL } from "@/constants/data";
 import {
@@ -43,6 +44,7 @@ const Stars = ({ n, className = "w-3.5 h-3.5" }) => (
    (re)opens the product page — the store apps aren't actual binaries
    on this simulated Mac, so the product page is where "opening" lands. */
 function GetButton({ app, onOpen }) {
+  const t = useT();
   const installed = useStore((s) => s.storeState.installed.includes(app.id));
   const hasUpdate = useStore((s) => s.storeState.updates.includes(app.id));
   const storeInstall = useStore((s) => s.storeInstall);
@@ -70,7 +72,7 @@ function GetButton({ app, onOpen }) {
   if (prog !== null) {
     const R = 9, C = 2 * Math.PI * R;
     return (
-      <span className="w-10 grid place-items-center shrink-0" aria-label="Installing">
+      <span className="w-10 grid place-items-center shrink-0" aria-label={t("store.installing")}>
         <svg width="22" height="22" viewBox="0 0 24 24" className="-rotate-90">
           <circle cx="12" cy="12" r={R} fill="none" strokeWidth="2.5" className="stroke-black/10 dark:stroke-white/15" />
           <circle cx="12" cy="12" r={R} fill="none" strokeWidth="2.5" strokeLinecap="round"
@@ -80,9 +82,9 @@ function GetButton({ app, onOpen }) {
     );
   }
   const cls = "px-4 py-1 rounded-full bg-black/[0.06] dark:bg-white/10 text-[#0A84FF] text-xs font-bold tracking-wide shrink-0 min-w-[52px]";
-  if (hasUpdate) return <button onClick={start} className={cls}>UPDATE</button>;
-  if (installed) return <button onClick={(e) => { e.stopPropagation(); onOpen && onOpen(app.id); }} className={cls}>OPEN</button>;
-  return <button onClick={start} className={cls}>{app.price === "Gratis" ? "GET" : app.price}</button>;
+  if (hasUpdate) return <button onClick={start} className={cls}>{t("store.update")}</button>;
+  if (installed) return <button onClick={(e) => { e.stopPropagation(); onOpen && onOpen(app.id); }} className={cls}>{t("store.open")}</button>;
+  return <button onClick={start} className={cls}>{app.price === "Gratis" ? t("store.get") : app.price}</button>;
 }
 
 /* One app row (icon · name · subtitle · GET pill), optionally ranked. */
@@ -127,13 +129,23 @@ function StoryCard({ eyebrow, headline, sub, app, big, onOpen }) {
 /* One real App Store screenshot (official artwork, downloaded into
    public/appstore/shots/ — see appStoreCatalog.js). */
 function RealShot({ app, src }) {
+  const t = useT();
   return (
-    <img src={src} alt={`${app.name} screenshot`} draggable={false}
+    <img src={src} alt={t("store.screenshot", { name: app.name })} draggable={false}
       className="w-[290px] h-[181px] shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-black/[0.05] dark:ring-white/[0.06] select-none bg-neutral-200 dark:bg-neutral-800" />
   );
 }
 
+/* Sidebar section labels live in catalog.js as content data; translate
+   them here by section id so the catalog stays untouched. */
+const SECTION_KEYS = {
+  discover: "store.secDiscover", arcade: "store.secArcade", create: "store.secCreate",
+  work: "store.secWork", play: "store.secPlay", develop: "store.secDevelop",
+  categories: "store.secCategories", updates: "store.secUpdates",
+};
+
 export function AppStore() {
+  const t = useT();
   const [section, setSection] = useState("discover"); // discover|arcade|create|work|play|develop|categories|updates|all|cat:<name>
   const [detailId, setDetailId] = useState(null);
   const [query, setQuery] = useState("");
@@ -181,24 +193,24 @@ export function AppStore() {
         {STORE_STORIES.map((s) => <StoryCard key={s.appId} {...s} app={storeAppById(s.appId)} onOpen={openDetail} />)}
       </div>
       <div className="flex items-baseline justify-between mt-7 mb-1">
-        <h3 className="text-[17px] font-bold">Best New Apps and Updates</h3>
-        <button onClick={() => setSection("all")} className="text-sm text-[#0A84FF]">See All</button>
+        <h3 className="text-[17px] font-bold">{t("store.bestNew")}</h3>
+        <button onClick={() => setSection("all")} className="text-sm text-[#0A84FF]">{t("store.seeAll")}</button>
       </div>
       <div className="grid grid-cols-2 gap-x-7 max-[760px]:grid-cols-1">
         {STORE_BEST_NEW.map((id) => storeAppById(id)).map((a, i, arr) => (
           <AppRow key={a.id} app={a} onOpen={openDetail} last={i >= arr.length - 2} />
         ))}
       </div>
-      <h3 className="text-[17px] font-bold mt-7 mb-1">Top Charts</h3>
+      <h3 className="text-[17px] font-bold mt-7 mb-1">{t("store.topCharts")}</h3>
       <div className="grid grid-cols-2 gap-x-7 max-[760px]:grid-cols-1">
         <div>
-          <div className="text-xs font-semibold opacity-50 pt-1">TOP FREE</div>
+          <div className="text-xs font-semibold opacity-50 pt-1">{t("store.topFree")}</div>
           {[...STORE_APPS].filter((a) => a.price === "Gratis")
             .sort((a, b) => parseFloat(b.ratingsCount) - parseFloat(a.ratingsCount)).slice(0, 3)
             .map((a, i, arr) => <AppRow key={a.id} app={a} rank={i + 1} onOpen={openDetail} last={i === arr.length - 1} />)}
         </div>
         <div>
-          <div className="text-xs font-semibold opacity-50 pt-1">TOP PAID</div>
+          <div className="text-xs font-semibold opacity-50 pt-1">{t("store.topPaid")}</div>
           {[...STORE_APPS].filter((a) => a.price !== "Gratis")
             .sort((a, b) => b.rating - a.rating).slice(0, 3)
             .map((a, i, arr) => <AppRow key={a.id} app={a} rank={i + 1} onOpen={openDetail} last={i === arr.length - 1} />)}
@@ -207,25 +219,25 @@ export function AppStore() {
     </div>
   );
 
-  const sectionLabel = STORE_SECTIONS.find((s) => s.id === section)?.label;
+  const sectionLabel = SECTION_KEYS[section] ? t(SECTION_KEYS[section]) : STORE_SECTIONS.find((s) => s.id === section)?.label;
   const sectionView = (
     <div>
       <h3 className="text-[22px] font-bold mb-1">{sectionLabel}</h3>
-      <div className="text-xs font-semibold opacity-50 mb-1">TOP CHARTS</div>
+      <div className="text-xs font-semibold opacity-50 mb-1">{t("store.topChartsCaps")}</div>
       {renderRows([...storeAppsBySection(section)].sort((a, b) => b.rating - a.rating), true)}
     </div>
   );
 
   const categoriesView = (
     <div>
-      <h3 className="text-[22px] font-bold mb-2">Categories</h3>
+      <h3 className="text-[22px] font-bold mb-2">{t("store.secCategories")}</h3>
       {STORE_CATEGORIES.map((c, i) => (
         <button key={c.name} onClick={() => { setSection(`cat:${c.name}`); setDetailId(null); }}
           className={`flex items-center gap-3 w-full text-left py-3 ${i < STORE_CATEGORIES.length - 1 ? "border-b border-black/5 dark:border-white/5" : ""}`}>
           <span className="w-10 h-10 rounded-[10px] bg-[#0A84FF]/10 text-[#0A84FF] grid place-items-center"><c.G className="w-5 h-5" /></span>
           <span className="flex-1">
             <span className="block font-medium">{c.name}</span>
-            <span className="block text-xs opacity-60">{c.count} Apps</span>
+            <span className="block text-xs opacity-60">{t("store.appsCount", { count: c.count })}</span>
           </span>
           <ChevronRight className="w-4 h-4 opacity-40" />
         </button>
@@ -236,7 +248,7 @@ export function AppStore() {
   const categoryView = (name) => (
     <div>
       <h3 className="text-[22px] font-bold mb-1">{name}</h3>
-      <div className="text-xs font-semibold opacity-50 mb-1">{storeAppsByCategory(name).length} APPS</div>
+      <div className="text-xs font-semibold opacity-50 mb-1">{t("store.appsCountCaps", { count: storeAppsByCategory(name).length })}</div>
       {renderRows(storeAppsByCategory(name), false)}
     </div>
   );
@@ -246,37 +258,37 @@ export function AppStore() {
   const updatesView = (
     <div>
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-[22px] font-bold">Updates</h3>
+        <h3 className="text-[22px] font-bold">{t("store.secUpdates")}</h3>
         {pendingApps.length > 1 && (
           <button onClick={updateAll} disabled={bulkBusy} className="text-sm text-[#0A84FF] disabled:opacity-40">
-            {bulkBusy ? "Updating…" : "Update All"}
+            {bulkBusy ? t("store.updating") : t("store.updateAll")}
           </button>
         )}
       </div>
       {pendingApps.length > 0 ? (
         <>
-          <p className="text-xs opacity-60 mb-2">{pendingApps.length} update{pendingApps.length > 1 ? "s are" : " is"} ready to install.</p>
+          <p className="text-xs opacity-60 mb-2">{t(pendingApps.length > 1 ? "store.updatesReadyMany" : "store.updatesReadyOne", { count: pendingApps.length })}</p>
           {pendingApps.map((a, i, arr) => (
             <div key={a.id} className={`flex items-center gap-3 py-2.5 ${i < arr.length - 1 ? "border-b border-black/5 dark:border-white/5" : ""}`}>
               <StoreIcon app={a} size={44} radius={10} />
               <span className="flex-1 min-w-0">
                 <span className="block font-medium truncate">{a.name}</span>
-                <span className="block text-xs opacity-60 truncate">Version {a.version} · {a.whatsNew}</span>
+                <span className="block text-xs opacity-60 truncate">{t("store.version", { version: a.version })} · {a.whatsNew}</span>
               </span>
               <GetButton app={a} onOpen={openDetail} />
             </div>
           ))}
         </>
-      ) : <p className="text-sm opacity-60">All apps are up to date.</p>}
+      ) : <p className="text-sm opacity-60">{t("store.allUpToDate")}</p>}
       {updatedApps.length > 0 && (
         <>
-          <div className="text-xs font-semibold opacity-50 mt-6 mb-1">RECENTLY UPDATED</div>
+          <div className="text-xs font-semibold opacity-50 mt-6 mb-1">{t("store.recentlyUpdated")}</div>
           {updatedApps.map((a) => (
             <div key={a.id} className="flex items-center gap-3 py-2.5">
               <StoreIcon app={a} size={44} radius={10} />
               <span className="flex-1 min-w-0">
                 <span className="block font-medium truncate">{a.name}</span>
-                <span className="block text-xs opacity-60">Version {a.version} · Up to date</span>
+                <span className="block text-xs opacity-60">{t("store.version", { version: a.version })} · {t("store.upToDate")}</span>
               </span>
             </div>
           ))}
@@ -287,16 +299,16 @@ export function AppStore() {
 
   const searchView = (
     <div>
-      <h3 className="text-[22px] font-bold mb-1">Results for “{query.trim()}”</h3>
+      <h3 className="text-[22px] font-bold mb-1">{t("store.resultsFor", { query: query.trim() })}</h3>
       {results.length === 0
-        ? <p className="text-sm opacity-60 mt-3">No results. Try an app name, a category, or a developer.</p>
+        ? <p className="text-sm opacity-60 mt-3">{t("store.noResults")}</p>
         : renderRows(results, false)}
     </div>
   );
 
   const allView = (
     <div>
-      <h3 className="text-[22px] font-bold mb-1">All Apps</h3>
+      <h3 className="text-[22px] font-bold mb-1">{t("store.allApps")}</h3>
       {renderRows([...STORE_APPS].sort((a, b) => a.name.localeCompare(b.name)), false)}
     </div>
   );
@@ -307,17 +319,17 @@ export function AppStore() {
     const similar = [...storeAppsByCategory(detail.category), ...storeAppsBySection(detail.section)]
       .filter((a, i, arr) => a.id !== detail.id && arr.findIndex((x) => x.id === a.id) === i).slice(0, 3);
     const stats = [
-      { v: <span className="flex items-center gap-1.5 justify-center">{detail.rating.toFixed(1)} <Stars n={detail.rating} className="w-3 h-3" /></span>, l: `${detail.ratingsCount} Ratings` },
-      { v: detail.age, l: "Age" },
+      { v: <span className="flex items-center gap-1.5 justify-center">{detail.rating.toFixed(1)} <Stars n={detail.rating} className="w-3 h-3" /></span>, l: t("store.ratingsCount", { count: detail.ratingsCount }) },
+      { v: detail.age, l: t("store.age") },
       { v: `#${rankInCategory}`, l: detail.category },
-      { v: <span className="block max-w-[130px] truncate">{detail.developer}</span>, l: "Developer" },
-      { v: detail.language, l: "Language" },
-      { v: detail.size, l: "Size" },
+      { v: <span className="block max-w-[130px] truncate">{detail.developer}</span>, l: t("store.developer") },
+      { v: detail.language, l: t("store.language") },
+      { v: detail.size, l: t("store.size") },
     ];
     return (
       <div>
         <button onClick={() => setDetailId(null)} className="flex items-center gap-0.5 text-[#0A84FF] text-sm mb-4 -ml-1.5 px-1.5 py-0.5 rounded-md hover:bg-black/5 dark:hover:bg-white/10">
-          <ChevronLeft className="w-4 h-4" /> Back
+          <ChevronLeft className="w-4 h-4" /> {t("store.back")}
         </button>
         <div className="flex items-start gap-4">
           <StoreIcon app={detail} size={104} radius={24} />
@@ -341,16 +353,16 @@ export function AppStore() {
         </div>
         <p className="text-sm leading-relaxed opacity-90">{detail.description}</p>
         <div className="flex items-baseline justify-between mt-7 mb-1">
-          <h4 className="text-[15px] font-bold">What&rsquo;s New</h4>
-          <span className="text-xs opacity-50">Version {detail.version}</span>
+          <h4 className="text-[15px] font-bold">{t("store.whatsNew")}</h4>
+          <span className="text-xs opacity-50">{t("store.version", { version: detail.version })}</span>
         </div>
         <p className="text-sm leading-relaxed opacity-90">{detail.whatsNew}</p>
-        <h4 className="text-[15px] font-bold mt-7 mb-2">Ratings &amp; Reviews</h4>
+        <h4 className="text-[15px] font-bold mt-7 mb-2">{t("store.ratingsReviews")}</h4>
         <div className="flex gap-5 max-[760px]:flex-col">
           <div className="text-center shrink-0 px-2">
             <div className="text-[44px] leading-none font-bold">{detail.rating.toFixed(1)}</div>
             <div className="flex justify-center mt-1.5"><Stars n={detail.rating} /></div>
-            <div className="text-xs opacity-55 mt-1">{detail.ratingsCount} Ratings</div>
+            <div className="text-xs opacity-55 mt-1">{t("store.ratingsCount", { count: detail.ratingsCount })}</div>
           </div>
           <div className="flex-1 grid gap-3">
             {detail.reviews.map((r, i) => (
@@ -367,7 +379,7 @@ export function AppStore() {
         </div>
         {similar.length > 0 && (
           <>
-            <h4 className="text-[15px] font-bold mt-7 mb-1">You Might Also Like</h4>
+            <h4 className="text-[15px] font-bold mt-7 mb-1">{t("store.youMightAlsoLike")}</h4>
             {similar.map((a, i) => <AppRow key={a.id} app={a} onOpen={openDetail} last={i === similar.length - 1} />)}
           </>
         )}
@@ -391,7 +403,7 @@ export function AppStore() {
         <div className="p-2.5 pb-1">
           <label className="flex items-center gap-1.5 rounded-lg bg-black/[0.06] dark:bg-white/10 px-2 py-1.5">
             <Search className="w-3.5 h-3.5 opacity-50 shrink-0" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search"
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")}
               className="bg-transparent outline-none text-[13px] w-full placeholder:text-black/40 dark:placeholder:text-white/40" />
           </label>
         </div>
@@ -402,7 +414,7 @@ export function AppStore() {
               <button key={s.id} onClick={() => goSection(s.id)}
                 className={`flex items-center gap-2.5 w-full text-left px-2 py-[5px] rounded-lg text-[13px] ${active ? "bg-black/[0.07] dark:bg-white/10 font-medium" : "hover:bg-black/[0.04] dark:hover:bg-white/5"}`}>
                 <s.G className="w-[18px] h-[18px] text-[#0A84FF] shrink-0" strokeWidth={1.9} />
-                <span className="flex-1">{s.label}</span>
+                <span className="flex-1">{SECTION_KEYS[s.id] ? t(SECTION_KEYS[s.id]) : s.label}</span>
                 {s.id === "updates" && pending.length > 0 && (
                   <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF3B30] text-white text-[11px] font-semibold grid place-items-center">{pending.length}</span>
                 )}

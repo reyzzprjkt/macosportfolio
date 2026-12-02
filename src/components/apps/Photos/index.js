@@ -7,6 +7,7 @@ import {
 import { PROJECTS, WALLPAPERS } from "@/constants/data";
 import { useStore } from "@/store/useStore";
 import { open } from "../shared";
+import { useT } from "@/lib/i18n";
 
 /* ================= Photos — Tahoe Library view =================
    Floating rounded sidebar card (same treatment as Settings), a grid of
@@ -71,6 +72,7 @@ const PHOTO_ALBUMS = (() => {
 })();
 const PHOTO_ZOOMS = [96, 132, 176, 232]; // grid minmax px per zoom step
 const PHOTO_MODES = ["Years", "Months", "Days", "All Photos"];
+const PHOTO_MODE_KEYS = { Years: "photos.years", Months: "photos.months", Days: "photos.days", "All Photos": "photos.allPhotos" };
 /* "May 31 – Jun 6, 2026"-style range label for a set of photos. */
 function photoRangeLabel(items) {
   if (!items.length) return "";
@@ -82,6 +84,7 @@ function photoRangeLabel(items) {
   return `${a.format("MMM D, YYYY")} – ${b.format("MMM D, YYYY")}`;
 }
 export function Photos() {
+  const t = useT();
   const set = useStore((s) => s.set);
   const favsArr = useStore((s) => s.photoFavs);
   const favs = useMemo(() => new Set(favsArr || []), [favsArr]);
@@ -110,17 +113,17 @@ export function Photos() {
   /* Resolve the current sidebar selection into a titled, filtered view. */
   const view = (() => {
     switch (section.type) {
-      case "favorites": return { title: "Favorites", items: sorted.filter((p) => favs.has(p.id)), empty: { icon: Heart, title: "No Favorites", sub: "Tap the heart on a photo to add it here." } };
-      case "recent": { const it = sorted.slice(0, 8); return { title: "Recently Saved", items: it, sub: photoRangeLabel(it) }; }
-      case "map": return { title: "Map", items: sorted, sub: "Jombang, Jawa Timur" };
-      case "screenshots": return { title: "Screenshots", items: sorted.filter((p) => p.kind === "screenshot"), empty: { icon: Camera, title: "No Screenshots", sub: "Screenshots you take appear here." } };
-      case "people": return { title: "People & Pets", items: sorted.filter((p) => p.people), sub: "Rizqi & Family", empty: { icon: Users, title: "No People Found", sub: "Photos with faces appear here." } };
-      case "deleted": return { title: "Recently Deleted", items: [], locked: { title: "Recently Deleted is Empty", sub: "Photos and videos you delete stay here for 30 days." } };
-      case "hidden": return { title: "Hidden", items: [], locked: { title: "Hidden Album is Locked", sub: "Your hidden photos and videos are protected." } };
+      case "favorites": return { title: t("photos.favorites"), items: sorted.filter((p) => favs.has(p.id)), empty: { icon: Heart, title: t("photos.noFavoritesTitle"), sub: t("photos.noFavoritesSub") } };
+      case "recent": { const it = sorted.slice(0, 8); return { title: t("photos.recentlySaved"), items: it, sub: photoRangeLabel(it) }; }
+      case "map": return { title: t("photos.map"), items: sorted, sub: "Jombang, Jawa Timur" };
+      case "screenshots": return { title: t("photos.screenshots"), items: sorted.filter((p) => p.kind === "screenshot"), empty: { icon: Camera, title: t("photos.noScreenshotsTitle"), sub: t("photos.noScreenshotsSub") } };
+      case "people": return { title: t("photos.peoplePets"), items: sorted.filter((p) => p.people), sub: "Rizqi & Family", empty: { icon: Users, title: t("photos.noPeopleTitle"), sub: t("photos.noPeopleSub") } };
+      case "deleted": return { title: t("photos.recentlyDeleted"), items: [], locked: { title: t("photos.deletedLockedTitle"), sub: t("photos.deletedLockedSub") } };
+      case "hidden": return { title: t("photos.hidden"), items: [], locked: { title: t("photos.hiddenLockedTitle"), sub: t("photos.hiddenLockedSub") } };
       case "album": { const it = sorted.filter((p) => p.album === section.album); return { title: section.album, items: it, sub: photoRangeLabel(it) }; }
-      case "collections": return { title: "Collections", items: sorted, sub: `${PHOTO_ALBUMS.length} Albums · ${sorted.length} Photos` };
-      case "albums": return { title: "Albums", items: sorted, sub: `${PHOTO_ALBUMS.length} Albums` };
-      default: return { title: "Library", items: sorted, sub: photoRangeLabel(sorted) };
+      case "collections": return { title: t("photos.collections"), items: sorted, sub: t("photos.collectionsSub", { albums: PHOTO_ALBUMS.length, count: sorted.length }) };
+      case "albums": return { title: t("photos.albums"), items: sorted, sub: t("photos.albumsSub", { albums: PHOTO_ALBUMS.length }) };
+      default: return { title: t("photos.library"), items: sorted, sub: photoRangeLabel(sorted) };
     }
   })();
   const items = view.items;
@@ -136,10 +139,10 @@ export function Photos() {
         <div className="flex items-center gap-2 px-3 py-2 shrink-0">
           <button onClick={() => setViewing(null)} className="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[13px]"><ChevronLeft size={15} /> {view.title}</button>
           <div className="flex-1" />
-          <button onClick={() => prev && setViewing(prev)} disabled={!prev} title="Previous" className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"><ChevronLeft size={17} /></button>
-          <button onClick={() => next && setViewing(next)} disabled={!next} title="Next" className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"><ChevronRight size={17} /></button>
-          <button onClick={() => toggleFav(p.id)} title="Favorite" className={`p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 ${favs.has(p.id) ? "text-rose-500" : "opacity-70"}`}><Heart size={17} fill={favs.has(p.id) ? "currentColor" : "none"} /></button>
-          {(p.wallpaperId || p.src) && <button onClick={() => set({ wallpaper: p.wallpaperId || p.src })} className="px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs">Set as Wallpaper</button>}
+          <button onClick={() => prev && setViewing(prev)} disabled={!prev} title={t("photos.previous")} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"><ChevronLeft size={17} /></button>
+          <button onClick={() => next && setViewing(next)} disabled={!next} title={t("photos.next")} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"><ChevronRight size={17} /></button>
+          <button onClick={() => toggleFav(p.id)} title={t("photos.favorite")} className={`p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 ${favs.has(p.id) ? "text-rose-500" : "opacity-70"}`}><Heart size={17} fill={favs.has(p.id) ? "currentColor" : "none"} /></button>
+          {(p.wallpaperId || p.src) && <button onClick={() => set({ wallpaper: p.wallpaperId || p.src })} className="px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs">{t("photos.setWallpaper")}</button>}
         </div>
         {p.src
           ? <div className="flex-1 min-h-0 m-3 mt-0 rounded-xl shadow-lg overflow-hidden bg-black/85"><img src={p.src} alt={p.name} draggable={false} className="block w-full h-full object-contain" /></div>
@@ -177,11 +180,11 @@ export function Photos() {
 
   const Thumb = (p) => (
     <div key={p.id} className="min-w-0">
-      <div onClick={() => setSel(p.id)} onDoubleClick={() => setViewing(p)} title={`${p.name} — double-click to open`}
+      <div onClick={() => setSel(p.id)} onDoubleClick={() => setViewing(p)} title={t("photos.openHint", { name: p.name })}
         className="relative w-full rounded-[10px] overflow-hidden group shadow-sm cursor-pointer"
         style={{ background: p.css, aspectRatio: square ? "1 / 1" : "4 / 3", boxShadow: sel === p.id ? "0 0 0 2.5px var(--accent, #0A84FF)" : undefined }}>
         {p.src && <img src={p.src} alt={p.name} draggable={false} className="absolute inset-0 w-full h-full object-cover" />}
-        <span onClick={(e) => { e.stopPropagation(); toggleFav(p.id); }} title="Favorite"
+        <span onClick={(e) => { e.stopPropagation(); toggleFav(p.id); }} title={t("photos.favorite")}
           className={`absolute top-1.5 left-1.5 w-[20px] h-[20px] rounded-full bg-white/85 shadow grid place-items-center transition-opacity ${favs.has(p.id) ? "opacity-100 text-rose-500" : "text-neutral-500 opacity-0 group-hover:opacity-100"}`}>
           <Heart size={11} fill={favs.has(p.id) ? "currentColor" : "none"} />
         </span>
@@ -199,18 +202,18 @@ export function Photos() {
     <div className="flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
       <aside className="w-[216px] max-[640px]:w-[152px] shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
         <div className="overflow-y-auto p-2 flex-1">
-          <Row icon={Images} label="Library" active={section.type === "library"} onClick={() => go({ type: "library" })} />
-          <Row icon={Layers} label="Collections" active={section.type === "collections"} onClick={() => go({ type: "collections" })} />
-          <GroupLabel>Pinned</GroupLabel>
-          <Row icon={Heart} label="Favorites" active={section.type === "favorites"} onClick={() => go({ type: "favorites" })} />
-          <Row icon={History} label="Recently Saved" active={section.type === "recent"} onClick={() => go({ type: "recent" })} />
-          <Row icon={MapIcon} label="Map" active={section.type === "map"} onClick={() => go({ type: "map" })} />
-          <Row icon={Camera} label="Screenshots" active={section.type === "screenshots"} onClick={() => go({ type: "screenshots" })} />
-          <Row icon={Users} label="People & Pets" active={section.type === "people"} onClick={() => go({ type: "people" })} />
-          <Row icon={Trash2} label="Recently Deleted" lock active={section.type === "deleted"} onClick={() => go({ type: "deleted" })} />
-          <Row icon={EyeOff} label="Hidden" lock active={section.type === "hidden"} onClick={() => go({ type: "hidden" })} />
-          <GroupLabel>Albums</GroupLabel>
-          <Row icon={LayoutGrid} label="All Albums" active={section.type === "albums"} onClick={() => go({ type: "albums" })} />
+          <Row icon={Images} label={t("photos.library")} active={section.type === "library"} onClick={() => go({ type: "library" })} />
+          <Row icon={Layers} label={t("photos.collections")} active={section.type === "collections"} onClick={() => go({ type: "collections" })} />
+          <GroupLabel>{t("photos.pinned")}</GroupLabel>
+          <Row icon={Heart} label={t("photos.favorites")} active={section.type === "favorites"} onClick={() => go({ type: "favorites" })} />
+          <Row icon={History} label={t("photos.recentlySaved")} active={section.type === "recent"} onClick={() => go({ type: "recent" })} />
+          <Row icon={MapIcon} label={t("photos.map")} active={section.type === "map"} onClick={() => go({ type: "map" })} />
+          <Row icon={Camera} label={t("photos.screenshots")} active={section.type === "screenshots"} onClick={() => go({ type: "screenshots" })} />
+          <Row icon={Users} label={t("photos.peoplePets")} active={section.type === "people"} onClick={() => go({ type: "people" })} />
+          <Row icon={Trash2} label={t("photos.recentlyDeleted")} lock active={section.type === "deleted"} onClick={() => go({ type: "deleted" })} />
+          <Row icon={EyeOff} label={t("photos.hidden")} lock active={section.type === "hidden"} onClick={() => go({ type: "hidden" })} />
+          <GroupLabel>{t("photos.albums")}</GroupLabel>
+          <Row icon={LayoutGrid} label={t("photos.allAlbums")} active={section.type === "albums"} onClick={() => go({ type: "albums" })} />
           {PHOTO_ALBUMS.map((a) => (
             <Row key={a.name} label={a.name} thumb={a.cover} thumbSrc={a.coverSrc} active={section.type === "album" && section.album === a.name} onClick={() => go({ type: "album", album: a.name })} />
           ))}
@@ -224,21 +227,21 @@ export function Photos() {
             <h2 className="text-[22px] leading-6 font-bold truncate">{view.title}</h2>
             <div className="text-[13px] opacity-55 truncate">{view.sub || photoRangeLabel(items)}</div>
           </div>
-          <button onClick={() => setSquare(!square)} title="Toggle aspect ratio" className={`${capsule} px-2.5 hover:bg-neutral-700 dark:hover:bg-neutral-600`}><RectangleHorizontal size={15} /></button>
+          <button onClick={() => setSquare(!square)} title={t("photos.toggleAspect")} className={`${capsule} px-2.5 hover:bg-neutral-700 dark:hover:bg-neutral-600`}><RectangleHorizontal size={15} /></button>
           <div className={capsule}>
-            <button onClick={() => setZoom((z) => Math.max(0, z - 1))} disabled={zoom === 0} title="Zoom out" className="pl-3 pr-2 h-full grid place-items-center disabled:opacity-35"><Minus size={15} /></button>
+            <button onClick={() => setZoom((z) => Math.max(0, z - 1))} disabled={zoom === 0} title={t("photos.zoomOut")} className="pl-3 pr-2 h-full grid place-items-center disabled:opacity-35"><Minus size={15} /></button>
             <span className="w-px h-4 bg-white/25" />
-            <button onClick={() => setZoom((z) => Math.min(PHOTO_ZOOMS.length - 1, z + 1))} disabled={zoom === PHOTO_ZOOMS.length - 1} title="Zoom in" className="pr-3 pl-2 h-full grid place-items-center disabled:opacity-35"><Plus size={15} /></button>
+            <button onClick={() => setZoom((z) => Math.min(PHOTO_ZOOMS.length - 1, z + 1))} disabled={zoom === PHOTO_ZOOMS.length - 1} title={t("photos.zoomIn")} className="pr-3 pl-2 h-full grid place-items-center disabled:opacity-35"><Plus size={15} /></button>
           </div>
           <div className="relative shrink-0">
-            <button onClick={() => setModeOpen((o) => !o)} className={`${capsule} px-3 gap-1 text-[13px] font-medium hover:bg-neutral-700 dark:hover:bg-neutral-600`}>{mode}<ChevronDown size={13} /></button>
+            <button onClick={() => setModeOpen((o) => !o)} className={`${capsule} px-3 gap-1 text-[13px] font-medium hover:bg-neutral-700 dark:hover:bg-neutral-600`}>{t(PHOTO_MODE_KEYS[mode])}<ChevronDown size={13} /></button>
             {modeOpen && (
               <>
                 <button aria-hidden className="fixed inset-0 z-30 cursor-default" onClick={() => setModeOpen(false)} />
                 <div className="absolute right-0 top-10 z-40 w-44 rounded-xl bg-white dark:bg-neutral-800 shadow-xl ring-1 ring-black/10 dark:ring-white/10 p-1 text-[13px] text-neutral-800 dark:text-neutral-100">
                   {PHOTO_MODES.map((m) => (
                     <button key={m} onClick={() => { setMode(m); setModeOpen(false); }} className="flex items-center w-full px-2 py-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-left">
-                      <span className="w-5 shrink-0">{mode === m && <Check size={13} />}</span>{m}
+                      <span className="w-5 shrink-0">{mode === m && <Check size={13} />}</span>{t(PHOTO_MODE_KEYS[m])}
                     </button>
                   ))}
                 </div>
@@ -260,15 +263,15 @@ export function Photos() {
                 <button key={a.name} onClick={() => go({ type: "album", album: a.name })} className="text-left min-w-0 group">
                   <span className="relative block w-full rounded-[12px] overflow-hidden shadow-sm ring-1 ring-black/[0.04] group-hover:shadow-md transition-shadow" style={{ background: a.cover, aspectRatio: "4 / 3" }}>{a.coverSrc && <img src={a.coverSrc} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />}</span>
                   <span className="block mt-1.5 text-[13px] font-medium truncate">{a.name}</span>
-                  <span className="block text-[12px] opacity-50">{a.count} Photos</span>
+                  <span className="block text-[12px] opacity-50">{t("photos.countPhotos", { count: a.count })}</span>
                 </button>
               ))}
             </div>
           ) : items.length === 0 ? (
             <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center gap-1.5 opacity-70">
               {view.empty && <view.empty.icon size={34} className="opacity-40 mb-1" />}
-              <div className="text-[15px] font-semibold">{view.empty ? view.empty.title : "No Photos"}</div>
-              <p className="text-[13px] opacity-60 max-w-[260px]">{view.empty ? view.empty.sub : "Nothing here yet."}</p>
+              <div className="text-[15px] font-semibold">{view.empty ? view.empty.title : t("photos.noPhotos")}</div>
+              <p className="text-[13px] opacity-60 max-w-[260px]">{view.empty ? view.empty.sub : t("photos.nothingHere")}</p>
             </div>
           ) : (
             groups.map((g) => (

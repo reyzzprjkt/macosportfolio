@@ -8,10 +8,12 @@ import { folderFilter } from "@/constants/data";
 import { HOME_PATH, nodeAt, walkFiles, TAG_COLORS } from "@/constants/fs";
 import { useStore } from "@/store/useStore";
 import { open, fmtDate, fileIcon } from "../shared";
+import { useT } from "@/lib/i18n";
 
 /* ================= Finder — a real little Finder over a virtual FS ================= */
 const F_HOME = { type: "dir", root: "fs", path: HOME_PATH };
 export function Finder() {
+  const t = useT();
   /* The file system lives in the shared store: Finder, Terminal and every
      other window read/write the same trees, and changes persist (localStorage). */
   const fsTree = useStore((s) => s.fsRoot);
@@ -55,7 +57,7 @@ export function Finder() {
   const loc = hist[hi];
   const rootNode = loc.root === "icloud" ? icloudTree : fsTree;
   const curNode = loc.type === "dir" ? nodeAt(rootNode, loc.path) : null;
-  const curName = loc.type === "dir" ? (loc.path.length === 0 ? rootNode.n : loc.path[loc.path.length - 1]) : loc.type === "recents" ? "Recents" : loc.type === "airdrop" ? "AirDrop" : "Tag";
+  const curName = loc.type === "dir" ? (loc.path.length === 0 ? rootNode.n : loc.path[loc.path.length - 1]) : loc.type === "recents" ? t("common.recents") : loc.type === "airdrop" ? t("finder.airdrop") : t("finder.tag");
 
   const keyOf = (path) => path.join("/");
   const treeOf = (root) => (root === "icloud" ? icloudTree : fsTree);
@@ -166,8 +168,8 @@ export function Finder() {
     if (loc.type !== "dir" || !curNode || query.trim()) return;
     const root = loc.root || "fs";
     const taken = new Set((curNode.kids || []).map((k) => k.n));
-    let name = "untitled folder";
-    for (let i = 2; taken.has(name); i++) name = `untitled folder ${i}`;
+    let name = t("finder.untitledFolder");
+    for (let i = 2; taken.has(name); i++) name = `${t("finder.untitledFolder")} ${i}`;
     if (!fsCreate(root, loc.path, { n: name, t: "dir", mod: dayjs().format("YYYY-MM-DD"), kids: [] })) return;
     const p = [...loc.path, name];
     setSel(keyOf(p)); setRenaming(keyOf(p)); setRenameVal(name); setFreshKey(keyOf(p));
@@ -222,7 +224,7 @@ export function Finder() {
   };
   const isDir = (root, path) => loc.type === "dir" && loc.root === root && keyOf(loc.path) === keyOf(path);
 
-  const crumbs = loc.type === "dir" ? (loc.root === "icloud" ? ["iCloud Drive", ...loc.path] : loc.path.length === 0 ? ["Macintosh HD"] : loc.path) : [curName];
+  const crumbs = loc.type === "dir" ? (loc.root === "icloud" ? [t("common.icloudDrive"), ...loc.path] : loc.path.length === 0 ? [t("common.macintoshHD")] : loc.path) : [curName];
 
   return (
     <div ref={boxRef} className="relative flex h-full text-sm overflow-hidden bg-[#f5f5f7] dark:bg-[#1e1e1e]" onClick={() => menu && setMenu(null)} onContextMenu={(e) => onCtx(e, null)}>
@@ -231,20 +233,20 @@ export function Finder() {
           a stock macOS sidebar. Scroll is clipped to the card. */}
       <aside className="w-52 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col select-none">
         <div className="overflow-y-auto p-2.5 flex-1">
-        {sideBtn("Recents", <RotateCw size={15} />, loc.type === "recents", () => navigate({ type: "recents", root: "fs", path: [] }))}
-        <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">Favorites</div>
-        {sideBtn("Applications", <LayoutGrid size={15} />, isDir("fs", [...HOME_PATH, "Applications"]), () => goDir("fs", [...HOME_PATH, "Applications"]), { root: "fs", path: [...HOME_PATH, "Applications"] })}
-        {sideBtn("Desktop", <FolderOpen size={15} />, isDir("fs", [...HOME_PATH, "Desktop"]), () => goDir("fs", [...HOME_PATH, "Desktop"]), { root: "fs", path: [...HOME_PATH, "Desktop"] })}
-        {sideBtn("Documents", <FolderOpen size={15} />, isDir("fs", [...HOME_PATH, "Documents"]), () => goDir("fs", [...HOME_PATH, "Documents"]), { root: "fs", path: [...HOME_PATH, "Documents"] })}
-        {sideBtn("Downloads", <ChevronDown size={15} />, isDir("fs", [...HOME_PATH, "Downloads"]), () => goDir("fs", [...HOME_PATH, "Downloads"]), { root: "fs", path: [...HOME_PATH, "Downloads"] })}
-        {sideBtn("Projects", <FolderOpen size={15} />, isDir("fs", [...HOME_PATH, "Projects"]), () => goDir("fs", [...HOME_PATH, "Projects"]), { root: "fs", path: [...HOME_PATH, "Projects"] })}
-        <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">Locations</div>
-        {sideBtn("iCloud Drive", <CloudSun size={15} />, loc.root === "icloud", () => goDir("icloud", []), { root: "icloud", path: [] })}
+        {sideBtn(t("common.recents"), <RotateCw size={15} />, loc.type === "recents", () => navigate({ type: "recents", root: "fs", path: [] }))}
+        <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">{t("finder.favorites")}</div>
+        {sideBtn(t("common.applications"), <LayoutGrid size={15} />, isDir("fs", [...HOME_PATH, "Applications"]), () => goDir("fs", [...HOME_PATH, "Applications"]), { root: "fs", path: [...HOME_PATH, "Applications"] })}
+        {sideBtn(t("common.desktop"), <FolderOpen size={15} />, isDir("fs", [...HOME_PATH, "Desktop"]), () => goDir("fs", [...HOME_PATH, "Desktop"]), { root: "fs", path: [...HOME_PATH, "Desktop"] })}
+        {sideBtn(t("common.documents"), <FolderOpen size={15} />, isDir("fs", [...HOME_PATH, "Documents"]), () => goDir("fs", [...HOME_PATH, "Documents"]), { root: "fs", path: [...HOME_PATH, "Documents"] })}
+        {sideBtn(t("common.downloads"), <ChevronDown size={15} />, isDir("fs", [...HOME_PATH, "Downloads"]), () => goDir("fs", [...HOME_PATH, "Downloads"]), { root: "fs", path: [...HOME_PATH, "Downloads"] })}
+        {sideBtn(t("finder.projects"), <FolderOpen size={15} />, isDir("fs", [...HOME_PATH, "Projects"]), () => goDir("fs", [...HOME_PATH, "Projects"]), { root: "fs", path: [...HOME_PATH, "Projects"] })}
+        <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">{t("finder.locations")}</div>
+        {sideBtn(t("common.icloudDrive"), <CloudSun size={15} />, loc.root === "icloud", () => goDir("icloud", []), { root: "icloud", path: [] })}
         {sideBtn("rizqi", <Home size={15} />, isDir("fs", HOME_PATH), () => goDir("fs", HOME_PATH), { root: "fs", path: HOME_PATH })}
-        {sideBtn("Macintosh HD", <img src="/icons/harddisk.svg" alt="" className="w-4 h-4" draggable={false} />, isDir("fs", []), () => goDir("fs", []), { root: "fs", path: [] })}
-        {sideBtn("AirDrop", <Share size={15} />, loc.type === "airdrop", () => navigate({ type: "airdrop", root: "fs", path: [] }))}
-        {sideBtn("Trash", <Trash2 size={15} />, false, () => open("trash"))}
-        <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">Tags</div>
+        {sideBtn(t("common.macintoshHD"), <img src="/icons/harddisk.svg" alt="" className="w-4 h-4" draggable={false} />, isDir("fs", []), () => goDir("fs", []), { root: "fs", path: [] })}
+        {sideBtn(t("finder.airdrop"), <Share size={15} />, loc.type === "airdrop", () => navigate({ type: "airdrop", root: "fs", path: [] }))}
+        {sideBtn(t("finder.trash"), <Trash2 size={15} />, false, () => open("trash"))}
+        <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">{t("finder.tags")}</div>
         {Object.entries(TAG_COLORS).slice(0, 5).map(([name, hex]) => (
           <button key={name} onClick={() => navigate({ type: "tag", root: "fs", path: [], tag: name })}
             style={{ paddingTop: sb.py, paddingBottom: sb.py, fontSize: sb.font }}
@@ -252,7 +254,7 @@ export function Finder() {
             <span className="w-3 h-3 rounded-full shrink-0" style={{ background: hex }} />{name}
           </button>
         ))}
-        <p className="px-2 pt-4 text-[10px] leading-relaxed opacity-40">Rizqi&apos;s files live here — About Me, projects, résumé &amp; more, as real files.</p>
+        <p className="px-2 pt-4 text-[10px] leading-relaxed opacity-40">{t("finder.sidebarNote")}</p>
         </div>
       </aside>
 
@@ -262,25 +264,25 @@ export function Finder() {
             pill view switcher, sort pill, search pill. */}
         <div className="flex items-center gap-2.5 px-3 py-2 border-b border-black/[0.07] dark:border-white/[0.07] shrink-0">
           <div className="flex items-center rounded-full bg-black/[0.05] dark:bg-white/10 p-0.5 shrink-0">
-            <button disabled={hi === 0} onClick={() => { setHi(hi - 1); setSel(null); }} className="p-1.5 rounded-full hover:bg-white dark:hover:bg-white/20 disabled:opacity-25 disabled:hover:bg-transparent" title="Back"><ChevronLeft size={16} /></button>
-            <button disabled={hi >= hist.length - 1} onClick={() => { setHi(hi + 1); setSel(null); }} className="p-1.5 rounded-full hover:bg-white dark:hover:bg-white/20 disabled:opacity-25 disabled:hover:bg-transparent" title="Forward"><ChevronRight size={16} /></button>
+            <button disabled={hi === 0} onClick={() => { setHi(hi - 1); setSel(null); }} className="p-1.5 rounded-full hover:bg-white dark:hover:bg-white/20 disabled:opacity-25 disabled:hover:bg-transparent" title={t("finder.back")}><ChevronLeft size={16} /></button>
+            <button disabled={hi >= hist.length - 1} onClick={() => { setHi(hi + 1); setSel(null); }} className="p-1.5 rounded-full hover:bg-white dark:hover:bg-white/20 disabled:opacity-25 disabled:hover:bg-transparent" title={t("finder.forward")}><ChevronRight size={16} /></button>
           </div>
-          <div className="font-semibold text-[15px] truncate mr-1">{searchResults ? `Searching “${curName}”` : curName}</div>
+          <div className="font-semibold text-[15px] truncate mr-1">{searchResults ? t("finder.searching", { name: curName }) : curName}</div>
           <div className="flex-1" />
           <div className="hidden md:flex items-center rounded-full bg-black/[0.05] dark:bg-white/10 p-0.5 text-neutral-500 dark:text-neutral-300">
             {[[LayoutGrid, "icon"], [ListIcon, "list"], [Columns3, "column"], [Images, "gallery"]].map(([Icon, v]) => (
-              <button key={v} title={v[0].toUpperCase() + v.slice(1)} onClick={() => setView(v)} className={`px-2.5 py-1 rounded-full ${view === v ? "bg-white dark:bg-white/25 shadow-sm text-neutral-800 dark:text-white" : "hover:bg-black/5 dark:hover:bg-white/5"}`}><Icon size={15} /></button>
+              <button key={v} title={t({ icon: "finder.viewIcon", list: "finder.viewList", column: "finder.viewColumn", gallery: "finder.viewGallery" }[v])} onClick={() => setView(v)} className={`px-2.5 py-1 rounded-full ${view === v ? "bg-white dark:bg-white/25 shadow-sm text-neutral-800 dark:text-white" : "hover:bg-black/5 dark:hover:bg-white/5"}`}><Icon size={15} /></button>
             ))}
           </div>
           <div className="relative hidden lg:block shrink-0">
-            <select value={sort.key} onChange={(e) => setSort({ key: e.target.value, dir: 1 })} className="appearance-none bg-black/[0.05] dark:bg-white/10 rounded-full text-xs pl-3 pr-7 py-1.5 outline-none cursor-pointer" title="Sort by">
-              <option value="name">Name</option><option value="date">Date</option><option value="size">Size</option><option value="kind">Kind</option>
+            <select value={sort.key} onChange={(e) => setSort({ key: e.target.value, dir: 1 })} className="appearance-none bg-black/[0.05] dark:bg-white/10 rounded-full text-xs pl-3 pr-7 py-1.5 outline-none cursor-pointer" title={t("finder.sortBy")}>
+              <option value="name">{t("finder.name")}</option><option value="date">{t("finder.date")}</option><option value="size">{t("finder.size")}</option><option value="kind">{t("finder.kind")}</option>
             </select>
             <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
           </div>
           <label className="flex items-center gap-1.5 bg-black/[0.05] dark:bg-white/10 rounded-full px-3 py-1.5 w-44">
             <Search size={13} className="opacity-50 shrink-0" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="bg-transparent outline-none w-full text-[13px]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="bg-transparent outline-none w-full text-[13px]" />
             {query && <button onClick={() => setQuery("")}><X size={12} className="opacity-60" /></button>}
           </label>
         </div>
@@ -290,12 +292,12 @@ export function Finder() {
           {loc.type === "airdrop" && (
             <div className="h-full grid place-items-center text-center p-8">
               <div><Share size={44} className="mx-auto opacity-30 mb-3" />
-                <div className="font-medium">AirDrop</div>
-                <p className="opacity-60 mt-1">No people found nearby.<br />AirDrop lets you share instantly with people nearby — on a real Mac, anyway.</p></div>
+                <div className="font-medium">{t("finder.airdrop")}</div>
+                <p className="opacity-60 mt-1">{t("finder.airdropNone")}<br />{t("finder.airdropDesc")}</p></div>
             </div>
           )}
           {loc.type !== "airdrop" && items.length === 0 && (
-            <div className="h-full grid place-items-center opacity-50 p-8 text-center">{searchResults ? `No results for “${query}”` : "This folder is empty."}</div>
+            <div className="h-full grid place-items-center opacity-50 p-8 text-center">{searchResults ? t("finder.noResults", { query }) : t("finder.folderEmpty")}</div>
           )}
 
           {/* Icon view */}
@@ -330,8 +332,8 @@ export function Finder() {
             <table className="w-full text-[13px] border-collapse">
               <thead className="sticky top-0 bg-neutral-100/95 dark:bg-neutral-800/95 text-left text-xs opacity-90 z-10">
                 <tr className="[&>th]:px-3 [&>th]:py-1.5 [&>th]:font-medium [&>th]:border-r [&>th]:border-black/5 dark:[&>th]:border-white/5">
-                  <th>{sortBtn("Name", "name")}</th><th className="w-32">{sortBtn("Date Modified", "date")}</th>
-                  <th className="w-20">{sortBtn("Size", "size")}</th><th className="w-32">{sortBtn("Kind", "kind")}</th>
+                  <th>{sortBtn(t("finder.name"), "name")}</th><th className="w-32">{sortBtn(t("finder.dateModified"), "date")}</th>
+                  <th className="w-20">{sortBtn(t("finder.size"), "size")}</th><th className="w-32">{sortBtn(t("finder.kind"), "kind")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -355,7 +357,7 @@ export function Finder() {
                       {it.node.tag && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: TAG_COLORS[it.node.tag] }} />}</span></td>
                     <td className="px-3 py-[5px] opacity-80">{fmtDate(it.node.mod)}</td>
                     <td className="px-3 py-[5px] opacity-80">{it.node.t === "dir" ? "—" : it.node.size}</td>
-                    <td className="px-3 py-[5px] opacity-80">{it.node.t === "dir" ? "Folder" : it.node.kind}</td>
+                    <td className="px-3 py-[5px] opacity-80">{it.node.t === "dir" ? t("finder.folder") : it.node.kind}</td>
                   </tr>
                 ))}
               </tbody>
@@ -415,10 +417,10 @@ export function Finder() {
                   <div className="w-64 shrink-0 p-4 overflow-auto">
                     <div className="rounded-lg overflow-hidden mb-3">{it.node.css ? <div className="h-36" style={{ background: it.node.css }} /> : <div className="grid place-items-center py-4">{fIcon(it.node, "w-20 h-20")}</div>}</div>
                     <div className="font-semibold text-[13px] break-words">{it.node.n}</div>
-                    <div className="text-xs opacity-60 mt-0.5">{it.node.t === "dir" ? "Folder" : it.node.kind} — {it.node.size || "—"}</div>
-                    <div className="text-xs opacity-60">Modified {fmtDate(it.node.mod)}</div>
+                    <div className="text-xs opacity-60 mt-0.5">{it.node.t === "dir" ? t("finder.folder") : it.node.kind} — {it.node.size || "—"}</div>
+                    <div className="text-xs opacity-60">{t("finder.modified", { date: fmtDate(it.node.mod) })}</div>
                     {it.node.content && <p className="text-xs opacity-75 mt-3 whitespace-pre-wrap line-clamp-[10]">{it.node.content}</p>}
-                    <button onClick={() => openItem(it)} className="mt-3 px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs">Open</button>
+                    <button onClick={() => openItem(it)} className="mt-3 px-3 py-1.5 rounded-lg bg-blue-500 text-white text-xs">{t("finder.open")}</button>
                   </div>
                 );
               })()}
@@ -434,7 +436,7 @@ export function Finder() {
                 className={`flex-1 grid place-items-center p-6 overflow-auto ${zoneOver === "cur" ? "bg-blue-500/5" : ""}`}>
                 {(() => {
                   const it = items.find((x) => keyOf(x.path) === sel) || items[0];
-                  if (!it) return <span className="opacity-50">No items</span>;
+                  if (!it) return <span className="opacity-50">{t("finder.noItems")}</span>;
                   return (
                     <button draggable onDragStart={(e) => { e.stopPropagation(); setDragged({ node: it.node, path: it.path, root: it.root || loc.root || "fs" }); }}
                       onDragEnd={() => { setDragged(null); setDragOver(null); setZoneOver(null); }}
@@ -453,7 +455,7 @@ export function Finder() {
                           onBlur={() => commitRename(it)}
                           className="mt-3 mx-auto block w-56 text-center font-medium px-2 py-0.5 rounded bg-white dark:bg-neutral-800 ring-1 ring-blue-500 outline-none text-neutral-900 dark:text-white" />
                       ) : <div className="mt-3 font-medium">{it.node.n}</div>}
-                      <div className="text-xs opacity-60">{it.node.t === "dir" ? "Folder" : it.node.kind} · {fmtDate(it.node.mod)}</div>
+                      <div className="text-xs opacity-60">{it.node.t === "dir" ? t("finder.folder") : it.node.kind} · {fmtDate(it.node.mod)}</div>
                     </button>
                   );
                 })()}
@@ -491,11 +493,11 @@ export function Finder() {
           </div>
           <div className="flex items-center gap-3 px-3 pb-1.5">
             <div className="flex-1" />
-            <div className="text-center text-[11px] opacity-60">{items.length} item{items.length === 1 ? "" : "s"}, 211.46 GB available on Macintosh HD</div>
+            <div className="text-center text-[11px] opacity-60">{t("finder.statusBar", { count: items.length, items: items.length === 1 ? t("finder.item") : t("finder.items") })}</div>
             <div className="flex-1 flex justify-end">
               {view === "icon" && loc.type !== "airdrop" && (
                 <input type="range" min={48} max={128} step={4} value={iconSize} onChange={(e) => setIconSize(Number(e.target.value))}
-                  className="w-28 accent-neutral-400 cursor-pointer" title="Icon size" aria-label="Icon size" />
+                  className="w-28 accent-neutral-400 cursor-pointer" title={t("finder.iconSize")} aria-label={t("finder.iconSize")} />
               )}
             </div>
           </div>
@@ -507,20 +509,20 @@ export function Finder() {
         <div className="absolute z-50 w-52 rounded-xl bg-white/90 dark:bg-neutral-800/95 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 p-1.5 text-[13px]"
           style={{ left: Math.min(menu.x, (boxRef.current?.clientWidth || 300) - 220), top: menu.y }} onClick={(e) => e.stopPropagation()}>
           {menu.item ? (<>
-            <button onClick={() => { openItem(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><FolderOpen size={13} />Open</button>
-            <button onClick={() => { setQuick(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Eye size={13} />Quick Look</button>
-            <button onClick={() => { setInfo(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Info size={13} />Get Info</button>
-            <button onClick={() => { setRenaming(keyOf(menu.item.path)); setRenameVal(menu.item.node.n); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Pencil size={13} />Rename</button>
-            {menu.item.node.css && <button onClick={() => { if (menu.item.node.wallpaperId) setWallpaper({ wallpaper: menu.item.node.wallpaperId }); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Images size={13} />Set as Wallpaper</button>}
+            <button onClick={() => { openItem(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><FolderOpen size={13} />{t("finder.open")}</button>
+            <button onClick={() => { setQuick(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Eye size={13} />{t("finder.quickLook")}</button>
+            <button onClick={() => { setInfo(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Info size={13} />{t("finder.getInfo")}</button>
+            <button onClick={() => { setRenaming(keyOf(menu.item.path)); setRenameVal(menu.item.node.n); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Pencil size={13} />{t("finder.rename")}</button>
+            {menu.item.node.css && <button onClick={() => { if (menu.item.node.wallpaperId) setWallpaper({ wallpaper: menu.item.node.wallpaperId }); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Images size={13} />{t("finder.setWallpaper")}</button>}
             <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
-            <button onClick={() => moveToTrash(menu.item)} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Trash2 size={13} />Move to Trash</button>
+            <button onClick={() => moveToTrash(menu.item)} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Trash2 size={13} />{t("finder.moveToTrash")}</button>
           </>) : (<>
             {loc.type === "dir" && !query.trim() && (<>
-              <button onClick={newFolder} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">New Folder</button>
+              <button onClick={newFolder} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">{t("finder.newFolder")}</button>
               <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
             </>)}
-            {[["Icons", "icon"], ["List", "list"], ["Columns", "column"], ["Gallery", "gallery"]].map(([l, v]) => (
-              <button key={v} onClick={() => { setView(v); setMenu(null); }} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">{view === v ? "✓ " : "　"}{l} View</button>
+            {[["finder.iconsView", "icon"], ["finder.listView", "list"], ["finder.columnsView", "column"], ["finder.galleryView", "gallery"]].map(([l, v]) => (
+              <button key={v} onClick={() => { setView(v); setMenu(null); }} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">{view === v ? "✓ " : "　"}{t(l)}</button>
             ))}
           </>)}
         </div>
@@ -539,7 +541,7 @@ export function Finder() {
               : quick.node.content
                 ? <pre className="p-5 text-[13px] leading-relaxed whitespace-pre-wrap font-sans">{quick.node.content}</pre>
                 : <div className="p-10 grid place-items-center">{fIcon(quick.node, "w-24 h-24")}</div>}
-            <div className="px-4 py-2 text-[11px] opacity-50 border-t border-black/[0.07] dark:border-white/[0.07]">{quick.node.kind} · {quick.node.size} · Modified {fmtDate(quick.node.mod)} — press anywhere outside to close</div>
+            <div className="px-4 py-2 text-[11px] opacity-50 border-t border-black/[0.07] dark:border-white/[0.07]">{t("finder.quickLookFooter", { kind: quick.node.kind, size: quick.node.size, date: fmtDate(quick.node.mod) })}</div>
           </div>
         </div>
       )}
@@ -548,15 +550,15 @@ export function Finder() {
       {info && (
         <div className="absolute inset-0 z-40 grid place-items-center p-6" onClick={() => setInfo(null)}>
           <div className="bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl w-72 text-neutral-800 dark:text-white overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-black/[0.04] dark:bg-white/[0.05] px-4 py-2 flex items-center"><span className="text-[13px] font-medium flex-1 truncate">{info.node.n} Info</span>
+            <div className="bg-black/[0.04] dark:bg-white/[0.05] px-4 py-2 flex items-center"><span className="text-[13px] font-medium flex-1 truncate">{t("finder.infoTitle", { name: info.node.n })}</span>
               <button onClick={() => setInfo(null)} className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10"><X size={13} /></button></div>
             <div className="p-4">
               <div className="flex gap-3 items-start">{fIcon(info.node, "w-14 h-14 shrink-0")}
                 <div className="min-w-0"><div className="font-semibold text-[13px] break-words">{info.node.n}</div>
-                  <div className="text-[11px] opacity-60">{info.node.t === "dir" ? "Folder" : info.node.kind} — {info.node.size || "—"}</div>
+                  <div className="text-[11px] opacity-60">{info.node.t === "dir" ? t("finder.folder") : info.node.kind} — {info.node.size || "—"}</div>
                   {info.node.tag && <span className="inline-flex items-center gap-1 text-[11px] mt-1 capitalize"><span className="w-2.5 h-2.5 rounded-full" style={{ background: TAG_COLORS[info.node.tag] }} />{info.node.tag}</span>}</div></div>
               <div className="mt-4 space-y-1.5 text-xs">
-                {[["Where", "/" + info.path.slice(0, -1).join("/") || "/"], ["Created", fmtDate(info.node.mod)], ["Modified", fmtDate(info.node.mod)], ["Kind", info.node.t === "dir" ? "Folder" : info.node.kind]].map(([k, v]) => (
+                {[[t("finder.where"), "/" + info.path.slice(0, -1).join("/") || "/"], [t("finder.created"), fmtDate(info.node.mod)], [t("finder.modifiedLabel"), fmtDate(info.node.mod)], [t("finder.kind"), info.node.t === "dir" ? t("finder.folder") : info.node.kind]].map(([k, v]) => (
                   <div key={k} className="flex gap-2"><span className="w-16 text-right opacity-50 shrink-0">{k}:</span><span className="break-words">{v}</span></div>
                 ))}
               </div>

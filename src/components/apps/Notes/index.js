@@ -6,9 +6,11 @@ import {
 } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { open } from "../shared";
+import { useT } from "@/lib/i18n";
 
 /* ================= Notes — folders, live list, editor ================= */
 export function Notes() {
+  const t = useT();
   // Notes live in the shared store and persist across reloads (localStorage).
   const notes = useStore((s) => s.notes);
   const setNotes = useStore((s) => s.setNotes);
@@ -19,8 +21,8 @@ export function Notes() {
   const list = notes.filter((n) => (folder === "All" || n.folder === folder) && n.body.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.updated.localeCompare(a.updated));
   const sel = notes.find((n) => n.id === selId);
-  const title = (n) => n.body.split("\n")[0] || "New Note";
-  const snippet = (n) => n.body.split("\n").slice(1).join(" ").trim() || "No additional text";
+  const title = (n) => n.body.split("\n")[0] || t("notes.newNote");
+  const snippet = (n) => n.body.split("\n").slice(1).join(" ").trim() || t("notes.noAdditionalText");
   /* One-shot "open this note" requests from Spotlight: show All iCloud
      (so the note can't be hidden by a folder/search filter) and select it.
      Consumed once per nonce, then cleared. */
@@ -44,14 +46,14 @@ export function Notes() {
         <div className="px-2 pt-1 pb-1 text-[11px] font-semibold opacity-50">iCloud</div>
         {folders.map((f) => (
           <button key={f} onClick={() => setFolder(f)} className={`flex w-full text-left px-2 py-[6px] rounded-md text-[13px] ${folder === f ? "bg-amber-400/40 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>
-            <span className="flex-1">{f === "All" ? "All iCloud" : f}</span><span className="opacity-40 text-[11px]">{f === "All" ? notes.length : notes.filter((n) => n.folder === f).length}</span>
+            <span className="flex-1">{f === "All" ? t("notes.allIcloud") : f}</span><span className="opacity-40 text-[11px]">{f === "All" ? notes.length : notes.filter((n) => n.folder === f).length}</span>
           </button>
         ))}
         </div>
       </aside>
       <div className="w-60 shrink-0 border-r border-black/[0.07] dark:border-white/[0.07] flex flex-col">
         <label className="flex items-center gap-1.5 m-2 bg-black/[0.05] dark:bg-white/10 rounded-lg px-2.5 py-1.5">
-          <Search size={13} className="opacity-50" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="bg-transparent outline-none w-full text-[13px]" />
+          <Search size={13} className="opacity-50" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("common.search")} className="bg-transparent outline-none w-full text-[13px]" />
         </label>
         <div className="flex-1 overflow-auto px-2 pb-2 space-y-1">
           {list.map((n) => (
@@ -61,19 +63,19 @@ export function Notes() {
               <div className="text-[11px] opacity-40 mt-0.5">📁 {n.folder}</div>
             </button>
           ))}
-          {list.length === 0 && <div className="p-3 text-center opacity-50">No notes</div>}
+          {list.length === 0 && <div className="p-3 text-center opacity-50">{t("notes.noNotes")}</div>}
         </div>
         <div className="flex gap-2 p-2 border-t border-black/[0.06] dark:border-white/[0.06]">
-          <button onClick={add} className="flex items-center gap-1 text-amber-600 dark:text-amber-400 text-[13px] font-medium px-1"><Plus size={14} /> New</button>
-          <button onClick={del} disabled={!sel} className="flex items-center gap-1 text-red-500 text-[13px] px-1 disabled:opacity-30"><Trash2 size={13} /> Delete</button>
+          <button onClick={add} className="flex items-center gap-1 text-amber-600 dark:text-amber-400 text-[13px] font-medium px-1"><Plus size={14} /> {t("notes.new")}</button>
+          <button onClick={del} disabled={!sel} className="flex items-center gap-1 text-red-500 text-[13px] px-1 disabled:opacity-30"><Trash2 size={13} /> {t("notes.delete")}</button>
         </div>
       </div>
       <div className="flex-1 min-w-0 p-5 overflow-auto">
         {sel ? (<>
           <div className="text-center text-[11px] opacity-45 mb-3">{dayjs(sel.updated).format("MMMM D, YYYY [at] h:mm A")}</div>
           <textarea autoFocus value={sel.body} onChange={(e) => setNotes(notes.map((n) => (n.id === sel.id ? { ...n, body: e.target.value, updated: dayjs().format("YYYY-MM-DD") } : n)))}
-            className="w-full h-[85%] bg-transparent outline-none resize-none text-[14px] leading-relaxed" placeholder="Start typing — the first line becomes the title." />
-        </>) : <div className="h-full grid place-items-center opacity-40">No Note Selected</div>}
+            className="w-full h-[85%] bg-transparent outline-none resize-none text-[14px] leading-relaxed" placeholder={t("notes.editorPlaceholder")} />
+        </>) : <div className="h-full grid place-items-center opacity-40">{t("notes.noNoteSelected")}</div>}
       </div>
     </div>
   );

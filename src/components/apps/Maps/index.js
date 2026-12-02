@@ -4,6 +4,7 @@ import {
   Plus, Search, X, Star, Wifi, Share, Globe, Home, Pin, Route, BookOpen, MapPin, TrainFront, Hospital, MoonStar, Trees, Droplets, Mountain, Store, Sprout, Building2, Landmark, Navigation, Compass, Phone, ThumbsUp, Ellipsis, CreditCard, Users, Car, Clock,
 } from "lucide-react";
 import Avatar from "../../Avatar";
+import { useT, tNow } from "@/lib/i18n";
 import "leaflet/dist/leaflet.css";
 
 /* ================= Maps — Ngoro / Jombang (Rizqi's home turf) ============
@@ -96,7 +97,7 @@ const pinIcon = (L, kind) => {
 };
 const fmtDur = (sec) => {
   const m = Math.max(1, Math.round(sec / 60));
-  return m >= 60 ? `${Math.floor(m / 60)} j ${m % 60} mnt` : `${m} mnt`;
+  return m >= 60 ? tNow("maps.durationHM", { h: Math.floor(m / 60), m: m % 60 }) : tNow("maps.durationM", { m });
 };
 const fmtKm = (m) => (m / 1000).toFixed(1).replace(".", ",") + " km";
 const haversineKm = (a, b) => {
@@ -106,6 +107,7 @@ const haversineKm = (a, b) => {
 };
 
 export function Maps() {
+  const t = useT();
   const [sel, setSel] = useState(() => MAP_PLACES.find((p) => p.id === "alun"));
   const [cardOpen, setCardOpen] = useState(true);
   const [query, setQuery] = useState("");
@@ -233,6 +235,7 @@ export function Maps() {
     );
   };
   const LIBRARY = [["Pinned", Pin], ["Places", MapPin], ["Guides", BookOpen], ["Routes", Route]];
+  const LIB_KEYS = { Pinned: "maps.libPinned", Places: "maps.libPlaces", Guides: "maps.libGuides", Routes: "maps.libRoutes" };
 
   return (
     <div className="flex h-full text-sm bg-[#f5f5f7] dark:bg-[#1e1e1e]">
@@ -243,22 +246,22 @@ export function Maps() {
             <Search size={13} className="opacity-50 shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && list[0]) select(list[0]); }}
-              placeholder="Search Maps" className="bg-transparent outline-none w-full text-xs" />
+              placeholder={t("maps.searchPlaceholder")} className="bg-transparent outline-none w-full text-xs" />
             {query && <button onClick={() => setQuery("")} className="opacity-50 hover:opacity-100 shrink-0"><X size={12} /></button>}
           </div>
         </div>
-        <div className="px-3 pt-2 pb-1 text-[11px] font-semibold opacity-50">Library</div>
+        <div className="px-3 pt-2 pb-1 text-[11px] font-semibold opacity-50">{t("maps.library")}</div>
         <div className="px-1.5">
           {LIBRARY.map(([label, I]) => (
             <button key={label} onClick={() => setLibSel(label)}
               className={`w-full flex items-center gap-2.5 rounded-md px-2 py-[5px] text-[12.5px] ${libSel === label ? "bg-black/[0.06] dark:bg-white/10 font-medium" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
-              <I size={14} className="text-[#F7518E]" />{label}
+              <I size={14} className="text-[#F7518E]" />{t(LIB_KEYS[label])}
             </button>
           ))}
         </div>
-        <div className="px-3 pt-3 pb-1 text-[11px] font-semibold opacity-50">Recents</div>
+        <div className="px-3 pt-3 pb-1 text-[11px] font-semibold opacity-50">{t("common.recents")}</div>
         <div className="flex-1 overflow-y-auto px-1.5 pb-1 min-h-0">
-          {list.length === 0 && <div className="px-2 py-2 text-[11.5px] opacity-50">{q ? "Tidak ada hasil untuk pencarian ini." : "Tidak ada tempat terbaru."}</div>}
+          {list.length === 0 && <div className="px-2 py-2 text-[11.5px] opacity-50">{q ? t("maps.noResults") : t("maps.noRecents")}</div>}
           {list.map((p) => (
             <button key={p.id} onClick={() => select(p)}
               className={`w-full flex items-center gap-2.5 rounded-md px-2 py-[5px] text-left ${sel.id === p.id ? "bg-[#0a84ff]/[0.12]" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
@@ -271,9 +274,9 @@ export function Maps() {
           ))}
         </div>
         {!cleared && !q && (
-          <button onClick={() => setCleared(true)} className="text-left px-3 py-1 text-[11.5px] text-[#0a84ff] hover:underline">Clear Recents</button>
+          <button onClick={() => setCleared(true)} className="text-left px-3 py-1 text-[11.5px] text-[#0a84ff] hover:underline">{t("maps.clearRecents")}</button>
         )}
-        <div className="px-3 py-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[10.5px] opacity-50">Terms &amp; Conditions &gt;</div>
+        <div className="px-3 py-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[10.5px] opacity-50">{t("maps.terms")}</div>
       </div>
 
       {/* ================= Map area — real OpenStreetMap via Leaflet ================= */}
@@ -284,8 +287,8 @@ export function Maps() {
         <div className="absolute top-2.5 right-2.5 z-[1060]"><Avatar size={30} className="ring-2 ring-white/70 shadow" /></div>
         <div className="absolute right-2.5 top-[92px] z-[1060] flex flex-col gap-2">
           <button title="3D" className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 text-[11px] font-bold grid place-items-center hover:bg-white dark:hover:bg-neutral-700">3D</button>
-          <button title="Compass" className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Compass size={16} /></button>
-          <button title="My Location" onClick={() => select(home)} className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Navigation size={15} className="text-[#0a84ff]" /></button>
+          <button title={t("maps.compass")} className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Compass size={16} /></button>
+          <button title={t("maps.myLocation")} onClick={() => select(home)} className="w-9 h-9 rounded-full bg-white/85 dark:bg-neutral-800/85 backdrop-blur shadow ring-1 ring-black/5 dark:ring-white/10 grid place-items-center hover:bg-white dark:hover:bg-neutral-700"><Navigation size={15} className="text-[#0a84ff]" /></button>
         </div>
 
         {/* route chips — real OSRM duration + distance, top-center/right
@@ -293,18 +296,18 @@ export function Maps() {
         {sel.id !== "home" && (
           <div className="absolute top-3 z-[1050] -translate-x-1/2 flex flex-col items-center gap-1.5 pointer-events-none" style={{ left: "calc(50% + 118px)" }}>
             {!routeInfo && (
-              <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">Menghitung rute…</span>
+              <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">{t("maps.calculatingRoute")}</span>
             )}
             {routeInfo && !routeInfo.failed && (
               <>
-                <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">{fmtDur(routeInfo.main.duration)} · Tercepat · {fmtKm(routeInfo.main.distance)}</span>
+                <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">{fmtDur(routeInfo.main.duration)} · {t("maps.fastest")} · {fmtKm(routeInfo.main.distance)}</span>
                 {routeInfo.alt && (
                   <span className="block bg-white/90 dark:bg-neutral-800/90 text-[10.5px] font-semibold px-2 py-[3px] rounded-md shadow ring-1 ring-black/10 whitespace-nowrap">{fmtDur(routeInfo.alt.duration)} · {fmtKm(routeInfo.alt.distance)}</span>
                 )}
               </>
             )}
             {routeInfo?.failed && (
-              <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">±{fmtDur(estKm / 35 * 3600)} · {fmtKm(estKm * 1000)} · estimasi</span>
+              <span className="block bg-[#0a84ff] text-white text-[10.5px] font-bold px-2 py-[3px] rounded-md shadow whitespace-nowrap">±{fmtDur(estKm / 35 * 3600)} · {fmtKm(estKm * 1000)} · {t("maps.estimate")}</span>
             )}
           </div>
         )}
@@ -314,8 +317,8 @@ export function Maps() {
             scale control (bottom-left) is never covered by the card. */}
         {cardOpen && (
           <div className="absolute left-3 top-3 z-[1100] w-[248px] max-h-[calc(100%-64px)] overflow-y-auto rounded-2xl bg-white/92 dark:bg-neutral-800/92 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-3.5">
-            <button onClick={() => setCardOpen(false)} title="Close" className="absolute right-2.5 top-2.5 p-1 rounded-full opacity-50 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"><X size={14} /></button>
-            <div className="text-[10px] font-semibold tracking-wide opacity-40 flex items-center gap-1"><Share size={10} /> TEMPAT</div>
+            <button onClick={() => setCardOpen(false)} title={t("common.close")} className="absolute right-2.5 top-2.5 p-1 rounded-full opacity-50 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"><X size={14} /></button>
+            <div className="text-[10px] font-semibold tracking-wide opacity-40 flex items-center gap-1"><Share size={10} /> {t("maps.placeLabel")}</div>
             <div className="text-center mt-1">
               <div className="text-[16.5px] font-bold leading-tight px-3">{sel.name}</div>
               <div className="text-[11.5px] text-[#0a84ff] mt-0.5">{sel.cat} · {sel.area}</div>
@@ -323,29 +326,29 @@ export function Maps() {
             <div className="flex justify-center gap-3 mt-2.5">
               <span className="flex flex-col items-center gap-1">
                 <span className="w-9 h-9 rounded-full bg-[#0a84ff] text-white grid place-items-center"><Phone size={15} /></span>
-                <span className="text-[9.5px] opacity-60">Telepon</span>
+                <span className="text-[9.5px] opacity-60">{t("maps.phone")}</span>
               </span>
               <span className="flex flex-col items-center gap-1">
                 <span className="w-9 h-9 rounded-full bg-[#0a84ff] text-white grid place-items-center"><Globe size={15} /></span>
-                <span className="text-[9.5px] opacity-60">Situs Web</span>
+                <span className="text-[9.5px] opacity-60">{t("maps.website")}</span>
               </span>
               <span className="flex flex-col items-center gap-1">
                 <span className="w-9 h-9 rounded-full bg-[#0a84ff] text-white grid place-items-center"><Navigation size={15} /></span>
-                <span className="text-[9.5px] opacity-60">Rute</span>
+                <span className="text-[9.5px] opacity-60">{t("maps.route")}</span>
               </span>
             </div>
             <div className="flex justify-between mt-3 px-1 text-center">
               <span className="flex-1">
-                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">JAM</span>
+                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">{t("maps.hoursLabel")}</span>
                 <span className="block text-[10.5px] font-medium mt-0.5">{sel.hours}</span>
               </span>
               <span className="flex-1">
-                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">ULASAN</span>
+                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">{t("maps.reviewsLabel")}</span>
                 <span className="block mt-0.5">{stars(sel.rating)}</span>
                 <span className="block text-[10px] opacity-60">{sel.rating} ({sel.reviews})</span>
               </span>
               <span className="flex-1">
-                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">HARGA</span>
+                <span className="block text-[8.5px] font-semibold tracking-wider opacity-45">{t("maps.priceLabel")}</span>
                 <span className="block text-[10.5px] font-medium mt-0.5">{sel.price}</span>
               </span>
             </div>
@@ -357,12 +360,12 @@ export function Maps() {
                 </span>
               ))}
             </div>
-            <div className="text-[13px] font-semibold mt-3.5 mb-1.5">About</div>
+            <div className="text-[13px] font-semibold mt-3.5 mb-1.5">{t("maps.about")}</div>
             <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] p-2.5 text-[11.5px] leading-relaxed opacity-90">{sel.about}</div>
-            <div className="text-[10.5px] text-[#0a84ff] mt-1.5">More on Wikipedia</div>
+            <div className="text-[10.5px] text-[#0a84ff] mt-1.5">{t("maps.moreOnWikipedia")}</div>
             <div className="flex items-baseline justify-between mt-3.5 mb-1.5">
-              <span className="text-[13px] font-semibold">Ratings &amp; Reviews</span>
-              <span className="text-[10.5px] text-[#0a84ff]">Open Reviews</span>
+              <span className="text-[13px] font-semibold">{t("maps.ratingsReviews")}</span>
+              <span className="text-[10.5px] text-[#0a84ff]">{t("maps.openReviews")}</span>
             </div>
             <div className="flex gap-2">
               <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] p-2.5 text-center w-[86px] shrink-0">
@@ -375,7 +378,7 @@ export function Maps() {
                 <p className="text-[10px] opacity-55 mt-1.5">— {sel.review.by}</p>
               </div>
             </div>
-            <div className="text-[13px] font-semibold mt-3.5 mb-1.5">Good to Know</div>
+            <div className="text-[13px] font-semibold mt-3.5 mb-1.5">{t("maps.goodToKnow")}</div>
             <div className="rounded-xl bg-black/[0.04] dark:bg-white/[0.06] px-2.5 py-1">
               {sel.good.map(([I, text], i) => (
                 <div key={i} className={`flex items-center gap-2 py-[5px] text-[11.5px] ${i > 0 ? "border-t border-black/[0.05] dark:border-white/[0.07]" : ""}`}>
@@ -384,14 +387,14 @@ export function Maps() {
               ))}
             </div>
             <div className="flex items-center gap-1 mt-3.5">
-              <button title="Add" className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><Plus size={15} /></button>
-              <button title="Favourite" onClick={() => toggleFav(sel.id)} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+              <button title={t("maps.add")} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><Plus size={15} /></button>
+              <button title={t("maps.favourite")} onClick={() => toggleFav(sel.id)} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
                 <Star size={15} className={favs.has(sel.id) ? "fill-amber-400 text-amber-400" : ""} />
               </button>
-              <button title="Like" className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><ThumbsUp size={14} /></button>
-              <button title="More" className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><Ellipsis size={15} /></button>
+              <button title={t("maps.like")} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><ThumbsUp size={14} /></button>
+              <button title={t("maps.more")} className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10"><Ellipsis size={15} /></button>
               <span className="flex-1" />
-              <button className="bg-[#0a84ff] hover:bg-[#0077ed] text-white text-[11.5px] font-semibold px-3 py-1.5 rounded-full">Add Stop</button>
+              <button className="bg-[#0a84ff] hover:bg-[#0077ed] text-white text-[11.5px] font-semibold px-3 py-1.5 rounded-full">{t("maps.addStop")}</button>
             </div>
           </div>
         )}

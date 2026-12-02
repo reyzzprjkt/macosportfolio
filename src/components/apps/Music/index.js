@@ -6,11 +6,13 @@ import {
 import { TRACKS } from "@/constants/data";
 import { useStore } from "@/store/useStore";
 import TrackArt from "../../TrackArt";
+import { useT } from "@/lib/i18n";
 
 /* ================= Music — Apple Music layout + real player bar ================= */
 const ALBUMS = TRACKS.map((t, i) => ({ ...t, color: ["from-rose-500 to-red-600", "from-indigo-500 to-purple-600", "from-amber-400 to-orange-600", "from-emerald-400 to-teal-600"][i % 4], secs: Number(t.dur.split(":")[0]) * 60 + Number(t.dur.split(":")[1]) }));
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export function MusicApp() {
+  const t = useT();
   /* Playback state is SHARED with the Control Center Now Playing tile: it
      lives in the store (npIndex / npPlaying / npElapsed) and the audio
      engine + position ticker live in src/lib/player.js. So playback can
@@ -24,6 +26,8 @@ export function MusicApp() {
   const step = useStore((s) => s.npStep);
   const npSeek = useStore((s) => s.npSeek);
   const [section, setSection] = useState("Listen Now");
+  const SECTION_KEYS = { "Listen Now": "music.listenNow", Browse: "music.browse", Radio: "music.radio", "Recently Added": "music.recentlyAdded", Artists: "music.artists", Albums: "music.albums", Songs: "music.songs", Library: "music.library" };
+  const sectionLabel = (s) => (SECTION_KEYS[s] ? t(SECTION_KEYS[s]) : s);
   const track = ALBUMS[idx];
   const seekBarRef = useRef(null);
   const seekFromEvent = (e) => {
@@ -38,20 +42,20 @@ export function MusicApp() {
         {/* Nav — floating rounded sidebar card, same as Photos/Finder. */}
         <aside className="w-48 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
           <div className="overflow-y-auto p-3 flex-1">
-          <div className="flex items-center gap-2 font-semibold text-rose-500 mb-3"><img src="/icons/music.svg" alt="" className="w-5 h-5" draggable={false} /> Music</div>
+          <div className="flex items-center gap-2 font-semibold text-rose-500 mb-3"><img src="/icons/music.svg" alt="" className="w-5 h-5" draggable={false} /> {t("music.title")}</div>
           {["Listen Now", "Browse", "Radio"].map((s) => (
-            <button key={s} onClick={() => setSection(s)} className={`block w-full text-left px-2 py-[6px] rounded-md text-[13px] ${section === s ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>{s}</button>
+            <button key={s} onClick={() => setSection(s)} className={`block w-full text-left px-2 py-[6px] rounded-md text-[13px] ${section === s ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>{sectionLabel(s)}</button>
           ))}
-          <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">Library</div>
+          <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">{t("music.library")}</div>
           {["Recently Added", "Artists", "Albums", "Songs"].map((s) => (
-            <button key={s} onClick={() => setSection(s)} className={`block w-full text-left px-2 py-[6px] rounded-md text-[13px] ${section === s ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>{s}</button>
+            <button key={s} onClick={() => setSection(s)} className={`block w-full text-left px-2 py-[6px] rounded-md text-[13px] ${section === s ? "bg-black/10 dark:bg-white/15 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>{sectionLabel(s)}</button>
           ))}
-          <p className="px-2 pt-4 text-[10px] opacity-40 leading-relaxed">Demo library — playback is generative WebAudio, no audio files.</p>
+          <p className="px-2 pt-4 text-[10px] opacity-40 leading-relaxed">{t("music.demoNote")}</p>
           </div>
         </aside>
         <div className="flex-1 overflow-auto p-5 min-w-0">
-          <h2 className="text-xl font-bold mb-1">{section}</h2>
-          <p className="text-xs opacity-55 mb-4">{section === "Radio" ? "Portfolio Radio — always in a good mood." : section === "Songs" || section === "Library" ? "Your demo library." : "Top picks for you, freshly compiled."}</p>
+          <h2 className="text-xl font-bold mb-1">{sectionLabel(section)}</h2>
+          <p className="text-xs opacity-55 mb-4">{section === "Radio" ? t("music.radioSub") : section === "Songs" || section === "Library" ? t("music.librarySub") : t("music.topPicksSub")}</p>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             {ALBUMS.map((t, i) => (
               <button key={t.title} onClick={() => pick(i)} className="text-left group">
@@ -64,7 +68,7 @@ export function MusicApp() {
               </button>
             ))}
           </div>
-          <h3 className="font-semibold mt-6 mb-2">Songs</h3>
+          <h3 className="font-semibold mt-6 mb-2">{t("music.songs")}</h3>
           <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
             {ALBUMS.map((t, i) => (
               <button key={t.title} onClick={() => pick(i)} className={`flex items-center gap-3 w-full text-left px-2 py-2 rounded-lg ${i === idx ? "bg-rose-500/10" : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"}`}>
@@ -90,8 +94,8 @@ export function MusicApp() {
         </div>
         <div className="flex-1 flex items-center gap-2 min-w-0">
           <span className="text-[11px] opacity-55 tabular-nums">{fmtTime(elapsed)}</span>
-          <div ref={seekBarRef} role="slider" aria-label="Seek" aria-valuemin={0} aria-valuemax={track.secs} aria-valuenow={Math.round(elapsed)}
-            title="Click or drag to seek"
+          <div ref={seekBarRef} role="slider" aria-label={t("music.seek")} aria-valuemin={0} aria-valuemax={track.secs} aria-valuenow={Math.round(elapsed)}
+            title={t("music.seekHint")}
             onClick={seekFromEvent}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); seekFromEvent(e); }}
             onPointerMove={(e) => { if (e.buttons === 1) seekFromEvent(e); }}

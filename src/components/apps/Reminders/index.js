@@ -5,6 +5,7 @@ import {
   Bell, CalendarDays, Check, ChevronDown, ListChecks, Plus, Trash2, X,
 } from "lucide-react";
 import { useStore } from "@/store/useStore";
+import { useT } from "@/lib/i18n";
 
 /* ================= Reminders — real lists, dates, persistence ==============
    Items live in the shared store (persisted.js `reminders` slice) and survive
@@ -15,6 +16,7 @@ const LIST_COLORS = ["#f59e0b", "#3b82f6", "#22c55e", "#ef4444", "#a855f7", "#ec
 const uid = (p) => `${p}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 export function Reminders() {
+  const t = useT();
   const reminders = useStore((s) => s.reminders);
   const setReminders = useStore((s) => s.setReminders);
   const [view, setView] = useState("today"); // today | scheduled | all | completed | list:<id>
@@ -36,8 +38,8 @@ export function Reminders() {
 
   const activeList = view.startsWith("list:") ? lists.find((l) => l.id === view.slice(5)) : null;
   const title = activeList ? activeList.name
-    : view === "today" ? "Today" : view === "scheduled" ? "Scheduled"
-    : view === "all" ? "All" : "Completed";
+    : view === "today" ? t("common.today") : view === "scheduled" ? t("reminders.scheduled")
+    : view === "all" ? t("reminders.all") : t("reminders.completed");
   const color = activeList?.color || "#f59e0b";
 
   let shown = [];
@@ -81,9 +83,9 @@ export function Reminders() {
 
   const dueLabel = (due) => {
     if (!due) return null;
-    if (due === today) return "Today";
-    if (due === dayjs().add(1, "day").format("YYYY-MM-DD")) return "Tomorrow";
-    if (due < today) return `Overdue · ${dayjs(due).format("MMM D")}`;
+    if (due === today) return t("common.today");
+    if (due === dayjs().add(1, "day").format("YYYY-MM-DD")) return t("common.tomorrow");
+    if (due < today) return t("reminders.overdue", { date: dayjs(due).format("MMM D") });
     return dayjs(due).format("MMM D, YYYY");
   };
 
@@ -101,11 +103,11 @@ export function Reminders() {
       {/* Sidebar — floating rounded card, same as Notes/Photos/Finder. */}
       <aside className="w-44 shrink-0 m-2.5 mr-0 max-[640px]:m-1.5 max-[640px]:mr-0 rounded-[18px] overflow-hidden bg-white/70 dark:bg-[#262628] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-md backdrop-blur-xl flex flex-col">
         <div className="overflow-y-auto p-2.5 flex-1">
-          {smartRow("today", "Today", <CalendarDays size={14} />, counts.today)}
-          {smartRow("scheduled", "Scheduled", <Bell size={14} />, counts.scheduled)}
-          {smartRow("all", "All", <ListChecks size={14} />, counts.all)}
-          {smartRow("completed", "Completed", <Check size={14} />, counts.completed)}
-          <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">My Lists</div>
+          {smartRow("today", t("common.today"), <CalendarDays size={14} />, counts.today)}
+          {smartRow("scheduled", t("reminders.scheduled"), <Bell size={14} />, counts.scheduled)}
+          {smartRow("all", t("reminders.all"), <ListChecks size={14} />, counts.all)}
+          {smartRow("completed", t("reminders.completed"), <Check size={14} />, counts.completed)}
+          <div className="px-2 pt-3 pb-1 text-[11px] font-semibold opacity-50">{t("reminders.myLists")}</div>
           {lists.map((l) => (
             <div key={l.id} className={`group flex items-center gap-2 px-2 py-[6px] rounded-md text-[13px] ${view === `list:${l.id}` ? "bg-orange-500/20 font-medium" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>
               <button onClick={() => setView(`list:${l.id}`)} className="flex flex-1 items-center gap-2 min-w-0 text-left">
@@ -114,7 +116,7 @@ export function Reminders() {
                 <span className="opacity-40 text-[11px]">{items.filter((i) => i.listId === l.id && !i.done).length}</span>
               </button>
               {lists.length > 1 && (
-                <button title="Delete list (items move to the first list)" onClick={() => deleteList(l.id)}
+                <button title={t("reminders.deleteListTitle")} onClick={() => deleteList(l.id)}
                   className="hidden group-hover:block opacity-50 hover:opacity-100 shrink-0"><X size={12} /></button>
               )}
             </div>
@@ -122,12 +124,12 @@ export function Reminders() {
           {newList ? (
             <div className="flex gap-1 px-1 pt-1">
               <input autoFocus value={listName} onChange={(e) => setListName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addList(); if (e.key === "Escape") setNewList(false); }}
-                placeholder="List name" className="w-full bg-black/[0.05] dark:bg-white/10 rounded-md px-2 py-1 text-[13px] outline-none" />
-              <button onClick={addList} className="text-orange-600 font-medium text-[13px] px-1">Add</button>
+                placeholder={t("reminders.listNamePlaceholder")} className="w-full bg-black/[0.05] dark:bg-white/10 rounded-md px-2 py-1 text-[13px] outline-none" />
+              <button onClick={addList} className="text-orange-600 font-medium text-[13px] px-1">{t("reminders.add")}</button>
             </div>
           ) : (
             <button onClick={() => setNewList(true)} className="flex items-center gap-1.5 px-2 py-1.5 text-[13px] text-orange-600 dark:text-orange-400 font-medium">
-              <Plus size={13} /> Add List
+              <Plus size={13} /> {t("reminders.addList")}
             </button>
           )}
         </div>
@@ -137,38 +139,38 @@ export function Reminders() {
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="px-5 pt-4 pb-2 flex items-baseline gap-2">
           <h2 className="text-xl font-bold" style={{ color }}>{title}</h2>
-          <span className="text-xs opacity-50">{visible.length} remaining</span>
+          <span className="text-xs opacity-50">{t("reminders.remaining", { n: visible.length })}</span>
           {view === "completed" && done.length > 0 && (
-            <button onClick={clearDone} className="ml-auto flex items-center gap-1 text-red-500 text-xs px-1"><Trash2 size={12} /> Clear Completed</button>
+            <button onClick={clearDone} className="ml-auto flex items-center gap-1 text-red-500 text-xs px-1"><Trash2 size={12} /> {t("reminders.clearCompleted")}</button>
           )}
         </div>
         <div className="flex-1 overflow-auto px-3 pb-2">
-          {visible.length === 0 && <div className="p-4 text-center opacity-40 text-[13px]">No reminders — add one below.</div>}
+          {visible.length === 0 && <div className="p-4 text-center opacity-40 text-[13px]">{t("reminders.empty")}</div>}
           {visible.map((it) => (
             <div key={it.id} className="group flex items-center gap-3 px-2 py-2 border-b border-black/5 dark:border-white/5">
-              <button onClick={() => toggle(it.id)} aria-label={it.done ? "Mark as not done" : "Mark as done"}
+              <button onClick={() => toggle(it.id)} aria-label={it.done ? t("reminders.markNotDone") : t("reminders.markDone")}
                 className={`w-5 h-5 shrink-0 rounded-full border grid place-items-center ${it.done ? "bg-orange-500 border-orange-500 text-white" : "border-neutral-400 hover:border-orange-500"}`}>
                 {it.done && <Check size={12} />}
               </button>
               <span className={`flex-1 min-w-0 truncate ${it.done ? "line-through opacity-50" : ""}`}>{it.title}</span>
               {it.due ? (
                 <span className={`text-xs shrink-0 ${it.due < today && !it.done ? "text-red-500 font-medium" : "opacity-50"}`}>{dueLabel(it.due)}</span>
-              ) : <span className="text-xs opacity-30 shrink-0">No date</span>}
-              <input type="date" value={it.due || ""} onChange={(e) => setDue(it.id, e.target.value)} title="Due date"
+              ) : <span className="text-xs opacity-30 shrink-0">{t("reminders.noDate")}</span>}
+              <input type="date" value={it.due || ""} onChange={(e) => setDue(it.id, e.target.value)} title={t("reminders.dueDate")}
                 className="w-[22px] shrink-0 opacity-0 group-hover:opacity-60 focus:opacity-100 bg-transparent outline-none text-[11px] cursor-pointer" />
-              <button onClick={() => remove(it.id)} aria-label="Delete reminder" className="shrink-0 opacity-0 group-hover:opacity-60 hover:opacity-100 hover:text-red-500"><X size={14} /></button>
+              <button onClick={() => remove(it.id)} aria-label={t("reminders.deleteReminder")} className="shrink-0 opacity-0 group-hover:opacity-60 hover:opacity-100 hover:text-red-500"><X size={14} /></button>
             </div>
           ))}
           {hiddenDone > 0 && (
             <button onClick={() => setShowDone(!showDone)} className="flex items-center gap-1 px-2 py-2 text-xs opacity-60 hover:opacity-100">
-              <ChevronDown size={13} className={showDone ? "rotate-180" : ""} /> {hiddenDone} Completed
+              <ChevronDown size={13} className={showDone ? "rotate-180" : ""} /> {t("reminders.completedCount", { n: hiddenDone })}
             </button>
           )}
           {showDone && hiddenDone > 0 && shown.filter((i) => i.done).map((it) => (
             <div key={it.id} className="flex items-center gap-3 px-2 py-2 border-b border-black/5 dark:border-white/5 opacity-60">
               <span className="w-5 h-5 shrink-0 rounded-full bg-orange-500 text-white grid place-items-center"><Check size={12} /></span>
               <span className="flex-1 min-w-0 truncate line-through">{it.title}</span>
-              <button onClick={() => remove(it.id)} aria-label="Delete reminder" className="shrink-0 hover:text-red-500"><X size={14} /></button>
+              <button onClick={() => remove(it.id)} aria-label={t("reminders.deleteReminder")} className="shrink-0 hover:text-red-500"><X size={14} /></button>
             </div>
           ))}
         </div>
@@ -176,10 +178,10 @@ export function Reminders() {
           <label className="flex items-center gap-2 bg-black/[0.04] dark:bg-white/[0.07] rounded-lg px-3 py-2">
             <Plus size={14} className="opacity-50 shrink-0" />
             <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addItem(); }}
-              placeholder="New Reminder" className="bg-transparent outline-none w-full text-[13px]" />
-            {draft.trim() && <button onClick={addItem} className="text-orange-600 dark:text-orange-400 text-[13px] font-medium shrink-0">Add</button>}
+              placeholder={t("reminders.newPlaceholder")} className="bg-transparent outline-none w-full text-[13px]" />
+            {draft.trim() && <button onClick={addItem} className="text-orange-600 dark:text-orange-400 text-[13px] font-medium shrink-0">{t("reminders.add")}</button>}
           </label>
-          <p className="text-[11px] opacity-40 mt-2 px-1">Saved on this Mac — reload and your lists are still here.</p>
+          <p className="text-[11px] opacity-40 mt-2 px-1">{t("reminders.savedNote")}</p>
         </div>
       </div>
     </div>

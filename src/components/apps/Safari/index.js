@@ -4,6 +4,7 @@ import {
   Play, Plus, Search, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, X, RotateCw, Share, Lock, Globe, PanelLeft, Copy,
 } from "lucide-react";
 import { ME, SOCIALS, PROJECTS } from "@/constants/data";
+import { useT, tNow } from "@/lib/i18n";
 import AppleLogo from "../../AppleLogo";
 import { open } from "../shared";
 
@@ -19,16 +20,16 @@ const BRAND_SITES = {
 function safariPage(url) {
   const u = (url || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
   const host = u.split("/")[0].replace(/^www\./, "");
-  if (!u || host === "start") return { kind: "start", title: "Start Page" };
+  if (!u || host === "start") return { kind: "start", title: tNow("safari.startPage") };
   if (host === "rizqi.dev" || host === "rizqi") return { kind: "home", title: "rizqi.dev — Rizqi" };
   const proj = PROJECT_SITES[host.replace(".rizqi.dev", "")] || PROJECTS.find((p) => host.includes(p.name.toLowerCase().replace(/\s+/g, "")));
-  if (proj) return { kind: "project", title: `${proj.name} — Case Study`, project: proj };
+  if (proj) return { kind: "project", title: tNow("safari.caseStudy", { name: proj.name }), project: proj };
   const social = SOCIALS.find((s) => host.includes(s.name.toLowerCase()));
   if (social) return { kind: "social", title: social.name, social };
   if (BRAND_SITES[host]) return { kind: "brand", title: BRAND_SITES[host], name: BRAND_SITES[host], host };
   if (host.includes(".")) return { kind: "error", title: host };
   const byName = PROJECTS.find((p) => u.includes(p.name.toLowerCase().split(" ")[0]));
-  if (byName) return { kind: "project", title: `${byName.name} — Case Study`, project: byName };
+  if (byName) return { kind: "project", title: tNow("safari.caseStudy", { name: byName.name }), project: byName };
   return { kind: "error", title: u };
 }
 /* Multicolour Google "G" (drawn, no external image). */
@@ -48,6 +49,7 @@ const safariFavicon = (pg, px = 16) => pg.kind === "project"
     : <Globe size={px - 2} className="opacity-60 shrink-0" />;
 
 export function Safari() {
+  const tr = useT();
   const [tabs, setTabs] = useState([{ id: 1, hist: ["rizqi.dev"], hi: 0 }]);
   const [active, setActive] = useState(1);
   const [addr, setAddr] = useState("rizqi.dev");
@@ -77,7 +79,7 @@ export function Safari() {
     const p = safariPage(t.hist[t.hi]);
     return !qLow || p.title.toLowerCase().includes(qLow) || t.hist[t.hi].toLowerCase().includes(qLow);
   }).slice(0, 3);
-  const suggestions = q ? [q, `${q} today`, `${q} news`, `${q} terbaru`, `best ${q}`, `${q} 2026`] : [];
+  const suggestions = q ? [q, tr("safari.suggToday", { q }), tr("safari.suggNews", { q }), tr("safari.suggTerbaru", { q }), tr("safari.suggBest", { q }), `${q} 2026`] : [];
   const pickSuggestion = (to) => { nav(to); setEditing(false); };
   /* ---- Start Page favourites ---- */
   const FAV_TILES = [
@@ -100,12 +102,12 @@ export function Safari() {
       {/* ===== Toolbar: floating capsules (Tahoe) ===== */}
       <div className="relative z-40 flex items-center gap-2 px-3 pt-2.5 pb-1.5">
         <div className={capsule}>
-          <button title="Show sidebar" className={capBtn}><PanelLeft size={15} /></button>
-          <button title="Sidebar options" className="p-1 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/10"><ChevronDown size={13} /></button>
+          <button title={tr("safari.showSidebar")} className={capBtn}><PanelLeft size={15} /></button>
+          <button title={tr("safari.sidebarOptions")} className="p-1 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/10"><ChevronDown size={13} /></button>
         </div>
         <div className={capsule}>
-          <button title="Back" disabled={tab.hi === 0} onClick={() => go(-1)} className={capBtn}><ChevronLeft size={16} /></button>
-          <button title="Forward" disabled={tab.hi >= tab.hist.length - 1} onClick={() => go(1)} className={capBtn}><ChevronRight size={16} /></button>
+          <button title={tr("safari.back")} disabled={tab.hi === 0} onClick={() => go(-1)} className={capBtn}><ChevronLeft size={16} /></button>
+          <button title={tr("safari.forward")} disabled={tab.hi >= tab.hist.length - 1} onClick={() => go(1)} className={capBtn}><ChevronRight size={16} /></button>
         </div>
         {/* Address field */}
         <div className="flex-1 max-w-xl mx-auto w-full">
@@ -118,16 +120,16 @@ export function Safari() {
                 if (e.key === "Enter") { nav(addr.trim() || "start"); setEditing(false); e.currentTarget.blur(); }
                 if (e.key === "Escape") { setAddr(url); setEditing(false); e.currentTarget.blur(); }
               }}
-              className="bg-transparent outline-none w-full text-center text-[13px]" placeholder="Search or enter website name" />
+              className="bg-transparent outline-none w-full text-center text-[13px]" placeholder={tr("safari.searchPlaceholder")} />
             {editing
-              ? <button onMouseDown={(e) => { e.preventDefault(); setAddr(""); }} title="Clear" className="p-1 rounded-full bg-black/10 dark:bg-white/15 shrink-0"><X size={11} /></button>
-              : <button onClick={() => nav(url)} title="Reload" className="p-1 shrink-0"><RotateCw size={12} className="opacity-60" /></button>}
+              ? <button onMouseDown={(e) => { e.preventDefault(); setAddr(""); }} title={tr("safari.clear")} className="p-1 rounded-full bg-black/10 dark:bg-white/15 shrink-0"><X size={11} /></button>
+              : <button onClick={() => nav(url)} title={tr("safari.reload")} className="p-1 shrink-0"><RotateCw size={12} className="opacity-60" /></button>}
           </div>
         </div>
         <div className={capsule}>
-          <button title="Share" className={capBtn}><Share size={15} /></button>
-          <button title="New Tab" onClick={() => { newTab(); setOverview(false); }} className={capBtn}><Plus size={15} /></button>
-          <button title="Show Tab Overview" onClick={() => setOverview((v) => !v)} className={`${capBtn} ${overview ? "bg-black/10 dark:bg-white/15" : ""}`}><Copy size={14} /></button>
+          <button title={tr("safari.share")} className={capBtn}><Share size={15} /></button>
+          <button title={tr("safari.newTab")} onClick={() => { newTab(); setOverview(false); }} className={capBtn}><Plus size={15} /></button>
+          <button title={tr("safari.showTabOverview")} onClick={() => setOverview((v) => !v)} className={`${capBtn} ${overview ? "bg-black/10 dark:bg-white/15" : ""}`}><Copy size={14} /></button>
         </div>
         {/* ===== Address suggestions dropdown ===== */}
         {editing && (
@@ -144,7 +146,7 @@ export function Safari() {
             )}
             {tabMatches.length > 0 && (
               <>
-                <div className="px-3 pt-3 pb-0.5 text-[13px] font-semibold opacity-45">Switch to Tab</div>
+                <div className="px-3 pt-3 pb-0.5 text-[13px] font-semibold opacity-45">{tr("safari.switchToTab")}</div>
                 {tabMatches.map((t) => {
                   const p = safariPage(t.hist[t.hi]);
                   return (
@@ -153,7 +155,7 @@ export function Safari() {
                       {safariFavicon(p, 16)}
                       <span className="min-w-0">
                         <span className="block text-[13.5px] leading-tight truncate">{p.title}</span>
-                        <span className="block text-xs opacity-50 truncate">{t.hist[t.hi]} • Opened Tab</span>
+                        <span className="block text-xs opacity-50 truncate">{t.hist[t.hi]} • {tr("safari.openedTab")}</span>
                       </span>
                     </button>
                   );
@@ -162,7 +164,7 @@ export function Safari() {
             )}
             {suggestions.length > 0 && (
               <>
-                <div className="px-3 pt-3 pb-0.5 text-[13px] font-semibold opacity-45">Google Suggestions</div>
+                <div className="px-3 pt-3 pb-0.5 text-[13px] font-semibold opacity-45">{tr("safari.googleSuggestions")}</div>
                 {suggestions.map((sugg) => (
                   <button key={sugg} onMouseDown={(e) => { e.preventDefault(); pickSuggestion(sugg); }}
                     className="w-full flex items-center gap-3 rounded-xl px-3 py-[7px] hover:bg-black/[0.05] dark:hover:bg-white/10">
@@ -188,7 +190,7 @@ export function Safari() {
             </button>
           );
         })}
-        <button onClick={newTab} title="New Tab" className="p-1.5 rounded-full opacity-60 hover:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/10 shrink-0"><Plus size={13} /></button>
+        <button onClick={newTab} title={tr("safari.newTab")} className="p-1.5 rounded-full opacity-60 hover:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/10 shrink-0"><Plus size={13} /></button>
       </div>
       {/* ===== Page ===== */}
       <div className="flex-1 overflow-auto relative">
@@ -206,7 +208,7 @@ export function Safari() {
                     <button onClick={() => { setActive(t.id); setOverview(false); }} className="block w-full h-32 text-left">
                       {p.kind === "project" && <span className={`w-full h-full bg-gradient-to-br ${p.project.color} grid place-items-center text-white font-bold text-lg`}>{p.project.name}</span>}
                       {p.kind === "home" && <span className="w-full h-full bg-gradient-to-br from-sky-400 to-blue-600 grid place-items-center text-white font-bold text-lg">rizqi.dev</span>}
-                      {p.kind === "start" && <span className="w-full h-full bg-black/[0.04] dark:bg-white/[0.06] grid place-items-center opacity-60 text-sm">Start Page</span>}
+                      {p.kind === "start" && <span className="w-full h-full bg-black/[0.04] dark:bg-white/[0.06] grid place-items-center opacity-60 text-sm">{tr("safari.startPage")}</span>}
                       {(p.kind === "social" || p.kind === "brand") && <span className="w-full h-full bg-black/[0.04] dark:bg-white/[0.06] grid place-items-center opacity-70 font-semibold">{p.title}</span>}
                       {p.kind === "error" && <span className="w-full h-full bg-black/[0.04] dark:bg-white/[0.06] grid place-items-center"><Globe size={30} className="opacity-30" /></span>}
                     </button>
@@ -215,7 +217,7 @@ export function Safari() {
               })}
               <button onClick={() => { newTab(); setOverview(false); }}
                 className="rounded-2xl ring-1 ring-dashed ring-black/20 dark:ring-white/20 min-h-[176px] grid place-items-center opacity-60 hover:opacity-100">
-                <span className="flex flex-col items-center gap-1 text-xs font-medium"><Plus size={18} />New Tab</span>
+                <span className="flex flex-col items-center gap-1 text-xs font-medium"><Plus size={18} />{tr("safari.newTab")}</span>
               </button>
             </div>
           </div>
@@ -223,7 +225,7 @@ export function Safari() {
           <>
             {page.kind === "start" && (
               <div className="p-6 max-w-3xl mx-auto">
-                <h3 className="font-bold text-[22px] mb-4">Favourites</h3>
+                <h3 className="font-bold text-[22px] mb-4">{tr("safari.favourites")}</h3>
                 <div className="grid grid-cols-4 sm:grid-cols-6 gap-x-4 gap-y-6">
                   {FAV_TILES.map((t) => (
                     <button key={t.label} onClick={() => nav(t.host)} className="flex flex-col items-center gap-1.5 group">
@@ -232,7 +234,7 @@ export function Safari() {
                     </button>
                   ))}
                 </div>
-                <h3 className="font-bold text-[22px] mt-10 mb-4">Suggestions</h3>
+                <h3 className="font-bold text-[22px] mt-10 mb-4">{tr("safari.suggestions")}</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <button onClick={() => nav("rizqi.dev")} className="text-left rounded-2xl overflow-hidden ring-1 ring-black/[0.06] dark:ring-white/10 hover:shadow-lg transition-shadow bg-white/60 dark:bg-white/5">
                     <span className="block h-28 bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 relative overflow-hidden">
@@ -250,12 +252,12 @@ export function Safari() {
                       <span className="absolute inset-0 grid place-items-center"><Lock size={40} className="text-white/70" /></span>
                     </span>
                     <span className="block p-3.5">
-                      <span className="block font-semibold text-[13.5px]">Privacy Report</span>
-                      <span className="block text-xs opacity-60 mt-0.5">In the last seven days, Safari prevented 0 trackers from profiling you — this portfolio doesn&apos;t track anyone.</span>
+                      <span className="block font-semibold text-[13.5px]">{tr("safari.privacyReport")}</span>
+                      <span className="block text-xs opacity-60 mt-0.5">{tr("safari.privacyText")}</span>
                     </span>
                   </div>
                 </div>
-                <p className="text-xs opacity-50 mt-6">Try typing a project name (e.g. <button className="underline" onClick={() => nav("nusashop.rizqi.dev")}>nusashop</button>) in the address bar — or tap a project tile above to open its case study.</p>
+                <p className="text-xs opacity-50 mt-6">{tr("safari.tryTyping1")}<button className="underline" onClick={() => nav("nusashop.rizqi.dev")}>nusashop</button>{tr("safari.tryTyping2")}</p>
               </div>
             )}
             {page.kind === "home" && (
@@ -268,7 +270,7 @@ export function Safari() {
                     <div className="text-xs opacity-60 mb-1">{p.type} · {p.year}</div><p className="opacity-80">{p.desc}</p>
                     <div className="flex gap-1 mt-2 flex-wrap">{p.tech.map((t) => <span key={t} className="text-[11px] px-2 py-0.5 bg-black/5 dark:bg-white/10 rounded-full">{t}</span>)}</div></div></button>))}
                 </div>
-                <p className="text-center text-xs opacity-50 mt-6">Dummy projects — real case studies coming soon. Click a project to open its case-study page.</p>
+                <p className="text-center text-xs opacity-50 mt-6">{tr("safari.dummyProjects")}</p>
               </div>
             )}
             {page.kind === "project" && (
@@ -277,39 +279,39 @@ export function Safari() {
                 <h2 className="text-2xl font-bold mt-5">{page.project.name}</h2>
                 <p className="opacity-60">{page.project.type} · {page.project.year}</p>
                 <p className="mt-3 leading-relaxed">{page.project.desc}</p>
-                <h3 className="font-semibold mt-5 mb-2">Built with</h3>
+                <h3 className="font-semibold mt-5 mb-2">{tr("safari.builtWith")}</h3>
                 <div className="flex gap-1.5 flex-wrap">{page.project.tech.map((t) => <span key={t} className="px-2.5 py-1 bg-blue-500/15 text-blue-600 dark:text-blue-300 rounded-full text-xs">{t}</span>)}</div>
-                <h3 className="font-semibold mt-5 mb-2">Case study</h3>
-                <p className="opacity-80 leading-relaxed">This is a dummy case-study page inside Safari on this Mac. The full write-up — problem, process, screenshots and results — will live at this address once the real project content lands. You can also find the project files in Finder → Projects → {page.project.name}.</p>
-                <button onClick={() => nav("rizqi.dev")} className="mt-6 text-blue-500 text-sm">← Back to rizqi.dev</button>
+                <h3 className="font-semibold mt-5 mb-2">{tr("safari.caseStudyHeading")}</h3>
+                <p className="opacity-80 leading-relaxed">{tr("safari.caseStudyBody", { name: page.project.name })}</p>
+                <button onClick={() => nav("rizqi.dev")} className="mt-6 text-blue-500 text-sm">{tr("safari.backToSite")}</button>
               </div>
             )}
             {page.kind === "social" && (
               <div className="h-full grid place-items-center p-8 text-center">
                 <div><ExternalLink size={36} className="mx-auto opacity-40 mb-3" />
-                  <div className="font-semibold">{page.social.name} (dummy)</div>
-                  <p className="opacity-60 mt-1">This demo doesn&apos;t leave this Mac. The real profile is <a className="text-blue-500 underline" href={page.social.url} target="_blank" rel="noreferrer">{page.social.handle}</a>.</p></div>
+                  <div className="font-semibold">{page.social.name} {tr("safari.dummyLabel")}</div>
+                  <p className="opacity-60 mt-1">{tr("safari.socialText1")}<a className="text-blue-500 underline" href={page.social.url} target="_blank" rel="noreferrer">{page.social.handle}</a>.</p></div>
               </div>
             )}
             {page.kind === "brand" && (
               <div className="h-full grid place-items-center p-8 text-center">
                 <div><Globe size={36} className="mx-auto opacity-40 mb-3" />
                   <div className="font-semibold">{page.name}</div>
-                  <p className="opacity-60 mt-1 max-w-sm">This demo browser doesn&apos;t leave this Mac, so {page.host} isn&apos;t really loaded — the tile on the Start Page is a favourite, not a portal. Try <button className="underline" onClick={() => nav("rizqi.dev")}>rizqi.dev</button> instead.</p></div>
+                  <p className="opacity-60 mt-1 max-w-sm">{tr("safari.brandText1", { host: page.host })}<button className="underline" onClick={() => nav("rizqi.dev")}>rizqi.dev</button>{tr("safari.brandText2")}</p></div>
               </div>
             )}
             {page.kind === "error" && (
               <div className="h-full grid place-items-center p-8 text-center">
                 <div><Globe size={40} className="mx-auto opacity-30 mb-3" />
-                  <div className="font-semibold">Safari can&apos;t open the page</div>
-                  <p className="opacity-60 mt-1 max-w-sm">Safari can&apos;t open the page “{page.title}” because the server where this page is located isn&apos;t responding — or, more honestly, because this is a demo browser. Try <button className="underline" onClick={() => nav("rizqi.dev")}>rizqi.dev</button>.</p></div>
+                  <div className="font-semibold">{tr("safari.cantOpen")}</div>
+                  <p className="opacity-60 mt-1 max-w-sm">{tr("safari.errorText1", { title: page.title })}<button className="underline" onClick={() => nav("rizqi.dev")}>rizqi.dev</button>.</p></div>
               </div>
             )}
           </>
         )}
       </div>
       {page.kind === "start" && !overview && (
-        <button className="absolute bottom-3 right-3 z-20 rounded-full bg-black/45 hover:bg-black/55 text-white text-xs font-medium px-3.5 py-1.5 backdrop-blur">Edit</button>
+        <button className="absolute bottom-3 right-3 z-20 rounded-full bg-black/45 hover:bg-black/55 text-white text-xs font-medium px-3.5 py-1.5 backdrop-blur">{tr("safari.edit")}</button>
       )}
     </div>
   );

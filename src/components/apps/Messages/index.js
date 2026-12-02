@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Send,
 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 /* Seed conversations — exported so Notification Center (Desktop.js) can
    show the latest snippet per thread from the same data. */
@@ -12,6 +13,7 @@ export const INITIAL_CONVS = [
   { id: "rina", name: "Bu Rina — SajiRasa", color: "from-amber-400 to-orange-500", msgs: [{ me: false, t: "Website-nya bagus sekali, nak Rizqi!" }] },
 ];
 export function Messages() {
+  const t = useT();
   const REPLIES = ["Sounds good! 👍", "Haha yes, exactly.", "Let's jump on a call tomorrow?", "Nice — send me the link when it's live!", "Perfect, thanks Rizqi!"];
   const [convs, setConvs] = useState(INITIAL_CONVS);
   const [active, setActive] = useState("sinta");
@@ -37,13 +39,13 @@ export function Messages() {
       <div className="flex-1 flex flex-col min-w-0">
         <div className="px-4 py-2.5 border-b border-black/[0.07] dark:border-white/[0.07] text-center">
           <span className={`inline-grid place-items-center w-8 h-8 rounded-full bg-gradient-to-br ${conv.color} text-white font-bold text-xs mb-0.5`}>{conv.name[0]}</span>
-          <div className="font-medium text-[13px]">{conv.name}</div><div className="text-[11px] opacity-50">iMessage (demo)</div>
+          <div className="font-medium text-[13px]">{conv.name}</div><div className="text-[11px] opacity-50">{t("messages.imessageDemo")}</div>
         </div>
         <div className="flex-1 overflow-auto p-4 space-y-2">
           {conv.msgs.map((m, i) => <div key={i} className={`max-w-[75%] px-3 py-2 rounded-2xl ${m.me ? "ml-auto bg-blue-500 text-white rounded-br-md" : "bg-black/[0.07] dark:bg-white/10 rounded-bl-md"}`}>{m.t}</div>)}
         </div>
         <form className="p-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); sendMsg(); }}>
-          <input value={v} onChange={(e) => setV(e.target.value)} placeholder="iMessage" className="flex-1 bg-black/5 dark:bg-white/10 rounded-full px-4 py-2 outline-none" />
+          <input value={v} onChange={(e) => setV(e.target.value)} placeholder={t("messages.placeholder")} className="flex-1 bg-black/5 dark:bg-white/10 rounded-full px-4 py-2 outline-none" />
           <button className="w-9 h-9 grid place-items-center rounded-full bg-blue-500 text-white shrink-0"><Send size={15} /></button>
         </form>
       </div>
