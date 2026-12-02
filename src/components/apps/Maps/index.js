@@ -309,9 +309,11 @@ export function Maps() {
           </div>
         )}
 
-        {/* ================= Place detail card ================= */}
+        {/* ================= Place detail card =================
+            max-h stops 64px short of the bottom edge so the Leaflet
+            scale control (bottom-left) is never covered by the card. */}
         {cardOpen && (
-          <div className="absolute left-3 top-3 z-[1100] w-[248px] max-h-[calc(100%-24px)] overflow-y-auto rounded-2xl bg-white/92 dark:bg-neutral-800/92 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-3.5">
+          <div className="absolute left-3 top-3 z-[1100] w-[248px] max-h-[calc(100%-64px)] overflow-y-auto rounded-2xl bg-white/92 dark:bg-neutral-800/92 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-3.5">
             <button onClick={() => setCardOpen(false)} title="Close" className="absolute right-2.5 top-2.5 p-1 rounded-full opacity-50 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"><X size={14} /></button>
             <div className="text-[10px] font-semibold tracking-wide opacity-40 flex items-center gap-1"><Share size={10} /> TEMPAT</div>
             <div className="text-center mt-1">
