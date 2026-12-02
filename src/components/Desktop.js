@@ -19,6 +19,7 @@ import { APPS, appById, AppContent, AppIcon, INITIAL_MAIL, INITIAL_CONVS, PHOTO_
 import { ME, PROJECTS, SOCIALS, WALLPAPERS, TRACKS, accentHex } from "@/constants/data";
 import { HOME_PATH } from "@/constants/fs";
 import { useNgoroWeather, wmoInfo } from "@/lib/weather";
+import { useT, useLang, tNow } from "@/lib/i18n";
 import { ensurePlayer } from "@/lib/player";
 
 /* Reactive media query (client-only; false during prerender). */
@@ -193,9 +194,9 @@ function Win({ w }) {
         className={clsx("h-10 shrink-0 flex items-center px-3 gap-2 select-none cursor-grab active:cursor-grabbing",
           (app.hideTitle || w.appId === "settings") ? "bg-transparent" : (dark ? "bg-white/5" : "bg-black/[0.04]"))}>
         <div className="flex gap-2 group">
-          <button aria-label="Close" onClick={() => closeApp(w.uid)} className="w-3.5 h-3.5 rounded-full bg-[#ff5f57] grid place-items-center text-black/60"><X size={9} className="opacity-0 group-hover:opacity-100" /></button>
-          <button aria-label="Minimize" onClick={() => minimizeApp(w.uid)} className="w-3.5 h-3.5 rounded-full bg-[#febc2e] grid place-items-center text-black/60"><Minus size={9} className="opacity-0 group-hover:opacity-100" /></button>
-          <button aria-label="Maximize" onClick={() => { if (!app.fixed) toggleMax(w.uid); }} className={`w-3.5 h-3.5 rounded-full bg-[#28c840] grid place-items-center text-black/60 ${app.fixed ? "opacity-40" : ""}`}><Plus size={9} className="opacity-0 group-hover:opacity-100" /></button>
+          <button aria-label={tNow("common.close")} onClick={() => closeApp(w.uid)} className="w-3.5 h-3.5 rounded-full bg-[#ff5f57] grid place-items-center text-black/60"><X size={9} className="opacity-0 group-hover:opacity-100" /></button>
+          <button aria-label={tNow("common.minimize")} onClick={() => minimizeApp(w.uid)} className="w-3.5 h-3.5 rounded-full bg-[#febc2e] grid place-items-center text-black/60"><Minus size={9} className="opacity-0 group-hover:opacity-100" /></button>
+          <button aria-label={tNow("common.maximize")} onClick={() => { if (!app.fixed) toggleMax(w.uid); }} className={`w-3.5 h-3.5 rounded-full bg-[#28c840] grid place-items-center text-black/60 ${app.fixed ? "opacity-40" : ""}`}><Plus size={9} className="opacity-0 group-hover:opacity-100" /></button>
         </div>
         {app.hideTitle
           ? <div className="flex-1" />
@@ -210,7 +211,7 @@ function Win({ w }) {
           control inside is inert, and a click selects the window (exits
           the overview and focuses it, un-minimizing if needed). */}
       {missionControl && (
-        <div role="button" aria-label={`Show ${app.title}`} className="absolute inset-0 z-50 cursor-pointer"
+        <div role="button" aria-label={tNow("win.showApp", { app: app.title })} className="absolute inset-0 z-50 cursor-pointer"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); useStore.getState().set({ missionControl: false }); focusApp(w.uid, focusTitle); }} />
       )}
@@ -231,6 +232,7 @@ function Win({ w }) {
    taller (Rizqi's preference over stock macOS behaviour).
    On phones the base icon shrinks and the Dock scrolls horizontally. */
 function Dock() {
+  const t = useT();
   const { windows, openApp, trashItems } = useStore();
   const mobile = useMedia("(max-width: 640px)");
   const BASE = mobile ? 34 : 44;
@@ -298,9 +300,9 @@ function Dock() {
         );
       })}
       <div className="w-px self-stretch bg-white/30 mx-0.5 shrink-0" />
-      <button ref={setItemRef(dockApps.length + 1)} title="Trash" onClick={() => openApp("trash", appById("trash"))}
+      <button ref={setItemRef(dockApps.length + 1)} title={t("dock.trash")} onClick={() => openApp("trash", appById("trash"))}
         className={itemCls} style={itemStyle}>
-        <img src={trashItems.length ? "/icons/trash-full.svg" : "/icons/trash.svg"} alt="Trash" draggable={false} className="w-full h-full drop-shadow" /></button>
+        <img src={trashItems.length ? "/icons/trash-full.svg" : "/icons/trash.svg"} alt={t("dock.trash")} draggable={false} className="w-full h-full drop-shadow" /></button>
     </div>
   );
 }
@@ -318,7 +320,7 @@ function AnalogClock({ now }) {
   const sec = now.second(), min = now.minute(), hr = now.hour() % 12;
   const sDeg = sec * 6, mDeg = (min + sec / 60) * 6, hDeg = (hr + min / 60) * 30;
   return (
-    <svg viewBox="0 0 100 100" className="w-[124px] h-[124px]" role="img" aria-label={`Clock showing ${now.format("h:mm A")}`}>
+    <svg viewBox="0 0 100 100" className="w-[124px] h-[124px]" role="img" aria-label={tNow("widget.clockAria", { time: now.format("h:mm A") })}>
       <circle cx="50" cy="50" r="48" fill="rgba(255,255,255,0.05)" stroke="currentColor" strokeOpacity="0.25" />
       {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => {
         const a = (n * 30 * Math.PI) / 180;
@@ -343,7 +345,7 @@ function CalendarWidget({ now, onGlass }) {
     <div className="w-full h-full flex flex-col p-[10px]">
       <div className="text-[11px] font-bold uppercase tracking-[0.08em] leading-[15px]">{now.format("MMMM")}</div>
       <div className="grid grid-cols-7 mt-[3px] text-center">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} className="text-[8.5px] font-semibold opacity-50 h-[13px]">{d}</div>)}
+        {Array.from({ length: 7 }, (_, i) => <div key={i} className="text-[8.5px] font-semibold opacity-50 h-[13px]">{now.day(i).format("dd")[0]}</div>)}
       </div>
       <div className="grid grid-cols-7 text-center flex-1 items-center">
         {cells.map((d, i) => (
@@ -360,14 +362,15 @@ function CalendarWidget({ now, onGlass }) {
 }
 
 const WIDGET_DEFS = [
-  { id: "clock", name: "Clock" },
-  { id: "calendar", name: "Calendar" },
-  { id: "weather", name: "Weather" },
-  { id: "date", name: "Date" },
-  { id: "clockDigital", name: "Clock (Digital)" },
+  { id: "clock", nameKey: "widget.def.clock" },
+  { id: "calendar", nameKey: "widget.def.calendar" },
+  { id: "weather", nameKey: "widget.def.weather" },
+  { id: "date", nameKey: "widget.def.date" },
+  { id: "clockDigital", nameKey: "widget.def.clockDigital" },
 ];
 
 function WeatherWidget({ glass, glassStyle, onCtx }) {
+  const t = useT();
   /* Live Ngoro weather — shared hook (also drives the Weather app). */
   const wx = useNgoroWeather();
   const info = wmoInfo(wx.code);
@@ -381,7 +384,7 @@ function WeatherWidget({ glass, glassStyle, onCtx }) {
         </div>
         <div className="text-right">
           <MainIcon size={20} className="ml-auto" />
-          <div className="text-xs mt-1">{info.label}</div>
+          <div className="text-xs mt-1">{t(info.labelKey)}</div>
           <div className="text-xs opacity-80">H:{wx.hi}° L:{wx.lo}°</div>
         </div>
       </div>
@@ -389,7 +392,7 @@ function WeatherWidget({ glass, glassStyle, onCtx }) {
       <div className="flex justify-between">
         {wx.hourly.map(([t, temp, code]) => {
           const hr = t === "Now" ? null : Number(t.slice(0, 2));
-          const label = hr === null ? "Now" : `${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? "PM" : "AM"}`;
+          const label = hr === null ? tNow("common.now") : `${hr % 12 === 0 ? 12 : hr % 12} ${hr >= 12 ? "PM" : "AM"}`;
           const HIcon = wmoInfo(code).Icon;
           return (
             <div key={t} className="flex flex-col items-center">
@@ -405,6 +408,7 @@ function WeatherWidget({ glass, glassStyle, onCtx }) {
 }
 
 function Widgets() {
+  const t = useT();
   const prefs = useStore((s) => s.prefs);
   const dark = useStore((s) => s.dark);
   const setPref = useStore((s) => s.setPref);
@@ -450,7 +454,7 @@ function Widgets() {
         <div onContextMenu={onCtx("date")} className={`${glass} w-[312px] p-4`} style={glassStyle}>
           <div className={`text-xs font-semibold uppercase ${onGlass ? "text-white/85" : "text-rose-500"}`}>{now.format("dddd")}</div>
           <div className="text-4xl font-light">{now.format("D")}</div>
-          <div className="text-sm opacity-70">{now.format("MMMM YYYY")} · No events today</div>
+          <div className="text-sm opacity-70">{now.format("MMMM YYYY")} · {t("widget.noEvents")}</div>
         </div>
       )}
 
@@ -470,9 +474,9 @@ function Widgets() {
           <div className="fixed z-[9999] w-52 rounded-xl bg-white/85 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl ring-1 ring-black/10 dark:ring-white/10 p-1.5 text-sm text-neutral-800 dark:text-white"
             style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 110) }}>
             <button onClick={() => { setVis(menu.id, false); setMenu(null); }}
-              className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">Remove Widget</button>
+              className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">{t("widget.remove")}</button>
             <button onClick={() => { setEditOpen(true); setMenu(null); }}
-              className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">Edit Widgets...</button>
+              className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">{t("widget.edit")}</button>
           </div>
         </>
       )}
@@ -482,18 +486,18 @@ function Widgets() {
       {editOpen && (
         <div className="fixed inset-0 z-[9997] bg-black/25 backdrop-blur-[2px] grid place-items-center" onClick={() => setEditOpen(false)}>
           <div className="w-[300px] rounded-2xl bg-white/90 dark:bg-neutral-900/95 backdrop-blur-2xl shadow-2xl p-4 text-neutral-800 dark:text-white" onClick={(e) => e.stopPropagation()}>
-            <div className="font-semibold text-[15px]">Edit Widgets</div>
-            <p className="text-xs opacity-60 mt-0.5 mb-2">Choose which widgets appear on the desktop.</p>
+            <div className="font-semibold text-[15px]">{t("widget.editTitle")}</div>
+            <p className="text-xs opacity-60 mt-0.5 mb-2">{t("widget.editSub")}</p>
             <div className="divide-y divide-black/5 dark:divide-white/5">
               {WIDGET_DEFS.map((wd) => (
                 <div key={wd.id} className="flex items-center py-2.5">
-                  <span className="flex-1 text-sm">{wd.name}</span>
+                  <span className="flex-1 text-sm">{t(wd.nameKey)}</span>
                   <Toggle on={!!vis[wd.id]} onClick={() => setVis(wd.id, !vis[wd.id])} />
                 </div>
               ))}
             </div>
             <div className="flex justify-end mt-3">
-              <button onClick={() => setEditOpen(false)} className="px-3.5 py-1.5 text-sm rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15">Done</button>
+              <button onClick={() => setEditOpen(false)} className="px-3.5 py-1.5 text-sm rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15">{t("common.done")}</button>
             </div>
           </div>
         </div>
@@ -516,6 +520,7 @@ function MissionControlIcon({ className = "" }) {
 }
 
 function Launchpad() {
+  const t = useT();
   const { set, openApp } = useStore();
   const [q, setQ] = useState("");
   const list = APPS.filter((a) => !["aboutmac", "aboutapp"].includes(a.id) && a.title.toLowerCase().includes(q.toLowerCase()));
@@ -527,7 +532,7 @@ function Launchpad() {
     .filter((a) => a && a.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="absolute inset-0 z-[9995] bg-black/30 backdrop-blur-2xl flex flex-col items-center pt-16" onClick={() => set({ launchpad: false })}>
-      <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder="Search"
+      <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onClick={(e) => e.stopPropagation()} placeholder={t("common.search")}
         className="w-64 text-center bg-white/20 text-white placeholder-white/60 rounded-lg py-1.5 outline-none ring-1 ring-white/30 mb-10" />
       <div className="grid grid-cols-4 sm:grid-cols-6 gap-x-8 gap-y-7 px-8" onClick={(e) => e.stopPropagation()}>
         {/* Mission Control is an ACTION tile, not an app: it fires the
@@ -536,7 +541,7 @@ function Launchpad() {
         {"mission control".includes(q.toLowerCase()) && (
           <button onClick={() => set(MC_OPEN)} className="flex flex-col items-center gap-1.5 w-16">
             <MissionControlIcon className="w-14 h-14 drop-shadow-lg" />
-            <span className="text-white text-xs drop-shadow text-center leading-tight">Mission Control</span>
+            <span className="text-white text-xs drop-shadow text-center leading-tight">{t("mc.title")}</span>
           </button>
         )}
         {list.map((a) => (
@@ -595,6 +600,8 @@ function spotFiles(rootNode, root) {
 }
 
 function Spotlight() {
+  const t = useT();
+  const lang = useLang();
   const { set, openApp } = useStore();
   const fsRoot = useStore((s) => s.fsRoot);
   const icloudRoot = useStore((s) => s.icloudRoot);
@@ -606,18 +613,18 @@ function Spotlight() {
 
   const { groups, rows } = useMemo(() => {
     const mkApp = (a) => ({
-      key: `app-${a.id}`, title: a.title, sub: "Application",
+      key: `app-${a.id}`, title: a.title, sub: tNow("spot.applicationSub"),
       icon: <AppIcon app={a} className="w-7 h-7 shrink-0" />,
       open: () => openApp(a.id, a),
     });
     const mkProj = (p) => ({
-      key: `proj-${p.id}`, title: p.name, sub: "Project",
+      key: `proj-${p.id}`, title: p.name, sub: tNow("spot.projectSub"),
       icon: <span className={clsx("w-7 h-7 rounded-md bg-gradient-to-br grid place-items-center text-white text-xs font-bold shrink-0", p.color)}>{p.name[0]}</span>,
       open: () => openApp("safari", appById("safari")),
     });
     const mkFile = ({ node, path, root }) => {
       const parent = path.slice(0, -1);
-      const loc = parent.length ? parent[parent.length - 1] : root === "icloud" ? "iCloud Drive" : "Macintosh HD";
+      const loc = parent.length ? parent[parent.length - 1] : root === "icloud" ? tNow("common.icloudDrive") : tNow("common.macintoshHD");
       return {
         key: `file-${root}-${path.join("/")}`, title: node.n, sub: loc,
         icon: fileIcon(node, "w-7 h-7 shrink-0"),
@@ -663,7 +670,7 @@ function Spotlight() {
         name: p.name, row: mkPhoto(p),
         sc: Math.max(spotScore(p.file, ql), spotScore(p.name, ql), p.album.toLowerCase().includes(ql) ? 1 : 0),
       })).filter((x) => x.sc > 0).sort(byScore);
-    const noteTitle = (n) => (n.body || "").split("\n")[0] || "New Note";
+    const noteTitle = (n) => (n.body || "").split("\n")[0] || tNow("spot.newNote");
     /* Title matches rank above body-only matches (0.5). */
     const noteRows = notes
       .map((n) => {
@@ -673,11 +680,11 @@ function Spotlight() {
       }).filter((x) => x.sc > 0).sort(byScore);
 
     const cats = [
-      { label: "Applications", items: apps },
-      { label: "Projects", items: projs },
-      { label: "Files", items: files },
-      { label: "Photos", items: photos },
-      { label: "Notes", items: noteRows },
+      { label: tNow("common.applications"), items: apps },
+      { label: tNow("spot.projects"), items: projs },
+      { label: tNow("spot.files"), items: files },
+      { label: tNow("spot.photos"), items: photos },
+      { label: tNow("spot.notes"), items: noteRows },
     ];
     /* Top Hit: the highest score anywhere; ties go to the earliest
        category, so apps keep priority on exact name matches. The Top
@@ -687,7 +694,7 @@ function Spotlight() {
     const out = [];
     if (top) {
       top.cat.items = top.cat.items.filter((x) => x.row !== top.row);
-      out.push({ label: "Top Hit", rows: [top.row] });
+      out.push({ label: tNow("spot.topHit"), rows: [top.row] });
     }
     for (const c of cats) {
       const rs = c.items.slice(0, 5).map((x) => x.row);
@@ -695,7 +702,7 @@ function Spotlight() {
     }
     return { groups: out, rows: out.flatMap((g) => g.rows) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ql, fsRoot, icloudRoot, notes]);
+  }, [ql, fsRoot, icloudRoot, notes, lang]);
 
   const act = Math.min(active, Math.max(0, rows.length - 1));
   useEffect(() => { setActive(0); }, [q]);
@@ -713,10 +720,10 @@ function Spotlight() {
     <div className="absolute inset-0 z-[9996]" onClick={() => set({ spotlight: false })}>
       <div ref={panelRef} className="mx-auto mt-32 w-[min(560px,90vw)] rounded-2xl overflow-hidden bg-white/85 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl text-neutral-800 dark:text-white" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-4 py-3 border-b border-black/10 dark:border-white/10">
-          <Search className="opacity-50" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Spotlight Search"
+          <Search className="opacity-50" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("spot.placeholder")}
             className="flex-1 bg-transparent outline-none text-lg" onKeyDown={onKey} /></div>
         <div className="max-h-72 overflow-auto p-2">
-          {rows.length === 0 && <div className="p-4 text-sm opacity-60">No results for “{q}”</div>}
+          {rows.length === 0 && <div className="p-4 text-sm opacity-60">{t("spot.noResults", { q })}</div>}
           {groups.map((g) => (
             <div key={g.label || "all"}>
               {g.label && <div className="px-3 pt-2 pb-1 text-[11px] font-semibold opacity-50">{g.label}</div>}
@@ -746,6 +753,7 @@ function Spotlight() {
    capsules holding a single slider row (track ≈181×6, thumb 28×18);
    Edit Controls last, small and centered. */
 function ControlCenter() {
+  const t = useT();
   const s = useStore();
   const [volume, setVolume] = useState(60);
   const [stageMgr, setStageMgr] = useState(false);
@@ -800,12 +808,12 @@ function ControlCenter() {
             </span>
             <span className="min-w-0">
               <span className="block text-[11px] font-semibold leading-[1.1] truncate">Wi-Fi</span>
-              <span className="block text-[8.5px] opacity-60 leading-[1.15] truncate">{s.wifi ? s.wifiNetwork : "Off"}</span>
+              <span className="block text-[8.5px] opacity-60 leading-[1.15] truncate">{s.wifi ? s.wifiNetwork : t("cc.off")}</span>
             </span>
           </button>
           <div className="flex justify-between">
-            <BigCircle on={s.bluetooth} onClick={() => s.set({ bluetooth: !s.bluetooth })} icon={Bluetooth} label="Bluetooth" />
-            <BigCircle on={s.airdrop} onClick={() => s.set({ airdrop: !s.airdrop })} icon={Radio} label="AirDrop" />
+            <BigCircle on={s.bluetooth} onClick={() => s.set({ bluetooth: !s.bluetooth })} icon={Bluetooth} label={t("cc.bluetooth")} />
+            <BigCircle on={s.airdrop} onClick={() => s.set({ airdrop: !s.airdrop })} icon={Radio} label={t("cc.airdrop")} />
           </div>
         </div>
 
@@ -817,15 +825,15 @@ function ControlCenter() {
           <div className="text-[9px] opacity-60 leading-tight truncate">{track.artist}</div>
           {/* Progress of the shared playback position (same npElapsed the
               Music app's seek bar shows) — inside the same 113×113 tile. */}
-          <div className="mt-auto mb-1.5 h-1 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden" role="progressbar" aria-label="Playback progress" aria-valuemin={0} aria-valuemax={trackSecs} aria-valuenow={Math.round(s.npElapsed)}>
+          <div className="mt-auto mb-1.5 h-1 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden" role="progressbar" aria-label={t("cc.playbackProgress")} aria-valuemin={0} aria-valuemax={trackSecs} aria-valuenow={Math.round(s.npElapsed)}>
             <div className="h-full rounded-full bg-neutral-700 dark:bg-white/85" style={{ width: `${Math.min(100, (s.npElapsed / trackSecs) * 100)}%` }} />
           </div>
           <div className="flex items-center justify-between px-0.5">
-            <button aria-label="Previous track" onClick={() => s.npStep(-1)} className="hover:opacity-60"><SkipBack size={14} fill="currentColor" /></button>
-            <button aria-label={s.npPlaying ? "Pause" : "Play"} onClick={() => s.npToggle()} className="hover:opacity-60">
+            <button aria-label={t("cc.prevTrack")} onClick={() => s.npStep(-1)} className="hover:opacity-60"><SkipBack size={14} fill="currentColor" /></button>
+            <button aria-label={s.npPlaying ? t("cc.pause") : t("cc.play")} onClick={() => s.npToggle()} className="hover:opacity-60">
               {s.npPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
             </button>
-            <button aria-label="Next track" onClick={() => s.npStep(1)} className="hover:opacity-60"><SkipForward size={14} fill="currentColor" /></button>
+            <button aria-label={t("cc.nextTrack")} onClick={() => s.npStep(1)} className="hover:opacity-60"><SkipForward size={14} fill="currentColor" /></button>
           </div>
         </div>
       </div>
@@ -835,11 +843,11 @@ function ControlCenter() {
       <div className="flex gap-[9.2px]">
         <button onClick={() => s.set({ focus: !s.focus })} className={clsx(capsule, "w-[113px] shrink-0 h-[52px] flex items-center gap-[7px] pl-[5px] pr-2 text-left")}>
           <span className={clsx("w-[34px] h-[34px] rounded-full grid place-items-center text-white shrink-0", s.focus ? "bg-[#5E5CE6]" : "bg-neutral-400/80")}><Moon size={15} /></span>
-          <span className="text-[11px] font-semibold truncate">Focus</span>
+          <span className="text-[11px] font-semibold truncate">{t("cc.focus")}</span>
         </button>
         <div className="w-[113px] shrink-0 flex justify-between">
-          <SmallCircle on={stageMgr} onClick={() => setStageMgr(!stageMgr)} icon={PanelLeft} label="Stage Manager" />
-          <SmallCircle on={mirroring} onClick={() => setMirroring(!mirroring)} icon={Airplay} label="Screen Mirroring" />
+          <SmallCircle on={stageMgr} onClick={() => setStageMgr(!stageMgr)} icon={PanelLeft} label={t("cc.stageManager")} />
+          <SmallCircle on={mirroring} onClick={() => setMirroring(!mirroring)} icon={Airplay} label={t("cc.screenMirroring")} />
         </div>
       </div>
 
@@ -847,7 +855,7 @@ function ControlCenter() {
           row only: small sun, slider (track ≈181×6), big sun */}
       <div className={clsx(capsule, "w-full h-[52px] px-2.5 flex items-center gap-0.5")}>
         <Sun size={13} className="opacity-50 shrink-0" />
-        <input type="range" min="40" max="100" value={s.brightness} onChange={(e) => s.set({ brightness: Number(e.target.value) })} className="cc-slider flex-1 min-w-0" aria-label="Brightness" />
+        <input type="range" min="40" max="100" value={s.brightness} onChange={(e) => s.set({ brightness: Number(e.target.value) })} className="cc-slider flex-1 min-w-0" aria-label={t("cc.brightness")} />
         <Sun size={18} className="opacity-70 shrink-0" />
       </div>
 
@@ -855,7 +863,7 @@ function ControlCenter() {
           row only: low volume, slider, high volume */}
       <div className={clsx(capsule, "w-full h-[52px] px-2.5 flex items-center gap-0.5")}>
         <Volume1 size={14} className="opacity-60 shrink-0" />
-        <input type="range" min="0" max="100" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="cc-slider flex-1 min-w-0" aria-label="Volume" />
+        <input type="range" min="0" max="100" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="cc-slider flex-1 min-w-0" aria-label={t("cc.volume")} />
         <Volume2 size={17} className="opacity-70 shrink-0" />
       </div>
 
@@ -864,28 +872,28 @@ function ControlCenter() {
         <button onClick={() => s.setPref({ appearanceMode: s.dark ? "light" : "dark" })} className={clsx(capsule, "w-[113px] shrink-0 h-[52px] flex items-center gap-[7px] pl-[5px] pr-2 text-left")}>
           <span className={clsx("w-[34px] h-[34px] rounded-full grid place-items-center text-white shrink-0", s.dark ? "bg-neutral-900 ring-1 ring-white/30" : "bg-neutral-400/70")}><Contrast size={15} /></span>
           <span className="min-w-0">
-            <span className="block text-[11px] font-semibold leading-[1.1] truncate">Dark Mode</span>
-            <span className="block text-[9px] opacity-60 leading-[1.1]">{s.dark ? "On" : "Off"}</span>
+            <span className="block text-[11px] font-semibold leading-[1.1] truncate">{t("cc.darkMode")}</span>
+            <span className="block text-[9px] opacity-60 leading-[1.1]">{s.dark ? t("cc.on") : t("cc.off")}</span>
           </span>
         </button>
         <button onClick={() => openAndClose("music")} className={clsx(capsule, "w-[113px] shrink-0 h-[52px] flex items-center gap-[4px] pl-[5px] pr-1 text-left")}>
           <span className="w-[30px] h-[30px] rounded-full grid place-items-center bg-neutral-400/70 text-white shrink-0"><AudioWaveform size={14} /></span>
           <span className="min-w-0">
-            <span className="block text-[10px] font-semibold leading-[1.1] tracking-[-0.01em] truncate">Voice Memo</span>
+            <span className="block text-[10px] font-semibold leading-[1.1] tracking-[-0.01em] truncate">{t("cc.voiceMemo")}</span>
           </span>
         </button>
       </div>
 
       {/* Row 7: four utility circles spread across the full width */}
       <div className="flex items-center justify-between">
-        <SmallCircle onClick={() => openAndClose("clock")} icon={Timer} label="Timer" />
-        <SmallCircle onClick={() => openAndClose("calculator")} icon={Calculator} label="Calculator" />
-        <SmallCircle onClick={screenshot} icon={Camera} label="Screenshot" />
+        <SmallCircle onClick={() => openAndClose("clock")} icon={Timer} label={t("cc.timer")} />
+        <SmallCircle onClick={() => openAndClose("calculator")} icon={Calculator} label={t("cc.calculator")} />
+        <SmallCircle onClick={screenshot} icon={Camera} label={t("cc.screenshot")} />
       </div>
 
       {/* Edit Controls: small centered pill */}
       <div className="flex justify-center">
-        <span className="h-[26px] px-3 rounded-full backdrop-blur-2xl bg-white/50 ring-1 ring-white/40 shadow-lg dark:bg-neutral-900/55 dark:ring-white/10 flex items-center text-[10px] select-none">Edit Controls</span>
+        <span className="h-[26px] px-3 rounded-full backdrop-blur-2xl bg-white/50 ring-1 ring-white/40 shadow-lg dark:bg-neutral-900/55 dark:ring-white/10 flex items-center text-[10px] select-none">{t("cc.editControls")}</span>
       </div>
     </div>
   );
@@ -911,13 +919,14 @@ function fmtTime12(t) {
 /* Relative day label for a YYYY-MM-DD date, macOS-NC style. */
 function mailWhen(iso) {
   const d = dayjs().startOf("day").diff(dayjs(iso).startOf("day"), "day");
-  if (d <= 0) return "Today";
-  if (d === 1) return "1d ago";
-  if (d < 7) return `${d}d ago`;
+  if (d <= 0) return tNow("common.today");
+  if (d === 1) return tNow("nc.daysAgo1");
+  if (d < 7) return tNow("nc.daysAgo", { d });
   return dayjs(iso).format("MMM D");
 }
 
 function NotificationCenter() {
+  const t = useT();
   const s = useStore();
   const ref = useRef(null);
   const [now, setNow] = useState(() => dayjs());
@@ -935,13 +944,13 @@ function NotificationCenter() {
   const todays = s.calendarEvents[todayKey] || [];
   const calItems = [];
   if (todays.length) {
-    todays.forEach((ev) => calItems.push({ title: ev.title, body: `${ev.cal} · Today at ${fmtTime12(ev.time)}`, when: fmtTime12(ev.time) }));
+    todays.forEach((ev) => calItems.push({ title: ev.title, body: t("nc.todayAt", { cal: ev.cal, time: fmtTime12(ev.time) }), when: fmtTime12(ev.time) }));
   } else {
     const nextKey = Object.keys(s.calendarEvents).filter((k) => k > todayKey && (s.calendarEvents[k] || []).length).sort()[0];
     if (nextKey) {
       const ev = s.calendarEvents[nextKey][0];
-      const when = dayjs(nextKey).diff(dayjs(todayKey), "day") === 1 ? "Tomorrow" : dayjs(nextKey).format("ddd");
-      calItems.push({ title: ev.title, body: `${ev.cal} · ${when} at ${fmtTime12(ev.time)}`, when });
+      const when = dayjs(nextKey).diff(dayjs(todayKey), "day") === 1 ? t("common.tomorrow") : dayjs(nextKey).format("ddd");
+      calItems.push({ title: ev.title, body: t("nc.dayAt", { cal: ev.cal, when, time: fmtTime12(ev.time) }), when });
     }
   }
   if (calItems.length) groups.push({ appId: "calendar", items: calItems });
@@ -956,14 +965,14 @@ function NotificationCenter() {
   const msgItems = INITIAL_CONVS.slice(0, 2).map((c, i) => ({
     title: c.name,
     body: c.msgs[c.msgs.length - 1]?.t || "",
-    when: i === 0 ? "1h ago" : "3h ago",
+    when: t("nc.hoursAgo", { h: i === 0 ? 1 : 3 }),
   })).filter((n) => n.body);
   if (msgItems.length) groups.push({ appId: "messages", items: msgItems });
   /* Photos: a "Memories" card from Rizqi's biggest real-photo album. */
   const albumCounts = {};
   PHOTO_ITEMS.forEach((p) => { if (p.src) albumCounts[p.album] = (albumCounts[p.album] || 0) + 1; });
   const topAlbum = Object.entries(albumCounts).sort((a, b) => b[1] - a[1])[0];
-  if (topAlbum) groups.push({ appId: "photos", items: [{ title: "Memories", body: `${topAlbum[0]} — ${topAlbum[1]} photos to look back on`, when: "2h ago" }] });
+  if (topAlbum) groups.push({ appId: "photos", items: [{ title: t("nc.memories"), body: t("nc.photosBody", { album: topAlbum[0], count: topAlbum[1] }), when: t("nc.hoursAgo", { h: 2 }) }] });
 
   /* Settings → Notifications (persisted prefs.notifAllow) gates whole
      groups on top of the session-only Clear (ncCleared): an app whose
@@ -991,15 +1000,15 @@ function NotificationCenter() {
       </div>
 
       {/* Notifications, grouped by app */}
-      {visible.length > 0 && <div className="mt-4 mb-1 px-1 text-[15px] font-semibold">Notifications</div>}
+      {visible.length > 0 && <div className="mt-4 mb-1 px-1 text-[15px] font-semibold">{t("nc.title")}</div>}
       {visible.map((g) => {
         const app = appById(g.appId);
         return (
           <div key={g.appId} className="group/g relative mt-2">
             {/* Hover Clear — dismisses the whole group for the session */}
-            <button onClick={() => clearGroup(g.appId)} aria-label={`Clear ${app.title} notifications`}
+            <button onClick={() => clearGroup(g.appId)} aria-label={t("nc.clearAria", { app: app.title })}
               className="absolute -top-1.5 right-1 z-10 flex items-center gap-1 rounded-full bg-neutral-700/70 dark:bg-white/25 text-white text-[11px] font-medium pl-2 pr-2.5 py-[3px] backdrop-blur-md opacity-0 group-hover/g:opacity-100 transition-opacity">
-              <X size={11} /> Clear
+              <X size={11} /> {t("nc.clear")}
             </button>
             <div className="space-y-2">
               {g.items.map((n, i) => (
@@ -1018,7 +1027,7 @@ function NotificationCenter() {
           </div>
         );
       })}
-      {visible.length === 0 && <div className="py-8 text-center text-[13px] opacity-50">No Notifications</div>}
+      {visible.length === 0 && <div className="py-8 text-center text-[13px] opacity-50">{t("nc.none")}</div>}
     </div>
   );
 }
@@ -1048,7 +1057,7 @@ function MissionControl({ wp, dark }) {
       {/* Spaces strip */}
       <div className="absolute inset-x-0 top-7 flex flex-col items-center pt-2 pointer-events-none">
         <div className="w-[104px] h-[58px] rounded-lg ring-2 ring-white/80 shadow-lg overflow-hidden" style={{ background: bg }} />
-        <div className="mt-1 text-[11px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Desktop</div>
+        <div className="mt-1 text-[11px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{tNow("common.desktop")}</div>
         <span className="absolute right-4 top-2 w-6 h-6 grid place-items-center rounded-full text-white/70 text-lg leading-none" aria-hidden="true">+</span>
       </div>
       {/* Thumbnail labels (icon + app name), Tahoe style */}
@@ -1092,7 +1101,7 @@ function MbItem({ label, meta, onClick, disabled }) {
 }
 function MbToggle({ on, onClick }) {
   return (
-    <button onClick={onClick} aria-label="Toggle"
+    <button onClick={onClick} aria-label={tNow("menu.toggle")}
       className={clsx("w-9 h-5 rounded-full p-0.5 transition-colors shrink-0", on ? "bg-blue-500" : "bg-neutral-300 dark:bg-neutral-600")}>
       <span className={clsx("block w-4 h-4 bg-white rounded-full shadow transition-transform", on && "translate-x-4")} />
     </button>
@@ -1128,6 +1137,7 @@ function ControlCenterIcon() {
 }
 
 function MenuBar({ battery, charging, clock }) {
+  const t = useT();
   const s = useStore();
   const mobileBar = useMedia("(max-width: 640px)");
   const [btDevices, setBtDevices] = useState([
@@ -1187,22 +1197,22 @@ function MenuBar({ battery, charging, clock }) {
             its box centre (heavy body, thin leaf), so the centred box still
             reads as "too low" next to the text/icons. Nudge the glyph up so
             its visual centre lands on the bar's centre line (probe-verified). */}
-        <button onClick={toggle("apple")} aria-label="Apple menu" className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? pillOn : pillHover)}><AppleLogo size={15} style={{ transform: "translateY(-1.3px)" }} /></button>
+        <button onClick={toggle("apple")} aria-label={t("menu.appleMenu")} className={clsx("flex items-center px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "apple" ? pillOn : pillHover)}><AppleLogo size={15} style={{ transform: "translateY(-1.3px)" }} /></button>
         {s.mbMenu === "apple" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
-            <MbItem label="About This Mac" onClick={openAbout} />
-            <MbItem label="System Settings…" onClick={() => openSettings()} />
-            <MbItem label="App Store…" onClick={() => open("appstore")} />
+            <MbItem label={t("menu.aboutThisMac")} onClick={openAbout} />
+            <MbItem label={t("menu.systemSettings")} onClick={() => openSettings()} />
+            <MbItem label={t("menu.appStore")} onClick={() => open("appstore")} />
             <MbSep />
-            <MbItem label="Recent Items" meta="›" disabled />
-            <MbItem label="Force Quit…" meta="⌥⌘⎋" onClick={() => { close(); s.set({ forceQuitOpen: true }); }} />
+            <MbItem label={t("menu.recentItems")} meta="›" disabled />
+            <MbItem label={t("menu.forceQuit")} meta="⌥⌘⎋" onClick={() => { close(); s.set({ forceQuitOpen: true }); }} />
             <MbSep />
-            <MbItem label="Sleep" onClick={sleep} />
-            <MbItem label="Restart…" onClick={() => window.location.reload()} />
-            <MbItem label="Shut Down…" onClick={() => { close(); s.set({ powerState: "off" }); }} />
+            <MbItem label={t("menu.sleep")} onClick={sleep} />
+            <MbItem label={t("menu.restart")} onClick={() => window.location.reload()} />
+            <MbItem label={t("menu.shutDown")} onClick={() => { close(); s.set({ powerState: "off" }); }} />
             <MbSep />
-            <MbItem label="Lock Screen" meta="⌃⌘Q" onClick={lock} />
-            <MbItem label={`Log Out ${ME.name}…`} meta="⇧⌘Q" onClick={lock} />
+            <MbItem label={t("menu.lockScreen")} meta="⌃⌘Q" onClick={lock} />
+            <MbItem label={t("menu.logOut", { name: ME.name })} meta="⇧⌘Q" onClick={lock} />
           </div>
         )}
       </div>
@@ -1212,37 +1222,37 @@ function MenuBar({ battery, charging, clock }) {
         <button onClick={toggle("app")} className={clsx("font-semibold", btnCls("app"))}>{s.activeApp}</button>
         {s.mbMenu === "app" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
-            <MbItem label={`About ${s.activeApp}`} onClick={openAboutApp} />
-            <MbItem label="Preferences…" meta="⌘," onClick={() => openSettings()} />
+            <MbItem label={t("menu.aboutApp", { app: s.activeApp })} onClick={openAboutApp} />
+            <MbItem label={t("menu.preferences")} meta="⌘," onClick={() => openSettings()} />
             <MbSep />
-            <MbItem label={`Hide ${s.activeApp}`} meta="⌘H" onClick={hideApp} />
-            <MbItem label="Hide Others" meta="⌥⌘H" onClick={hideOthers} />
-            <MbItem label={`Quit ${s.activeApp}`} meta="⌘Q" onClick={quitApp} />
+            <MbItem label={t("menu.hideApp", { app: s.activeApp })} meta="⌘H" onClick={hideApp} />
+            <MbItem label={t("menu.hideOthers")} meta="⌥⌘H" onClick={hideOthers} />
+            <MbItem label={t("menu.quitApp", { app: s.activeApp })} meta="⌘Q" onClick={quitApp} />
           </div>
         )}
       </div>
 
       {/* Projects menu */}
       <div className="relative hidden md:flex items-center">
-        <button onClick={toggle("projects")} className={btnCls("projects")}>Projects</button>
+        <button onClick={toggle("projects")} className={btnCls("projects")}>{t("menu.projects")}</button>
         {s.mbMenu === "projects" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
-            <MbItem label="Open Projects in Finder" onClick={() => open("finder")} />
-            <MbItem label="View Projects in Safari" onClick={() => open("safari")} />
+            <MbItem label={t("menu.openProjectsFinder")} onClick={() => open("finder")} />
+            <MbItem label={t("menu.viewProjectsSafari")} onClick={() => open("safari")} />
             <MbSep />
-            <MbItem label="GitHub Profile" onClick={() => open("safari")} />
-            <MbItem label="Launchpad Overview" onClick={() => { close(); s.set({ launchpad: true }); }} />
+            <MbItem label={t("menu.githubProfile")} onClick={() => open("safari")} />
+            <MbItem label={t("menu.launchpadOverview")} onClick={() => { close(); s.set({ launchpad: true }); }} />
           </div>
         )}
       </div>
 
       {/* Contact menu */}
       <div className="relative hidden md:flex items-center">
-        <button onClick={toggle("contact")} className={btnCls("contact")}>Contact</button>
+        <button onClick={toggle("contact")} className={btnCls("contact")}>{t("menu.contact")}</button>
         {s.mbMenu === "contact" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
-            <MbItem label="Open Contacts" onClick={() => open("contacts")} />
-            <MbItem label="Send Email" onClick={() => open("mail")} />
+            <MbItem label={t("menu.openContacts")} onClick={() => open("contacts")} />
+            <MbItem label={t("menu.sendEmail")} onClick={() => open("mail")} />
             <MbSep />
             {SOCIALS.map((so) => <MbItem key={so.name} label={so.name} meta={so.handle} onClick={() => open("safari")} />)}
           </div>
@@ -1251,11 +1261,11 @@ function MenuBar({ battery, charging, clock }) {
 
       {/* Resume menu */}
       <div className="relative hidden md:flex items-center">
-        <button onClick={toggle("resume")} className={btnCls("resume")}>Resume</button>
+        <button onClick={toggle("resume")} className={btnCls("resume")}>{t("menu.resume")}</button>
         {s.mbMenu === "resume" && (
           <div className={clsx(MB_PANEL, "left-0")} onClick={stop}>
-            <MbItem label="Open Resume" onClick={() => open("resume")} />
-            <MbItem label="Print / Save as PDF…" onClick={() => { open("resume"); setTimeout(() => window.print(), 700); }} />
+            <MbItem label={t("menu.openResume")} onClick={() => open("resume")} />
+            <MbItem label={t("menu.printPdf")} onClick={() => { open("resume"); setTimeout(() => window.print(), 700); }} />
           </div>
         )}
       </div>
@@ -1265,21 +1275,21 @@ function MenuBar({ battery, charging, clock }) {
       {/* Bluetooth — icon exists only while Bluetooth is on */}
       {s.bluetooth && (
         <div className="relative flex items-center">
-          <button onClick={toggle("bluetooth")} aria-label="Bluetooth" className={btnCls("bluetooth")}><Bluetooth size={14} /></button>
+          <button onClick={toggle("bluetooth")} aria-label={t("cc.bluetooth")} className={btnCls("bluetooth")}><Bluetooth size={14} /></button>
           {s.mbMenu === "bluetooth" && (
             <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
-              <MbHead title="Bluetooth" on={s.bluetooth} onToggle={() => s.set({ bluetooth: !s.bluetooth })} />
+              <MbHead title={t("cc.bluetooth")} on={s.bluetooth} onToggle={() => s.set({ bluetooth: !s.bluetooth })} />
               <MbSep />
-              <MbLabel>My Devices</MbLabel>
+              <MbLabel>{t("menu.myDevices")}</MbLabel>
               {btDevices.map((d, i) => (
                 <button key={d.name} onClick={() => setBtDevices(btDevices.map((x, j) => (j === i ? { ...x, connected: !x.connected } : x)))}
                   className="flex w-full items-center px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white text-left">
                   <span className="flex-1">{d.name}</span>
-                  <span className="text-xs opacity-50">{d.connected ? "Connected" : "Not Connected"}</span>
+                  <span className="text-xs opacity-50">{d.connected ? t("menu.connected") : t("menu.notConnected")}</span>
                 </button>
               ))}
               <MbSep />
-              <MbItem label="Bluetooth Settings…" onClick={() => openSettings("Bluetooth")} />
+              <MbItem label={t("menu.bluetoothSettings")} onClick={() => openSettings("Bluetooth")} />
             </div>
           )}
         </div>
@@ -1293,32 +1303,32 @@ function MenuBar({ battery, charging, clock }) {
             <MbHead title="Wi-Fi" on={s.wifi} onToggle={() => s.set({ wifi: !s.wifi })} />
             <MbSep />
             {s.wifi ? (<>
-              <MbLabel>Available Networks</MbLabel>
+              <MbLabel>{t("menu.availableNetworks")}</MbLabel>
               {networks.map((n) => (
                 <button key={n.name} onClick={() => s.set({ wifiNetwork: n.name })}
                   className="flex w-full items-center gap-2 px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white text-left">
                   <Wifi size={13} className="opacity-70 shrink-0" />
                   <span className="flex-1">{n.name}</span>
-                  {s.wifiNetwork === n.name && <span className="text-xs opacity-60">Connected</span>}
+                  {s.wifiNetwork === n.name && <span className="text-xs opacity-60">{t("menu.connected")}</span>}
                   {n.locked && <Lock size={11} className="opacity-50 shrink-0" />}
                 </button>
               ))}
             </>) : (
-              <div className="px-3 py-3 text-center opacity-60">Wi-Fi is Disabled</div>
+              <div className="px-3 py-3 text-center opacity-60">{t("menu.wifiDisabled")}</div>
             )}
             <MbSep />
-            <MbItem label="Wi-Fi Settings…" onClick={() => openSettings("Wi-Fi")} />
+            <MbItem label={t("menu.wifiSettings")} onClick={() => openSettings("Wi-Fi")} />
           </div>
         )}
       </div>
 
       {/* Spotlight */}
-      <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false, notifCenter: false, missionControl: false }); }} aria-label="Spotlight"
+      <button onClick={(e) => { e.stopPropagation(); s.set({ spotlight: true, mbMenu: null, controlCenter: false, notifCenter: false, missionControl: false }); }} aria-label="Spotlight" title="Spotlight"
         className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", pillHover)}><Search size={14} /></button>
 
       {/* User profile — hidden on phones so the clock fits the bar */}
       <div className="relative hidden sm:flex items-center">
-        <button onClick={toggle("user")} aria-label="User profile" className={btnCls("user")}><CircleUserRound size={15} /></button>
+        <button onClick={toggle("user")} aria-label={t("menu.userProfile")} className={btnCls("user")}><CircleUserRound size={15} /></button>
         {s.mbMenu === "user" && (
           <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
             <div className="flex items-center gap-3 px-3 py-2">
@@ -1331,7 +1341,7 @@ function MenuBar({ battery, charging, clock }) {
             <div className="px-3 py-1.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-medium">iCloud</span>
-                <span className="text-[11px] opacity-55">32.4 GB of 50 GB used</span>
+                <span className="text-[11px] opacity-55">{t("menu.storageUsed", { used: "32.4", total: 50 })}</span>
               </div>
               <div className="flex h-2 rounded-full overflow-hidden mt-1.5 gap-[2px]">
                 <span className="bg-sky-400" style={{ width: "38%" }} />
@@ -1341,22 +1351,22 @@ function MenuBar({ battery, charging, clock }) {
               </div>
             </div>
             <MbSep />
-            <MbItem label="System Settings…" onClick={() => openSettings()} />
-            <MbItem label="Lock Screen" onClick={lock} />
-            <MbItem label={`Log Out ${ME.name}…`} onClick={lock} />
+            <MbItem label={t("menu.systemSettings")} onClick={() => openSettings()} />
+            <MbItem label={t("menu.lockScreen")} onClick={lock} />
+            <MbItem label={t("menu.logOut", { name: ME.name })} onClick={lock} />
           </div>
         )}
       </div>
 
       {/* Control Center */}
-      <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null, notifCenter: false, missionControl: false }); }} aria-label="Control Center"
+      <button onClick={(e) => { e.stopPropagation(); s.set({ controlCenter: !s.controlCenter, mbMenu: null, notifCenter: false, missionControl: false }); }} aria-label={t("menu.controlCenter")}
         className={clsx("flex items-center justify-center px-2 py-0.5 rounded-md transition-colors", s.controlCenter ? pillOn : pillHover)}>
         <ControlCenterIcon />
       </button>
 
       {/* Battery */}
       <div className="relative flex items-center">
-        <button onClick={toggle("battery")} aria-label="Battery" className={clsx("flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "battery" ? pillOn : pillHover)}>
+        <button onClick={toggle("battery")} aria-label={t("menu.battery")} className={clsx("flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-colors", s.mbMenu === "battery" ? pillOn : pillHover)}>
           <span className="text-xs tabular-nums hidden sm:inline">{level}%</span>
           {charging && <Zap size={10} fill="currentColor" />}
           <span className="relative inline-block w-[25px] h-[12px] shrink-0">
@@ -1367,12 +1377,12 @@ function MenuBar({ battery, charging, clock }) {
         </button>
         {s.mbMenu === "battery" && (
           <div className={clsx(MB_PANEL, "right-0 w-72")} onClick={stop}>
-            <div className="px-3 py-1.5 font-semibold">Battery</div>
+            <div className="px-3 py-1.5 font-semibold">{t("menu.battery")}</div>
             <MbSep />
-            <div className="px-3 py-1.5 flex"><span className="flex-1 opacity-60">Power Source</span><span>{charging ? "Power Adapter" : "Battery"}</span></div>
-            <div className="px-3 py-1.5 flex"><span className="flex-1 opacity-60">Current Charge</span><span>{level}%</span></div>
+            <div className="px-3 py-1.5 flex"><span className="flex-1 opacity-60">{t("menu.powerSource")}</span><span>{charging ? t("menu.powerAdapter") : t("menu.batteryPower")}</span></div>
+            <div className="px-3 py-1.5 flex"><span className="flex-1 opacity-60">{t("menu.currentCharge")}</span><span>{level}%</span></div>
             <MbSep />
-            <MbItem label="Battery Settings…" onClick={() => openSettings("Battery")} />
+            <MbItem label={t("menu.batterySettings")} onClick={() => openSettings("Battery")} />
           </div>
         )}
       </div>
@@ -1381,7 +1391,7 @@ function MenuBar({ battery, charging, clock }) {
           Mac. Padding mirrors the old span (pl-1.5, text ending at the
           bar's right padding via -mr-2) so the clock doesn't move. */}
       <button onClick={(e) => { e.stopPropagation(); s.set({ notifCenter: !s.notifCenter, controlCenter: false, mbMenu: null, contextMenu: null, missionControl: false }); }}
-        aria-label="Notification Center" aria-pressed={s.notifCenter}
+        aria-label={t("menu.notifCenter")} aria-pressed={s.notifCenter}
         className={clsx("tabular-nums pl-1.5 pr-2 -mr-2 py-0.5 rounded-md whitespace-nowrap transition-colors", s.notifCenter ? pillOn : pillHover)}>
         {clock.format(mobileBar ? "h:mm A" : "ddd MMM D  h:mm A")}
       </button>
@@ -1391,26 +1401,27 @@ function MenuBar({ battery, charging, clock }) {
 
 /* ---------------- Force Quit dialog ---------------- */
 function ForceQuit() {
+  const t = useT();
   const s = useStore();
   const apps = [...new Map(s.windows.map((w) => [w.appId, appById(w.appId)])).values()];
   const quit = (appId) => s.windows.filter((w) => w.appId === appId).forEach((w) => s.closeApp(w.uid));
   return (
     <div className="absolute inset-0 z-[9999] bg-black/40 backdrop-blur-[2px] grid place-items-center" onClick={() => s.set({ forceQuitOpen: false })}>
       <div className="w-[min(340px,92vw)] rounded-2xl bg-white/90 dark:bg-neutral-900/95 backdrop-blur-2xl shadow-2xl p-4 text-neutral-800 dark:text-white" onClick={stop}>
-        <div className="font-semibold text-[15px]">Force Quit Applications</div>
-        <p className="text-xs opacity-60 mt-0.5 mb-3">If an app doesn&apos;t respond, you can force it to quit.</p>
+        <div className="font-semibold text-[15px]">{t("fq.title")}</div>
+        <p className="text-xs opacity-60 mt-0.5 mb-3">{t("fq.sub")}</p>
         <div className="rounded-xl ring-1 ring-black/10 dark:ring-white/10 divide-y divide-black/5 dark:divide-white/5 max-h-56 overflow-y-auto">
-          {apps.length === 0 && <div className="px-3 py-4 text-sm opacity-60 text-center">No applications are running.</div>}
+          {apps.length === 0 && <div className="px-3 py-4 text-sm opacity-60 text-center">{t("fq.none")}</div>}
           {apps.map((a) => (
             <div key={a.id} className="flex items-center gap-2.5 px-3 py-2 bg-white/50 dark:bg-white/5">
               <AppIcon app={a} className="w-6 h-6 shrink-0" />
               <span className="flex-1 text-sm">{a.title}</span>
-              <button onClick={() => quit(a.id)} className="text-xs font-medium px-2.5 py-1 rounded-md bg-red-500 text-white hover:bg-red-600">Force Quit</button>
+              <button onClick={() => quit(a.id)} className="text-xs font-medium px-2.5 py-1 rounded-md bg-red-500 text-white hover:bg-red-600">{t("fq.forceQuit")}</button>
             </div>
           ))}
         </div>
         <div className="flex justify-end mt-3">
-          <button onClick={() => s.set({ forceQuitOpen: false })} className="px-3.5 py-1.5 text-sm rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15">Cancel</button>
+          <button onClick={() => s.set({ forceQuitOpen: false })} className="px-3.5 py-1.5 text-sm rounded-lg bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15">{t("common.cancel")}</button>
         </div>
       </div>
     </div>
@@ -1423,6 +1434,7 @@ function ForceQuit() {
    CURRENT wallpaper, sharp — the
    desktop underneath is untouched, so unlocking returns to it exactly. */
 function LockScreen({ wp, dark, battery, charging, clock }) {
+  const t = useT();
   const s = useStore();
   const [pw, setPw] = useState("");
   /* Settings → Lock Screen: with "Show password hints" off, the hint is
@@ -1470,14 +1482,14 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
       style={{ background: bg }} onClick={focusField}>
       {/* Top-right status: battery level, Wi-Fi, power (→ Sleep) */}
       <div className="absolute top-0 right-0 flex items-center gap-3.5 px-5 py-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-        <span className="relative inline-block w-[25px] h-[12px] shrink-0" aria-label={`Battery ${level}%`}>
+        <span className="relative inline-block w-[25px] h-[12px] shrink-0" aria-label={t("lock.batteryAria", { level })}>
           <span className="absolute inset-0 rounded-[4px] border border-white/70" />
           <span className={clsx("absolute left-[2px] top-[2px] bottom-[2px] rounded-[2px]", level <= 20 ? "bg-red-400" : "bg-white")} style={{ width: `calc((100% - 4px) * ${level / 100})` }} />
           <span className="absolute -right-[4px] top-1/2 -translate-y-1/2 w-[2px] h-[5px] rounded-r-sm bg-white/70" />
         </span>
         {charging && <Zap size={11} fill="currentColor" className="-ml-2.5" />}
         <Wifi size={16} />
-        <button aria-label="Sleep" onClick={(e) => { e.stopPropagation(); s.goSleep(); }}
+        <button aria-label={t("menu.sleep")} onClick={(e) => { e.stopPropagation(); s.goSleep(); }}
           className="grid place-items-center hover:opacity-75 transition-opacity">
           <Power size={15} />
         </button>
@@ -1505,9 +1517,9 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
           <form onSubmit={submit} className="flex items-center gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
             <input ref={inputRef} type="password" value={pw} onChange={(e) => setPw(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") setPw(""); }}
-              placeholder="Enter Password" aria-label="Enter Password" autoComplete="off"
+              placeholder={t("lock.enterPassword")} aria-label={t("lock.enterPassword")} autoComplete="off"
               className="w-[204px] rounded-full bg-white/25 backdrop-blur-md px-4 py-[7px] text-[13px] text-white placeholder-white/75 shadow-inner outline-none ring-1 ring-white/20 focus:ring-white/50" />
-            <button type="button" aria-label="Password hint"
+            <button type="button" aria-label={t("lock.passwordHint")}
               onClick={() => {
                 focusField();
                 setHintRevealed(true);
@@ -1518,7 +1530,7 @@ function LockScreen({ wp, dark, battery, charging, clock }) {
           </form>
           {hintVisible && (
             <div ref={hintRef} className="text-[11px] leading-snug text-center text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mt-3 max-w-[280px]">
-              Hint: any password works — even a single character.
+              {t("lock.hint")}
             </div>
           )}
         </div>
@@ -1533,7 +1545,7 @@ function PowerOverlay({ wp, dark, battery, charging, clock }) {
   if (!s.powerState) return null;
   if (s.powerState === "off") return (
     <div className="absolute inset-0 z-[10000] bg-black grid place-items-center">
-      <button onClick={() => window.location.reload()} aria-label="Power on"
+      <button onClick={() => window.location.reload()} aria-label={tNow("lock.powerOn")}
         className="w-14 h-14 rounded-full ring-1 ring-white/25 text-white/40 hover:text-white hover:ring-white/60 grid place-items-center transition">
         <Power size={22} />
       </button>
@@ -1560,6 +1572,12 @@ export default function Desktop() {
   /* Effective appearance: prefs.appearanceMode drives the store's `dark`
      flag — Auto follows the OS preference (with a live change listener),
      Light/Dark pin it. Everything else in the app keeps reading `dark`. */
+  /* Language: the persisted prefs.lang drives dayjs's global locale so
+     every formatted date (menu-bar clock, lock screen, Calendar widget,
+     Notification Center) follows the UI language. The "id" locale itself
+     is imported once in src/lib/i18n.js. */
+  const lang = useLang();
+  useEffect(() => { dayjs.locale(lang === "id" ? "id" : "en"); }, [lang]);
   const appearanceMode = useStore((st) => st.prefs.appearanceMode);
   const [systemDark, setSystemDark] = useState(false);
   useEffect(() => {
@@ -1652,16 +1670,16 @@ export default function Desktop() {
       {s.contextMenu && (
         <div className="absolute z-[9999] w-60 rounded-xl bg-white/85 dark:bg-neutral-900/90 backdrop-blur-2xl shadow-2xl p-1.5 text-sm text-neutral-800 dark:text-white"
           style={{ left: Math.min(s.contextMenu.x, window.innerWidth - 250), top: s.contextMenu.y }} onClick={(e) => e.stopPropagation()}>
-          <div className="px-3 py-1.5 text-xs opacity-50">Change Wallpaper</div>
+          <div className="px-3 py-1.5 text-xs opacity-50">{tNow("ctx.changeWallpaper")}</div>
           {WALLPAPERS.map((w) => <button key={w.id} onClick={() => { s.set({ wallpaper: w.id, contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">{w.name}</button>)}
           <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
-          <button onClick={() => { s.setPref({ appearanceMode: s.dark ? "light" : "dark" }); s.set({ contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">Toggle Dark Mode</button>
-          <button onClick={() => { s.openApp("terminal", appById("terminal")); s.set({ contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">Open Terminal Here</button>
+          <button onClick={() => { s.setPref({ appearanceMode: s.dark ? "light" : "dark" }); s.set({ contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">{tNow("ctx.toggleDark")}</button>
+          <button onClick={() => { s.openApp("terminal", appById("terminal")); s.set({ contextMenu: null }); }} className="block w-full text-left px-3 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">{tNow("ctx.openTerminal")}</button>
         </div>
       )}
 
       {/* Mobile hint */}
-      <div className="sm:hidden absolute bottom-20 inset-x-0 text-center text-white/90 text-xs drop-shadow pointer-events-none">Tap Dock icons to open apps · Best experienced on desktop</div>
+      <div className="sm:hidden absolute bottom-20 inset-x-0 text-center text-white/90 text-xs drop-shadow pointer-events-none">{tNow("mob.hint")}</div>
     </main>
   );
 }
