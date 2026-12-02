@@ -55,8 +55,6 @@ export const APP_INFO = {
   reminders:  { version: "7.0", build: "2938.1.4", blurb: "Lists and reminders that stay on track." },
   messages:   { version: "14.0", build: "9000.1", blurb: "Send and receive messages." },
   tv:         { version: "1.6.5", build: "2165.1.2", blurb: "Watch shows and movies." },
-  podcasts:   { version: "1.1", build: "1900.1.5", blurb: "Listen to your favorite podcasts." },
-  stocks:     { version: "8.0", build: "2145.1.6", blurb: "Follow the market at a glance." },
   tips:       { version: "14.0", build: "25A354", blurb: "Get the most from your Mac." },
   trash:      { version: "26.1", build: "25A354", blurb: "Review and empty items you've deleted." },
 };

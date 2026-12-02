@@ -91,6 +91,11 @@ export const useStore = create(immer((set, get) => ({
   /* Reminders: { lists: [{id, name, color}], items: [{id, listId, title,
      done, due}] } — persisted like Notes. */
   reminders: defaults.reminders,
+  /* Contacts: { groups: [{id, name}], contacts: [{id, name, company, phone,
+     email, address, birthday, notes, color, groupId}] } — persisted. */
+  contacts: defaults.contacts,
+  /* Tips bookmarks: { saved: [tipId] } — persisted. */
+  tipsState: defaults.tipsState,
   trashItems: defaults.trash, // [{id, name, node|null, root, parentPath}]
   /* Appearance & widget preferences (Settings → Appearance, desktop
      widgets). `dark` above stays the single EFFECTIVE appearance the app
@@ -145,6 +150,8 @@ export const useStore = create(immer((set, get) => ({
         s.notes = saved.notes;
         s.calendarEvents = saved.calendarEvents;
         s.reminders = saved.reminders;
+        s.contacts = saved.contacts;
+        s.tipsState = saved.tipsState;
         s.trashItems = saved.trash;
         s.prefs = saved.prefs;
         s.photoFavs = saved.photoFavs;
@@ -163,6 +170,8 @@ export const useStore = create(immer((set, get) => ({
       s.notes = d.notes;
       s.calendarEvents = d.calendarEvents;
       s.reminders = d.reminders;
+      s.contacts = d.contacts;
+      s.tipsState = d.tipsState;
       s.trashItems = d.trash;
       s.prefs = d.prefs;
       s.photoFavs = d.photoFavs;
@@ -198,6 +207,8 @@ export const useStore = create(immer((set, get) => ({
 
   setNotes: (notes) => set((s) => { s.notes = notes; }),
   setReminders: (reminders) => set((s) => { s.reminders = reminders; }),
+  setContacts: (contacts) => set((s) => { s.contacts = contacts; }),
+  setTipsState: (tipsState) => set((s) => { s.tipsState = tipsState; }),
   setCalendarEvents: (updater) => set((s) => {
     s.calendarEvents = typeof updater === "function" ? updater(s.calendarEvents) : updater;
   }),
@@ -345,7 +356,7 @@ if (typeof window !== "undefined") {
   let last = null;
   useStore.subscribe((state) => {
     if (!state.hydrated) return;
-    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.reminders, state.trashItems, state.prefs, state.photoFavs, state.storeState];
+    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.reminders, state.contacts, state.tipsState, state.trashItems, state.prefs, state.photoFavs, state.storeState];
     if (last && slices.every((v, i) => v === last[i])) return;
     last = slices;
     clearTimeout(timer);

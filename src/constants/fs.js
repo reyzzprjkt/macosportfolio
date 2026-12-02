@@ -47,7 +47,7 @@ const APP_FILES = [
   ["Terminal", "terminal"], ["Notes", "notes"], ["Calendar", "calendar"], ["Calculator", "calculator"],
   ["Weather", "weather"], ["Maps", "maps"], ["Settings", "settings"], ["Clock", "clock"],
   ["App Store", "appstore"], ["Contacts", "contacts"], ["Reminders", "reminders"], ["Messages", "messages"],
-  ["TV", "tv"], ["Podcasts", "podcasts"], ["Stocks", "stocks"], ["Tips", "tips"],
+  ["TV", "tv"], ["Tips", "tips"],
 ].map(([name, app]) => ({ n: `${name}.app`, t: "file", kind: "Application", size: "128 MB", mod: "2026-11-01", app }));
 
 const applicationsFolder = { n: "Applications", t: "dir", mod: "2026-11-01", kids: APP_FILES };

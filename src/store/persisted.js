@@ -6,7 +6,7 @@
    restores exactly this state. */
 import dayjs from "dayjs";
 import { FS_ROOT, ICLOUD_ROOT } from "@/constants/fs";
-import { APP_INFO } from "@/constants/data";
+import { APP_INFO, ME, SOCIALS } from "@/constants/data";
 import { STORE_APPS } from "@/components/apps/AppStore/catalog";
 
 export const STORAGE_KEY = "rizqi-mac-state-v1";
@@ -105,6 +105,65 @@ function saneReminders(raw, fallback) {
   return { lists, items };
 }
 
+/* Contacts seeds: Rizqi's own card (from ME + SOCIALS in constants/data.js)
+   plus clearly generic dummy contacts — no real people. Groups mirror the
+   macOS sidebar: every contact also shows under "All Contacts". */
+export const CONTACT_COLORS = ["#f59e0b", "#3b82f6", "#22c55e", "#ef4444", "#a855f7", "#ec4899", "#14b8a6", "#f97316"];
+export function seedContacts() {
+  const wa = SOCIALS.find((s) => s.name === "WhatsApp");
+  const gh = SOCIALS.find((s) => s.name === "GitHub");
+  return {
+    groups: [
+      { id: "group-clients", name: "Clients" },
+      { id: "group-work", name: "Work" },
+      { id: "group-friends", name: "Friends" },
+    ],
+    contacts: [
+      { id: "contact-me", name: ME.name, company: ME.title, phone: wa ? wa.handle : "", email: ME.email, address: "Ngoro, Jombang, Indonesia", birthday: "", notes: `${ME.tagline} Socials (dummy): ${SOCIALS.map((s) => `${s.name} ${s.handle}`).join(" · ")}`, color: CONTACT_COLORS[1], groupId: null },
+      { id: "contact-nusashop", name: "NusaShop Client (dummy)", company: "NusaShop", phone: "+62 812-0000-0001", email: "hello@nusashop.example", address: "Jakarta, Indonesia", birthday: "", notes: "Storefront project — dummy case study contact.", color: CONTACT_COLORS[5], groupId: "group-clients" },
+      { id: "contact-kirimaja", name: "KirimAja Client (dummy)", company: "KirimAja", phone: "+62 812-0000-0002", email: "ops@kirimaja.example", address: "Surabaya, Indonesia", birthday: "", notes: "Logistics dashboard project — dummy contact.", color: CONTACT_COLORS[0], groupId: "group-clients" },
+      { id: "contact-sajirasa", name: "SajiRasa Client (dummy)", company: "SajiRasa", phone: "+62 812-0000-0003", email: "halo@sajirasa.example", address: "Jombang, Indonesia", birthday: "", notes: "Restaurant landing + ordering project — dummy contact.", color: CONTACT_COLORS[3], groupId: "group-clients" },
+      { id: "contact-designer", name: "Demo Designer", company: "Freelance", phone: "+62 812-0000-0004", email: "designer@demo.example", address: "", birthday: "1998-05-17", notes: "Generic placeholder collaborator for design hand-offs.", color: CONTACT_COLORS[4], groupId: "group-work" },
+      { id: "contact-developer", name: "Demo Developer", company: gh ? `GitHub · ${gh.handle}` : "Freelance", phone: "+62 812-0000-0005", email: "developer@demo.example", address: "", birthday: "", notes: "Generic placeholder collaborator for code reviews.", color: CONTACT_COLORS[2], groupId: "group-work" },
+      { id: "contact-friend", name: "Sample Friend", company: "", phone: "+62 812-0000-0006", email: "friend@demo.example", address: "Jombang, Indonesia", birthday: "2000-01-01", notes: "Generic placeholder — replace with real contacts later.", color: CONTACT_COLORS[6], groupId: "group-friends" },
+    ],
+  };
+}
+
+/* Contacts slice: groups + flat contacts. Contacts pointing at an unknown
+   group are re-homed to "All Contacts" (groupId null). */
+function saneContacts(raw, fallback) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return clone(fallback);
+  if (!Array.isArray(raw.groups) || !Array.isArray(raw.contacts)) return clone(fallback);
+  const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  const groups = raw.groups
+    .filter((g) => g && typeof g.id === "string" && typeof g.name === "string" && g.name.trim())
+    .map((g) => ({ id: g.id, name: g.name.slice(0, 40) }));
+  const groupIds = new Set(groups.map((g) => g.id));
+  const contacts = raw.contacts
+    .filter((c) => c && typeof c.id === "string" && typeof c.name === "string" && c.name.trim())
+    .map((c, i) => ({
+      id: c.id,
+      name: c.name.slice(0, 80),
+      company: str(c.company, 80),
+      phone: str(c.phone, 40),
+      email: str(c.email, 120),
+      address: str(c.address, 200),
+      birthday: /^\d{4}-\d{2}-\d{2}$/.test(c.birthday || "") ? c.birthday : "",
+      notes: str(c.notes, 1000),
+      color: typeof c.color === "string" && c.color ? c.color : CONTACT_COLORS[i % CONTACT_COLORS.length],
+      groupId: groupIds.has(c.groupId) ? c.groupId : null,
+    }));
+  return { groups, contacts };
+}
+
+/* Tips slice: just the ids of bookmarked tips (the tip catalogue itself is
+   static content in the Tips app, like the TV catalogue). */
+function saneTipsState(raw, fallback) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !Array.isArray(raw.saved)) return clone(fallback);
+  return { saved: [...new Set(raw.saved.filter((x) => typeof x === "string"))] };
+}
+
 export function defaultPersistedState() {
   return {
     fs: clone(FS_ROOT),
@@ -112,6 +171,8 @@ export function defaultPersistedState() {
     notes: clone(DEFAULT_NOTES),
     calendarEvents: seedCalendarEvents(),
     reminders: seedReminders(),
+    contacts: seedContacts(),
+    tipsState: { saved: [] },
     trash: clone(DEFAULT_TRASH),
     prefs: clone(DEFAULT_PREFS),
     photoFavs: [], // Photos favourites, by photo id (see apps.js PHOTO_ITEMS)
@@ -207,6 +268,8 @@ export function loadPersistedState() {
       notes: Array.isArray(data.notes) ? data.notes : d.notes,
       calendarEvents: data.calendarEvents && typeof data.calendarEvents === "object" && !Array.isArray(data.calendarEvents) ? data.calendarEvents : d.calendarEvents,
       reminders: saneReminders(data.reminders, d.reminders),
+      contacts: saneContacts(data.contacts, d.contacts),
+      tipsState: saneTipsState(data.tipsState, d.tipsState),
       trash: Array.isArray(data.trash) ? data.trash : d.trash,
       prefs: sanePrefs(data.prefs),
       photoFavs: Array.isArray(data.photoFavs) ? data.photoFavs.filter((x) => typeof x === "string") : d.photoFavs,
@@ -226,6 +289,8 @@ export function savePersistedState(state) {
       notes: state.notes,
       calendarEvents: state.calendarEvents,
       reminders: state.reminders,
+      contacts: state.contacts,
+      tipsState: state.tipsState,
       trash: state.trashItems,
       prefs: state.prefs,
       photoFavs: state.photoFavs,

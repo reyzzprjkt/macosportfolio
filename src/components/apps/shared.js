@@ -22,13 +22,11 @@ export const APPS = [
   { id: "aboutapp", title: "About", icon: "/icons/finder.svg", color: "bg-gradient-to-b from-neutral-400 to-neutral-600", w: 300, h: 330, fixed: true, hideTitle: true },
   { id: "clock", title: "Clock", icon: "/icons/clock.svg", color: "bg-gradient-to-b from-neutral-600 to-black", w: 520, h: 420 },
   { id: "appstore", title: "App Store", icon: "/icons/appstore.svg", color: "bg-gradient-to-b from-blue-400 to-blue-600", w: 980, h: 620 },
-  { id: "contacts", title: "Contacts", icon: "/icons/contacts.svg", color: "bg-gradient-to-b from-slate-400 to-slate-600", w: 620, h: 440 },
+  { id: "contacts", title: "Contacts", icon: "/icons/contacts.svg", color: "bg-gradient-to-b from-slate-400 to-slate-600", w: 860, h: 520 },
   { id: "reminders", title: "Reminders", icon: "/icons/reminders.svg", color: "bg-gradient-to-b from-orange-400 to-amber-500", w: 720, h: 480 },
   { id: "messages", title: "Messages", icon: "/icons/messages.svg", color: "bg-gradient-to-b from-green-400 to-emerald-500", w: 700, h: 460 },
   { id: "tv", title: "TV", icon: "/icons/tv.svg", color: "bg-gradient-to-b from-neutral-700 to-black", w: 920, h: 600 },
-  { id: "podcasts", title: "Podcasts", icon: "/icons/podcasts.svg", color: "bg-gradient-to-b from-purple-400 to-purple-600", w: 620, h: 440 },
-  { id: "stocks", title: "Stocks", icon: "/icons/stocks.svg", color: "bg-gradient-to-b from-neutral-600 to-neutral-900", w: 620, h: 440 },
-  { id: "tips", title: "Tips", icon: "/icons/tips.svg", color: "bg-gradient-to-b from-yellow-300 to-amber-500", w: 560, h: 440 },
+  { id: "tips", title: "Tips", icon: "/icons/tips.svg", color: "bg-gradient-to-b from-yellow-300 to-amber-500", w: 760, h: 520 },
   { id: "trash", title: "Trash", icon: "/icons/trash.svg", color: "bg-gradient-to-b from-neutral-300 to-neutral-500", w: 560, h: 400 },
 ];
 export const appById = (id) => APPS.find((a) => a.id === id);

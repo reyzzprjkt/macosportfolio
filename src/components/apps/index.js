@@ -18,8 +18,6 @@ import { Trash } from "./Trash";
 import { AppStore } from "./AppStore";
 import { Contacts } from "./Contacts";
 import { TV } from "./TV";
-import { Podcasts } from "./Podcasts";
-import { Stocks } from "./Stocks";
 import { Tips } from "./Tips";
 import { AboutAppPanel } from "./AboutApp";
 import { SettingsApp } from "../Settings";
@@ -38,8 +36,8 @@ export function AppContent({ appId }) {
     case "weather": return <Weather />; case "maps": return <Maps />; case "resume": return <Resume />;
     case "settings": return <SettingsApp />; case "aboutapp": return <AboutAppPanel />; case "clock": return <ClockApp />;
     case "appstore": return <AppStore />; case "contacts": return <Contacts />; case "reminders": return <Reminders />;
-    case "messages": return <Messages />; case "tv": return <TV />; case "podcasts": return <Podcasts />;
-    case "stocks": return <Stocks />; case "tips": return <Tips />; case "trash": return <Trash />;
+    case "messages": return <Messages />; case "tv": return <TV />;
+    case "tips": return <Tips />; case "trash": return <Trash />;
     default: return <div className="p-5 text-sm">App coming soon.</div>;
   }
 }
