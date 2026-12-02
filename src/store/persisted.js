@@ -7,7 +7,7 @@
 import dayjs from "dayjs";
 import { FS_ROOT, ICLOUD_ROOT } from "@/constants/fs";
 import { APP_INFO } from "@/constants/data";
-import { STORE_APPS } from "@/components/apps/appStoreCatalog";
+import { STORE_APPS } from "@/components/apps/AppStore/catalog";
 
 export const STORAGE_KEY = "rizqi-mac-state-v1";
 
