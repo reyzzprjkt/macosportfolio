@@ -40,6 +40,7 @@ export const DEFAULT_TRASH = ["old-logo-final-v2.png", "draft-portfolio-2024.zip
    (follow the accent colour). folderColor holds a hex or "automatic".
    widgets maps each desktop widget id to its visibility. */
 export const DEFAULT_PREFS = {
+  lang: "en", // "en" | "id" — UI language (Settings → General → Language & Region)
   appearanceMode: "light", // "light" | "dark" | "auto" (auto = system)
   accent: "multicolor",
   highlight: "accent",
@@ -131,6 +132,7 @@ function sanePrefs(raw) {
   const d = clone(DEFAULT_PREFS);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return d;
   const out = { ...d };
+  if (["en", "id"].includes(raw.lang)) out.lang = raw.lang;
   if (["light", "dark", "auto"].includes(raw.appearanceMode)) out.appearanceMode = raw.appearanceMode;
   if (typeof raw.accent === "string" && raw.accent) out.accent = raw.accent;
   if (typeof raw.highlight === "string" && raw.highlight) out.highlight = raw.highlight;

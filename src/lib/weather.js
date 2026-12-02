@@ -48,18 +48,20 @@ function normWx(d) {
   };
 }
 
+/* Condition labels live in the i18n dictionary (wx.* keys) so the
+   widget/app follow the UI language; callers render t(info.labelKey). */
 export function wmoInfo(code) {
-  if (code === 0) return { label: "Cerah", Icon: Sun };
-  if (code === 1) return { label: "Cerah Berawan", Icon: CloudSun };
-  if (code === 2) return { label: "Berawan Sebagian", Icon: CloudSun };
-  if (code === 3) return { label: "Berawan", Icon: Cloud };
-  if (code === 45 || code === 48) return { label: "Berkabut", Icon: CloudFog };
-  if (code >= 51 && code <= 57) return { label: "Gerimis", Icon: CloudDrizzle };
-  if (code === 61 || code === 80) return { label: "Hujan Ringan", Icon: CloudRain };
-  if (code === 63 || code === 65 || code === 66 || code === 67 || code === 81 || code === 82) return { label: "Hujan", Icon: CloudRain };
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Salju", Icon: CloudSnow };
-  if (code >= 95) return { label: "Hujan Petir", Icon: CloudLightning };
-  return { label: "Berawan", Icon: Cloud };
+  if (code === 0) return { labelKey: "wx.clear", Icon: Sun };
+  if (code === 1) return { labelKey: "wx.mostlyClear", Icon: CloudSun };
+  if (code === 2) return { labelKey: "wx.partlyCloudy", Icon: CloudSun };
+  if (code === 3) return { labelKey: "wx.overcast", Icon: Cloud };
+  if (code === 45 || code === 48) return { labelKey: "wx.fog", Icon: CloudFog };
+  if (code >= 51 && code <= 57) return { labelKey: "wx.drizzle", Icon: CloudDrizzle };
+  if (code === 61 || code === 80) return { labelKey: "wx.lightRain", Icon: CloudRain };
+  if (code === 63 || code === 65 || code === 66 || code === 67 || code === 81 || code === 82) return { labelKey: "wx.rain", Icon: CloudRain };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { labelKey: "wx.snow", Icon: CloudSnow };
+  if (code >= 95) return { labelKey: "wx.thunderstorm", Icon: CloudLightning };
+  return { labelKey: "wx.overcast", Icon: Cloud };
 }
 /* wttr.in speaks WWO weather codes, not WMO — translate the common ones. */
 function wwoToWmo(c) {

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { ME, WALLPAPERS, MAC, ACCENT_COLORS, accentHex, accentName, ACCOUNT_EMAIL } from "@/constants/data";
 import { useStore } from "@/store/useStore";
+import { useT, useLang, translate } from "@/lib/i18n";
 import AppleLogo from "./AppleLogo";
 import Avatar from "./Avatar";
 
@@ -110,30 +111,30 @@ export function MacBookArt({ width = 168 }) {
 /* ================= Sidebar definition ================= */
 
 const SIDEBAR = [
-  { id: "wifi", label: "Wi-Fi", color: "#0a84ff", Icon: Wifi },
-  { id: "bluetooth", label: "Bluetooth", color: "#0a84ff", Icon: Bluetooth },
-  { id: "network", label: "Network", color: "#0e7490", Icon: Globe },
-  { id: "battery", label: "Battery", color: "#30d158", Icon: BatteryFull },
+  { id: "wifi", label: "Wi-Fi", labelKey: "set.sb.wifi", color: "#0a84ff", Icon: Wifi },
+  { id: "bluetooth", label: "Bluetooth", labelKey: "set.sb.bluetooth", color: "#0a84ff", Icon: Bluetooth },
+  { id: "network", label: "Network", labelKey: "set.sb.network", color: "#0e7490", Icon: Globe },
+  { id: "battery", label: "Battery", labelKey: "set.sb.battery", color: "#30d158", Icon: BatteryFull },
   "gap",
-  { id: "general", label: "General", color: "#8e8e93", Icon: Gear },
-  { id: "accessibility", label: "Accessibility", color: "#0a84ff", Icon: Accessibility },
-  { id: "appearance", label: "Appearance", color: "#3a3a3c", Icon: Contrast },
-  { id: "desktopdock", label: "Desktop & Dock", color: "#636366", Icon: PanelBottom },
-  { id: "displays", label: "Displays", color: "#0a84ff", Icon: Monitor },
-  { id: "menubar", label: "Menu Bar", color: "#48484a", Icon: PanelTop },
-  { id: "spotlight", label: "Spotlight", color: "#4a6fa5", Icon: Search },
-  { id: "wallpaper", label: "Wallpaper", color: "#0e9594", Icon: Image },
+  { id: "general", label: "General", labelKey: "set.sb.general", color: "#8e8e93", Icon: Gear },
+  { id: "accessibility", label: "Accessibility", labelKey: "set.sb.accessibility", color: "#0a84ff", Icon: Accessibility },
+  { id: "appearance", label: "Appearance", labelKey: "set.sb.appearance", color: "#3a3a3c", Icon: Contrast },
+  { id: "desktopdock", label: "Desktop & Dock", labelKey: "set.sb.desktopdock", color: "#636366", Icon: PanelBottom },
+  { id: "displays", label: "Displays", labelKey: "set.sb.displays", color: "#0a84ff", Icon: Monitor },
+  { id: "menubar", label: "Menu Bar", labelKey: "set.sb.menubar", color: "#48484a", Icon: PanelTop },
+  { id: "spotlight", label: "Spotlight", labelKey: "set.sb.spotlight", color: "#4a6fa5", Icon: Search },
+  { id: "wallpaper", label: "Wallpaper", labelKey: "set.sb.wallpaper", color: "#0e9594", Icon: Image },
   "gap",
-  { id: "notifications", label: "Notifications", color: "#ff3b30", Icon: Bell },
-  { id: "sound", label: "Sound", color: "#fa2d48", Icon: Volume2 },
-  { id: "focus", label: "Focus", color: "#5e5ce6", Icon: Moon },
-  { id: "screentime", label: "Screen Time", color: "#5e5ce6", Icon: Hourglass },
+  { id: "notifications", label: "Notifications", labelKey: "set.sb.notifications", color: "#ff3b30", Icon: Bell },
+  { id: "sound", label: "Sound", labelKey: "set.sb.sound", color: "#fa2d48", Icon: Volume2 },
+  { id: "focus", label: "Focus", labelKey: "set.sb.focus", color: "#5e5ce6", Icon: Moon },
+  { id: "screentime", label: "Screen Time", labelKey: "set.sb.screentime", color: "#5e5ce6", Icon: Hourglass },
   "gap",
-  { id: "lockscreen", label: "Lock Screen", color: "#636366", Icon: Lock },
-  { id: "privacy", label: "Privacy & Security", color: "#6e7f8d", Icon: Hand },
+  { id: "lockscreen", label: "Lock Screen", labelKey: "set.sb.lockscreen", color: "#636366", Icon: Lock },
+  { id: "privacy", label: "Privacy & Security", labelKey: "set.sb.privacy", color: "#6e7f8d", Icon: Hand },
   "gap",
-  { id: "keyboard", label: "Keyboard", color: "#8e8e93", Icon: Keyboard },
-  { id: "trackpad", label: "Trackpad", color: "#8e8e93", Icon: MousePointer },
+  { id: "keyboard", label: "Keyboard", labelKey: "set.sb.keyboard", color: "#8e8e93", Icon: Keyboard },
+  { id: "trackpad", label: "Trackpad", labelKey: "set.sb.trackpad", color: "#8e8e93", Icon: MousePointer },
 ];
 
 /* Map a settingsPane deep-link request (menu bar / other UI) to a nav entry.
@@ -161,6 +162,8 @@ const SB_SIZE = {
 };
 
 export function SettingsApp() {
+  const t = useT();
+  const lang = useLang();
   const settingsPane = useStore((s) => s.settingsPane);
   const set = useStore((s) => s.set);
   const sidebarSize = useStore((s) => s.prefs.sidebarSize);
@@ -188,7 +191,7 @@ export function SettingsApp() {
 
   const searching = query.trim().length > 0;
   const visible = searching
-    ? SIDEBAR.filter((it) => it !== "gap" && it.label.toLowerCase().includes(query.trim().toLowerCase()))
+    ? SIDEBAR.filter((it) => it !== "gap" && (it.label.toLowerCase().includes(query.trim().toLowerCase()) || translate(lang, it.labelKey).toLowerCase().includes(query.trim().toLowerCase())))
     : SIDEBAR;
 
   return (
@@ -197,7 +200,7 @@ export function SettingsApp() {
         <div className="px-3 pt-3 pb-1 shrink-0">
           <label className="flex items-center gap-1.5 bg-black/[0.05] dark:bg-white/10 rounded-lg px-2.5 py-1.5">
             <Search size={12} className="opacity-50 shrink-0" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="bg-transparent outline-none w-full text-[13px]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.search")} className="bg-transparent outline-none w-full text-[13px]" />
           </label>
         </div>
         <div className="flex-1 overflow-auto px-3 pb-3">
@@ -208,7 +211,7 @@ export function SettingsApp() {
               <Avatar size={44} />
               <div className="min-w-0">
                 <div className="font-semibold text-[13px] leading-tight">{ME.name}</div>
-                <div className={`text-[11px] leading-tight ${cur.pane === "account" ? "text-white/75" : "text-neutral-500 dark:text-white/50"}`}>Apple Account</div>
+                <div className={`text-[11px] leading-tight ${cur.pane === "account" ? "text-white/75" : "text-neutral-500 dark:text-white/50"}`}>{t("set.account")}</div>
               </div>
             </button>
           )}
@@ -221,25 +224,25 @@ export function SettingsApp() {
                 <span className="rounded-[5px] grid place-items-center text-white shrink-0" style={{ background: it.color, width: sb.tile, height: sb.tile }}>
                   <it.Icon size={sb.icon} />
                 </span>
-                <span className="truncate">{it.label}</span>
+                <span className="truncate">{t(it.labelKey)}</span>
               </button>
             ))}
-          {searching && visible.length === 0 && <p className="text-xs text-neutral-500 dark:text-white/50 px-2 py-3">No results for “{query}”</p>}
+          {searching && visible.length === 0 && <p className="text-xs text-neutral-500 dark:text-white/50 px-2 py-3">{t("set.noResults", { q: query })}</p>}
         </div>
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex items-center gap-1 px-3 pt-2.5 shrink-0">
-          <button disabled={hi === 0} onClick={() => setHi(hi - 1)} aria-label="Back"
+          <button disabled={hi === 0} onClick={() => setHi(hi - 1)} aria-label={t("common.back")}
             className="w-7 h-6 grid place-items-center rounded-md hover:bg-black/[0.05] dark:hover:bg-white/[0.08] disabled:opacity-30 disabled:hover:bg-transparent">
             <ChevronLeft size={16} />
           </button>
-          <button disabled={hi >= hist.length - 1} onClick={() => setHi(hi + 1)} aria-label="Forward"
+          <button disabled={hi >= hist.length - 1} onClick={() => setHi(hi + 1)} aria-label={t("common.forward")}
             className="w-7 h-6 grid place-items-center rounded-md hover:bg-black/[0.05] dark:hover:bg-white/[0.08] disabled:opacity-30 disabled:hover:bg-transparent">
             <ChevronRight size={16} />
           </button>
           {cur.pane === "account" && (cur.view === "main" || !cur.view) && (
-            <span className="font-semibold text-[15px] ml-2">Apple Account</span>
+            <span className="font-semibold text-[15px] ml-2">{t("set.account")}</span>
           )}
         </div>
         <div className="flex-1 overflow-auto px-6 pb-6 pt-1">
@@ -257,26 +260,27 @@ export function SettingsApp() {
 /* ================= General ================= */
 
 const GENERAL_ROWS = [
-  { id: "about", label: "About", color: "#8e8e93", Icon: Info },
-  { id: "software", label: "Software Update", color: "#8e8e93", Icon: RefreshCw },
-  { id: "storage", label: "Storage", color: "#8e8e93", Icon: HardDrive },
-  { id: "applecare", label: "AppleCare & Warranty", color: "#ff3b30", Icon: Heart },
-  { id: "airdrop", label: "AirDrop & Continuity", color: "#0a84ff", Icon: Airplay },
-  { id: "autofill", label: "AutoFill & Passwords", color: "#8e8e93", Icon: KeyRound },
-  { id: "datetime", label: "Date & Time", color: "#0a84ff", Icon: CalendarClock },
-  { id: "language", label: "Language & Region", color: "#0a84ff", Icon: Languages },
+  { id: "about", labelKey: "set.gen.about", color: "#8e8e93", Icon: Info },
+  { id: "software", labelKey: "set.gen.software", color: "#8e8e93", Icon: RefreshCw },
+  { id: "storage", labelKey: "set.gen.storage", color: "#8e8e93", Icon: HardDrive },
+  { id: "applecare", labelKey: "set.gen.applecare", color: "#ff3b30", Icon: Heart },
+  { id: "airdrop", labelKey: "set.gen.airdrop", color: "#0a84ff", Icon: Airplay },
+  { id: "autofill", labelKey: "set.gen.autofill", color: "#8e8e93", Icon: KeyRound },
+  { id: "datetime", labelKey: "set.gen.datetime", color: "#0a84ff", Icon: CalendarClock },
+  { id: "language", labelKey: "set.gen.language", color: "#0a84ff", Icon: Languages },
 ];
 
 function GeneralList({ go }) {
+  const t = useT();
   return (
     <div>
       <div className="flex flex-col items-center text-center pt-2 pb-5">
         <span className="w-[54px] h-[54px] rounded-[13px] bg-gradient-to-b from-neutral-400 to-neutral-500 grid place-items-center text-white shadow">
           <Gear size={30} />
         </span>
-        <h2 className="text-xl font-semibold mt-2.5">General</h2>
+        <h2 className="text-xl font-semibold mt-2.5">{t("set.sb.general")}</h2>
         <p className="text-xs text-neutral-500 dark:text-white/55 max-w-[350px] mt-1 leading-relaxed">
-          Manage your overall setup and preferences for Mac, such as software updates, device language, AirDrop, and more.
+          {t("set.general.blurb")}
         </p>
       </div>
       <Card>
@@ -286,7 +290,7 @@ function GeneralList({ go }) {
             <span className="w-5 h-5 rounded-[5px] grid place-items-center text-white shrink-0" style={{ background: r.color }}>
               <r.Icon size={12} />
             </span>
-            <span className="flex-1">{r.label}</span>
+            <span className="flex-1">{t(r.labelKey)}</span>
             <ChevronRight size={14} className="text-neutral-400 dark:text-white/35" />
           </button>
         ))}
@@ -335,26 +339,27 @@ const AboutPill = ({ children, onClick }) => (
    button. This page is also what the Apple menu's "About This Mac"
    opens now, exactly like real Tahoe. */
 function AboutView({ go }) {
+  const t = useT();
   const resetDemoData = useStore((s) => s.resetDemoData);
   const [resetDone, setResetDone] = useState(false);
   const [report, setReport] = useState(false);
   const used = STORAGE_SEGMENTS.reduce((a, s) => a + s.gb, 0);
   const free = STORAGE_TOTAL - used;
   const specs = [
-    ["Name", `${MAC.owner}'s ${MAC.name}`],
-    ["Chip", MAC.chip],
-    ["Graphics", "20-core GPU"],
-    ["Memory", MAC.memory],
-    ["Serial number", MAC.serial],
+    [t("set.about.name"), `${MAC.owner}'s ${MAC.name}`],
+    [t("set.about.chip"), MAC.chip],
+    [t("set.about.graphics"), "20-core GPU"],
+    [t("set.about.memory"), MAC.memory],
+    [t("set.about.serial"), MAC.serial],
   ];
   const reportRows = [
-    ["Model Name", `${MAC.name} (${MAC.sub})`],
-    ["Chip", MAC.chip],
-    ["Total Number of Cores", "12 (8 Performance and 4 Efficiency)"],
-    ["Graphics", MAC.graphics],
-    ["Memory", MAC.memory],
-    ["Startup disk", MAC.startupDisk],
-    ["Serial Number (system)", MAC.serial],
+    [t("set.about.modelName"), `${MAC.name} (${MAC.sub})`],
+    [t("set.about.chip"), MAC.chip],
+    [t("set.about.totalCores"), "12 (8 Performance and 4 Efficiency)"],
+    [t("set.about.graphics"), MAC.graphics],
+    [t("set.about.memory"), MAC.memory],
+    [t("set.about.startupDisk"), MAC.startupDisk],
+    [t("set.about.serialSystem"), MAC.serial],
     ["macOS", `${MAC.osName} ${MAC.osVersion} (25A354)`],
   ];
   const label = "text-neutral-500 dark:text-white/50";
@@ -377,9 +382,9 @@ function AboutView({ go }) {
           </div>
         ))}
         <div className="flex items-center gap-3 py-[7px]">
-          <span className={`shrink-0 ${label}`}>Coverage</span>
+          <span className={`shrink-0 ${label}`}>{t("set.about.coverage")}</span>
           <span className="flex-1 text-right">AppleCare+</span>
-          <AboutPill onClick={() => go && go({ pane: "general", view: "applecare" })}>Details…</AboutPill>
+          <AboutPill onClick={() => go && go({ pane: "general", view: "applecare" })}>{t("set.about.details")}</AboutPill>
         </div>
       </div>
 
@@ -388,41 +393,41 @@ function AboutView({ go }) {
         <div className={`flex items-center gap-2.5 py-[7px] border-t ${hairline} text-[13px]`}>
           <TahoeGlyph />
           <span className="flex-1">{MAC.osName}</span>
-          <span className={label}>Version {MAC.osVersion}</span>
+          <span className={label}>{t("set.about.version", { v: MAC.osVersion })}</span>
         </div>
       </div>
 
       <div className="mt-4">
-        <div className={`text-[13px] font-medium ${label} mb-0.5`}>Displays</div>
+        <div className={`text-[13px] font-medium ${label} mb-0.5`}>{t("set.about.displays")}</div>
         <div className={`flex items-center gap-2.5 py-[7px] border-t ${hairline} text-[13px]`}>
           <Monitor size={18} className="shrink-0 text-neutral-500 dark:text-white/55" />
-          <span className="flex-1">Built-in Liquid Retina XDR Display</span>
+          <span className="flex-1">{t("set.about.builtin")}</span>
           <span className={label}>14-inch (3024 × 1964)</span>
         </div>
         <div className="flex justify-end pt-1">
-          <AboutPill onClick={() => go && go({ pane: "displays", view: null })}>Display Settings…</AboutPill>
+          <AboutPill onClick={() => go && go({ pane: "displays", view: null })}>{t("set.about.displaySettings")}</AboutPill>
         </div>
       </div>
 
       <div className="mt-4">
-        <div className={`text-[13px] font-medium ${label} mb-0.5`}>Storage</div>
+        <div className={`text-[13px] font-medium ${label} mb-0.5`}>{t("set.gen.storage")}</div>
         <div className={`flex items-center gap-2.5 py-[7px] border-t ${hairline} text-[13px]`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/harddisk.svg" alt="" draggable={false} className="w-[18px] h-[18px] shrink-0" />
           <span className="flex-1">{MAC.startupDisk}</span>
-          <span className={label}>{free} GB available of {STORAGE_TOTAL} GB</span>
+          <span className={label}>{t("set.about.availableOf", { free, total: STORAGE_TOTAL })}</span>
         </div>
         <div className="flex justify-end pt-1">
-          <AboutPill onClick={() => go && go({ pane: "general", view: "storage" })}>Storage Settings…</AboutPill>
+          <AboutPill onClick={() => go && go({ pane: "general", view: "storage" })}>{t("set.about.storageSettings")}</AboutPill>
         </div>
       </div>
 
       <div className="flex justify-center mt-6">
-        <AboutPill onClick={() => setReport(!report)}>System Report…</AboutPill>
+        <AboutPill onClick={() => setReport(!report)}>{t("set.about.systemReport")}</AboutPill>
       </div>
       {report && (
         <Card className="mt-4 px-4 py-3">
-          <div className="font-semibold text-[13px] mb-1.5">Hardware Overview</div>
+          <div className="font-semibold text-[13px] mb-1.5">{t("set.about.hardwareOverview")}</div>
           <div className="divide-y divide-black/[0.06] dark:divide-white/[0.07] text-[12.5px]">
             {reportRows.map(([k, v]) => (
               <div key={k} className="flex gap-3 py-[5px]">
@@ -432,31 +437,32 @@ function AboutView({ go }) {
             ))}
           </div>
           <div className="flex justify-end mt-2.5">
-            <AboutPill onClick={() => setReport(false)}>Close</AboutPill>
+            <AboutPill onClick={() => setReport(false)}>{t("common.close")}</AboutPill>
           </div>
         </Card>
       )}
 
       <Note>
-        Built with Next.js, React, Tailwind CSS &amp; Zustand. App icons:{" "}
+        {t("set.about.creditPre")}{" "}
         <a href="https://github.com/vinceliuice/MacTahoe-icon-theme" target="_blank" rel="noreferrer" className="underline">MacTahoe icon theme</a>{" "}
-        by vinceliuice (GPL-3.0).
+        {t("set.about.creditPost")}
       </Note>
       <Card className="mt-4">
         <Row>
           <div className="flex-1 min-w-0">
-            <div className="font-medium">Demo data</div>
-            <div className="text-xs text-neutral-500 dark:text-white/55">Your files, notes, calendar events and trash are saved in this browser. Reset to restore the original demo.</div>
+            <div className="font-medium">{t("set.about.demoTitle")}</div>
+            <div className="text-xs text-neutral-500 dark:text-white/55">{t("set.about.demoBody")}</div>
           </div>
-          <button onClick={() => { resetDemoData(); setResetDone(true); }} className="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs shrink-0">Reset demo data</button>
+          <button onClick={() => { resetDemoData(); setResetDone(true); }} className="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs shrink-0">{t("set.about.resetBtn")}</button>
         </Row>
       </Card>
-      {resetDone && <p className="text-xs text-green-600 dark:text-green-400 mt-2">Reset done — files, notes, calendar and trash are back to their defaults.</p>}
+      {resetDone && <p className="text-xs text-green-600 dark:text-green-400 mt-2">{t("set.about.resetDone")}</p>}
     </div>
   );
 }
 
 function SoftwareUpdateView() {
+  const t = useT();
   const [checking, setChecking] = useState(false);
   const [checkedAt, setCheckedAt] = useState(null);
   const check = () => {
@@ -466,76 +472,78 @@ function SoftwareUpdateView() {
   };
   return (
     <div>
-      <SubTitle>Software Update</SubTitle>
+      <SubTitle>{t("set.gen.software")}</SubTitle>
       <Card>
         <Row className="py-4">
           <span className="w-11 h-11 rounded-[10px] bg-gradient-to-b from-neutral-400 to-neutral-600 grid place-items-center text-white shrink-0">
             <AppleLogo size={24} />
           </span>
           <div className="flex-1 min-w-0">
-            <div className="font-medium">Your Mac is up to date</div>
-            <div className="text-xs text-neutral-500 dark:text-white/55">{MAC.osName} {MAC.osVersion}{checkedAt ? ` · Last checked today at ${checkedAt}` : ""}</div>
+            <div className="font-medium">{t("set.sw.upToDate")}</div>
+            <div className="text-xs text-neutral-500 dark:text-white/55">{MAC.osName} {MAC.osVersion}{checkedAt ? t("set.sw.lastChecked", { time: checkedAt }) : ""}</div>
           </div>
           <button onClick={check} disabled={checking} className="px-3 py-1.5 rounded-lg bg-black/[0.06] dark:bg-white/10 text-xs font-medium shrink-0 flex items-center gap-1.5 disabled:opacity-60">
-            {checking && <RefreshCw size={12} className="animate-spin" />}{checking ? "Checking…" : "Check Now"}
+            {checking && <RefreshCw size={12} className="animate-spin" />}{checking ? t("set.sw.checking") : t("set.sw.checkNow")}
           </button>
         </Row>
       </Card>
       <Card className="mt-4">
-        <CToggle label="Automatically keep my Mac up to date" defaultOn />
+        <CToggle label={t("set.sw.auto")} defaultOn />
       </Card>
-      <Note>This is a web demo, so software updates are simulated — no download required.</Note>
+      <Note>{t("set.sw.note")}</Note>
     </div>
   );
 }
 
 const STORAGE_SEGMENTS = [
-  { name: "System", gb: 68, color: "#8e8e93" },
-  { name: "Applications", gb: 92, color: "#0a84ff" },
-  { name: "Documents", gb: 124, color: "#ffd60a" },
-  { name: "Other", gb: 38, color: "#48484a" },
+  { nameKey: "set.storage.system", gb: 68, color: "#8e8e93" },
+  { nameKey: "common.applications", gb: 92, color: "#0a84ff" },
+  { nameKey: "common.documents", gb: 124, color: "#ffd60a" },
+  { nameKey: "set.storage.other", gb: 38, color: "#48484a" },
 ];
 const STORAGE_TOTAL = 512;
 
 function StorageView() {
+  const t = useT();
   const used = STORAGE_SEGMENTS.reduce((a, s) => a + s.gb, 0);
   const free = STORAGE_TOTAL - used;
   return (
     <div>
-      <SubTitle>Storage</SubTitle>
+      <SubTitle>{t("set.gen.storage")}</SubTitle>
       <div className="flex items-baseline justify-between mb-2">
         <span className="font-medium">{MAC.startupDisk}</span>
-        <Muted>{used} GB of {STORAGE_TOTAL} GB used</Muted>
+        <Muted>{t("set.storage.usedOf", { used, total: STORAGE_TOTAL })}</Muted>
       </div>
       <div className="flex h-6 rounded-md overflow-hidden ring-1 ring-black/10 dark:ring-white/10">
         {STORAGE_SEGMENTS.map((s) => (
-          <div key={s.name} style={{ width: `${(s.gb / STORAGE_TOTAL) * 100}%`, background: s.color }} />
+          <div key={s.nameKey} style={{ width: `${(s.gb / STORAGE_TOTAL) * 100}%`, background: s.color }} />
         ))}
         <div className="flex-1 bg-black/[0.04] dark:bg-white/[0.06]" />
       </div>
       <Card className="mt-4">
         {STORAGE_SEGMENTS.map((s) => (
-          <Row key={s.name}>
+          <Row key={s.nameKey}>
             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }} />
-            <span className="flex-1">{s.name}</span>
+            <span className="flex-1">{t(s.nameKey)}</span>
             <Muted>{s.gb} GB</Muted>
           </Row>
         ))}
         <Row>
           <span className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-black/20 dark:ring-white/25" />
-          <span className="flex-1">Available</span>
+          <span className="flex-1">{t("set.storage.available")}</span>
           <Muted>{free} GB</Muted>
         </Row>
       </Card>
-      <Note>Storage figures are dummy data for this demo.</Note>
+      <Note>{t("set.storage.note")}</Note>
     </div>
   );
 }
 
 function AppleCareView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>AppleCare &amp; Warranty</SubTitle>
+      <SubTitle>{t("set.gen.applecare")}</SubTitle>
       <Card>
         <Row className="py-4">
           <span className="w-11 h-11 rounded-[10px] bg-gradient-to-b from-red-400 to-red-600 grid place-items-center text-white shrink-0">
@@ -543,100 +551,127 @@ function AppleCareView() {
           </span>
           <div className="flex-1 min-w-0">
             <div className="font-medium">AppleCare+ for Mac</div>
-            <div className="text-xs text-neutral-500 dark:text-white/55">Coverage for accidental damage and hardware service</div>
+            <div className="text-xs text-neutral-500 dark:text-white/55">{t("set.care.sub")}</div>
           </div>
-          <span className="text-green-600 dark:text-green-400 text-xs font-semibold shrink-0">ACTIVE</span>
+          <span className="text-green-600 dark:text-green-400 text-xs font-semibold shrink-0">{t("set.active")}</span>
         </Row>
-        <Row><span className="w-32 shrink-0"><Muted>Coverage</Muted></span><span>Active (dummy)</span></Row>
-        <Row><span className="w-32 shrink-0"><Muted>Device</Muted></span><span>{MAC.name} ({MAC.sub})</span></Row>
-        <Row><span className="w-32 shrink-0"><Muted>Serial number</Muted></span><span>{MAC.serial}</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.care.coverage")}</Muted></span><span>{t("set.care.coverageVal")}</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.care.device")}</Muted></span><span>{MAC.name} ({MAC.sub})</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.about.serial")}</Muted></span><span>{MAC.serial}</span></Row>
       </Card>
-      <Note>Warranty details are dummy data for this demo.</Note>
+      <Note>{t("set.care.note")}</Note>
     </div>
   );
 }
 
 function AirDropView() {
+  const t = useT();
   const [receiving, setReceiving] = useState("contacts");
   return (
     <div>
-      <SubTitle>AirDrop &amp; Continuity</SubTitle>
+      <SubTitle>{t("set.gen.airdrop")}</SubTitle>
       <Card>
         <Row>
           <div className="flex-1 min-w-0">
             <div>AirDrop</div>
-            <div className="text-xs text-neutral-500 dark:text-white/50">Allow nearby Apple devices to discover this Mac</div>
+            <div className="text-xs text-neutral-500 dark:text-white/50">{t("set.airdrop.sub")}</div>
           </div>
           <Segmented value={receiving} onChange={setReceiving} options={[
-            { value: "off", label: "Off" },
-            { value: "contacts", label: "Contacts Only" },
-            { value: "everyone", label: "Everyone" },
+            { value: "off", label: t("set.off") },
+            { value: "contacts", label: t("set.airdrop.contactsOnly") },
+            { value: "everyone", label: t("set.airdrop.everyone") },
           ]} />
         </Row>
       </Card>
-      <SectionLabel>Continuity</SectionLabel>
+      <SectionLabel>{t("set.continuity")}</SectionLabel>
       <Card>
-        <CToggle label="Allow Handoff between this Mac and your iCloud devices" defaultOn />
-        <CToggle label="AirPlay Receiver" sub="Other devices can stream to this Mac" />
+        <CToggle label={t("set.airdrop.handoff")} defaultOn />
+        <CToggle label={t("set.airdrop.receiver")} sub={t("set.airdrop.receiverSub")} />
       </Card>
     </div>
   );
 }
 
 function AutoFillView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>AutoFill &amp; Passwords</SubTitle>
+      <SubTitle>{t("set.gen.autofill")}</SubTitle>
       <Card>
-        <CToggle label="User names and passwords" defaultOn />
-        <CToggle label="Credit cards" defaultOn />
-        <CToggle label="Contact info" />
+        <CToggle label={t("set.autofill.userPass")} defaultOn />
+        <CToggle label={t("set.autofill.cards")} defaultOn />
+        <CToggle label={t("set.autofill.contact")} />
       </Card>
       <Card className="mt-4">
-        <ChevRow label="Passwords" right="12 items" />
-        <ChevRow label="Verification codes" right="Set Up" />
+        <ChevRow label={t("set.autofill.passwords")} right={t("set.items", { count: 12 })} />
+        <ChevRow label={t("set.autofill.codes")} right={t("set.setUp")} />
       </Card>
-      <Note>Passwords are never stored in this demo — these switches are decorative.</Note>
+      <Note>{t("set.autofill.note")}</Note>
     </div>
   );
 }
 
 function DateTimeView() {
+  const t = useT();
   const [now, setNow] = useState(() => dayjs());
   useEffect(() => {
-    const t = setInterval(() => setNow(dayjs()), 1000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setNow(dayjs()), 1000);
+    return () => clearInterval(iv);
   }, []);
   return (
     <div>
-      <SubTitle>Date &amp; Time</SubTitle>
+      <SubTitle>{t("set.gen.datetime")}</SubTitle>
       <Card>
-        <Row><span className="flex-1"><Muted>Date</Muted></span><span>{now.format("dddd, MMMM D, YYYY")}</span></Row>
-        <Row><span className="flex-1"><Muted>Time</Muted></span><span className="tabular-nums">{now.format("h:mm:ss A")}</span></Row>
-        <Row><span className="flex-1"><Muted>Time zone</Muted></span><span>Jakarta, Indonesia (WIB)</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.dt.date")}</Muted></span><span>{now.format("dddd, MMMM D, YYYY")}</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.dt.time")}</Muted></span><span className="tabular-nums">{now.format("h:mm:ss A")}</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.dt.zone")}</Muted></span><span>Jakarta, Indonesia (WIB)</span></Row>
       </Card>
       <Card className="mt-4">
-        <CToggle label="Set date and time automatically" defaultOn />
+        <CToggle label={t("set.dt.auto")} defaultOn />
       </Card>
     </div>
   );
 }
 
+/* Language & Region — FUNCTIONAL: the two rows are radio choices wired
+   to the persisted prefs.lang pref. Picking one re-renders the whole UI
+   in that language immediately (every component reads strings through
+   useT) and the choice survives reloads via the prefs slice. */
 function LanguageView() {
+  const t = useT();
+  const lang = useLang();
+  const setPref = useStore((s) => s.setPref);
+  const langs = [
+    { id: "en", name: "English (US)" },
+    { id: "id", name: "Bahasa Indonesia" },
+  ];
   return (
     <div>
-      <SubTitle>Language &amp; Region</SubTitle>
-      <SectionLabel>Preferred Languages</SectionLabel>
+      <SubTitle>{t("set.gen.language")}</SubTitle>
+      <SectionLabel>{t("set.lang.preferred")}</SectionLabel>
       <Card>
-        <Row><span className="flex-1">English (US)</span><Muted>Primary</Muted></Row>
-        <Row><span className="flex-1">Bahasa Indonesia</span><Muted>—</Muted></Row>
+        {langs.map((l) => {
+          const active = lang === l.id;
+          return (
+            <button key={l.id} onClick={() => setPref({ lang: l.id })} aria-pressed={active}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2.5 min-h-[38px] text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors">
+              <span className={`w-[18px] h-[18px] rounded-full grid place-items-center shrink-0 ${active ? "" : "ring-1 ring-black/30 dark:ring-white/35"}`}
+                style={active ? { background: "var(--accent, #0A84FF)" } : undefined}>
+                {active && <span className="w-2 h-2 rounded-full bg-white" />}
+              </span>
+              <span className="flex-1">{l.name}</span>
+              {active && <Muted>{t("set.lang.primary")}</Muted>}
+            </button>
+          );
+        })}
       </Card>
-      <SectionLabel>Region</SectionLabel>
+      <SectionLabel>{t("set.lang.region")}</SectionLabel>
       <Card>
-        <Row><span className="flex-1"><Muted>Region</Muted></span><span>Indonesia</span></Row>
-        <Row><span className="flex-1"><Muted>First day of week</Muted></span><span>Monday</span></Row>
-        <Row><span className="flex-1"><Muted>Measurement system</Muted></span><span>Metric</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.lang.region")}</Muted></span><span>Indonesia</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.lang.firstDay")}</Muted></span><span>{t("set.lang.monday")}</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.lang.measurement")}</Muted></span><span>{t("set.lang.metric")}</span></Row>
       </Card>
+      <Note>{t("set.lang.note")}</Note>
     </div>
   );
 }
@@ -662,6 +697,7 @@ function AccountRow({ tile, label, onClick }) {
 }
 
 function AppleAccountPane({ go }) {
+  const t = useT();
   const to = (view) => () => go({ pane: "account", view });
   return (
     <div>
@@ -671,23 +707,23 @@ function AppleAccountPane({ go }) {
         <p className="text-[13px] text-neutral-500 dark:text-white/55 mt-0.5">{ACCOUNT_EMAIL}</p>
       </div>
       <Card>
-        <AccountRow tile={<GrayTile Icon={IdCard} />} label="Personal Information" onClick={to("personal")} />
-        <AccountRow tile={<GrayTile Icon={KeyRound} />} label="Sign-In & Security" onClick={to("security")} />
-        <AccountRow tile={<GrayTile Icon={CreditCard} />} label="Payment & Shipping" onClick={to("payment")} />
+        <AccountRow tile={<GrayTile Icon={IdCard} />} label={t("set.acct.personal")} onClick={to("personal")} />
+        <AccountRow tile={<GrayTile Icon={KeyRound} />} label={t("set.acct.security")} onClick={to("security")} />
+        <AccountRow tile={<GrayTile Icon={CreditCard} />} label={t("set.acct.payment")} onClick={to("payment")} />
       </Card>
       <Card className="mt-4">
         <AccountRow tile={<Cloud size={22} className="text-sky-500" fill="rgba(125,211,252,0.45)" />} label="iCloud" onClick={to("icloud")} />
-        <AccountRow tile={<Users size={20} className="text-[#6e6ee8]" />} label="Family" onClick={to("family")} />
-        <AccountRow tile={<span className="w-[22px] h-[22px] rounded-[6px] bg-gradient-to-b from-[#1ac8fb] to-[#1d62f0] grid place-items-center text-white text-[13px] font-bold">A</span>} label="Media & Purchases" onClick={to("media")} />
-        <AccountRow tile={<span className="w-[22px] h-[22px] rounded-[6px] bg-black grid place-items-center text-white ring-1 ring-black/10 dark:ring-white/20"><AppleLogo size={13} /></span>} label="Sign in with Apple" onClick={to("signinapple")} />
+        <AccountRow tile={<Users size={20} className="text-[#6e6ee8]" />} label={t("set.acct.family")} onClick={to("family")} />
+        <AccountRow tile={<span className="w-[22px] h-[22px] rounded-[6px] bg-gradient-to-b from-[#1ac8fb] to-[#1d62f0] grid place-items-center text-white text-[13px] font-bold">A</span>} label={t("set.acct.media")} onClick={to("media")} />
+        <AccountRow tile={<span className="w-[22px] h-[22px] rounded-[6px] bg-black grid place-items-center text-white ring-1 ring-black/10 dark:ring-white/20"><AppleLogo size={13} /></span>} label={t("set.acct.signinapple")} onClick={to("signinapple")} />
       </Card>
-      <SectionLabel>Devices</SectionLabel>
+      <SectionLabel>{t("set.acct.devices")}</SectionLabel>
       <Card>
         <button onClick={to("device")} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors">
           <span className="w-9 h-9 rounded-lg bg-neutral-200 dark:bg-white/10 grid place-items-center text-neutral-500 dark:text-white/70 shrink-0"><Laptop size={19} /></span>
           <span className="flex-1 min-w-0">
             <span className="block font-medium leading-tight">Rizqi&rsquo;s MacBook Pro</span>
-            <span className="block text-xs text-neutral-500 dark:text-white/50 leading-tight">This Mac</span>
+            <span className="block text-xs text-neutral-500 dark:text-white/50 leading-tight">{t("set.acct.thisMac")}</span>
           </span>
           <ChevronRight size={14} className="text-neutral-400 dark:text-white/35" />
         </button>
@@ -711,63 +747,67 @@ function AccountSub({ view }) {
 }
 
 function AccountPersonalView() {
+  const t = useT();
   const rows = [
-    ["Name", ME.name],
-    ["Email", ACCOUNT_EMAIL],
-    ["Date of Birth", "Not set"],
-    ["Country/Region", "Indonesia"],
+    [t("set.acct.name"), ME.name],
+    [t("set.acct.email"), ACCOUNT_EMAIL],
+    [t("set.acct.dob"), t("set.acct.notSet")],
+    [t("set.acct.country"), "Indonesia"],
   ];
   return (
     <div>
-      <SubTitle>Personal Information</SubTitle>
+      <SubTitle>{t("set.acct.personal")}</SubTitle>
       <Card>
         {rows.map(([k, v]) => (
           <Row key={k}><span className="w-32 shrink-0"><Muted>{k}</Muted></span><span>{v}</span></Row>
         ))}
       </Card>
-      <Note>Your name and contact information for your Apple Account.</Note>
+      <Note>{t("set.acct.personalNote")}</Note>
     </div>
   );
 }
 
 function AccountSecurityView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>Sign-In &amp; Security</SubTitle>
+      <SubTitle>{t("set.acct.security")}</SubTitle>
       <Card>
-        <Row><span className="w-32 shrink-0"><Muted>Email</Muted></span><span>{ACCOUNT_EMAIL}</span></Row>
-        <Row><span className="w-32 shrink-0"><Muted>Password</Muted></span><span>••••••••</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.acct.email")}</Muted></span><span>{ACCOUNT_EMAIL}</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.acct.password")}</Muted></span><span>••••••••</span></Row>
       </Card>
       <Card className="mt-4">
-        <CToggle label="Two-Factor Authentication" sub="On — a verification code is required when you sign in on a new device" defaultOn />
+        <CToggle label={t("set.acct.tfa")} sub={t("set.acct.tfaSub")} defaultOn />
       </Card>
-      <Note>These details are decorative in this demo — nothing is stored or checked.</Note>
+      <Note>{t("set.acct.securityNote")}</Note>
     </div>
   );
 }
 
 function AccountPaymentView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>Payment &amp; Shipping</SubTitle>
+      <SubTitle>{t("set.acct.payment")}</SubTitle>
       <Card>
-        <Row><span className="flex-1">Payment Method</span><Muted>None</Muted></Row>
-        <Row><span className="flex-1">Shipping Address</span><Muted>Indonesia</Muted></Row>
+        <Row><span className="flex-1">{t("set.acct.payMethod")}</span><Muted>{t("set.none")}</Muted></Row>
+        <Row><span className="flex-1">{t("set.acct.shipAddress")}</span><Muted>Indonesia</Muted></Row>
       </Card>
-      <Note>No payment method is stored in this demo.</Note>
+      <Note>{t("set.acct.paymentNote")}</Note>
     </div>
   );
 }
 
 function AccountICloudView() {
+  const t = useT();
   return (
     <div>
       <SubTitle>iCloud</SubTitle>
       <Card>
         <Row>
           <Cloud size={18} className="text-sky-500 shrink-0" fill="rgba(125,211,252,0.45)" />
-          <span className="flex-1 font-medium">iCloud Storage</span>
-          <Muted>32.4 GB of 50 GB used</Muted>
+          <span className="flex-1 font-medium">{t("set.acct.icloudStorage")}</span>
+          <Muted>{t("set.storage.usedOf", { used: "32.4", total: 50 })}</Muted>
         </Row>
         <Row>
           <div className="flex h-2.5 w-full rounded-full overflow-hidden gap-[2px]">
@@ -778,7 +818,7 @@ function AccountICloudView() {
           </div>
         </Row>
       </Card>
-      <SectionLabel>Apps using iCloud</SectionLabel>
+      <SectionLabel>{t("set.acct.appsUsing")}</SectionLabel>
       <Card>
         <CToggle label="iCloud Drive" defaultOn />
         <CToggle label="Photos" defaultOn />
@@ -790,43 +830,46 @@ function AccountICloudView() {
 }
 
 function AccountFamilyView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>Family</SubTitle>
+      <SubTitle>{t("set.acct.family")}</SubTitle>
       <Card>
         <Row>
           <Avatar size={30} />
           <span className="flex-1">{ME.name}</span>
-          <Muted>Organizer</Muted>
+          <Muted>{t("set.acct.organizer")}</Muted>
         </Row>
       </Card>
-      <Note>You are the organizer of this family. Family Sharing is not set up in this demo.</Note>
+      <Note>{t("set.acct.familyNote")}</Note>
     </div>
   );
 }
 
 function AccountMediaView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>Media &amp; Purchases</SubTitle>
+      <SubTitle>{t("set.acct.media")}</SubTitle>
       <Card>
-        <Row><span className="w-32 shrink-0"><Muted>Apple Account</Muted></span><span>{ACCOUNT_EMAIL}</span></Row>
-        <Row><span className="w-32 shrink-0"><Muted>Country/Region</Muted></span><span>Indonesia</span></Row>
-        <Row><span className="flex-1">Free Downloads</span><Muted>Require Password</Muted></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.account")}</Muted></span><span>{ACCOUNT_EMAIL}</span></Row>
+        <Row><span className="w-32 shrink-0"><Muted>{t("set.acct.country")}</Muted></span><span>Indonesia</span></Row>
+        <Row><span className="flex-1">{t("set.acct.freeDownloads")}</span><Muted>{t("set.acct.requirePassword")}</Muted></Row>
       </Card>
-      <Note>Settings for the App Store, Apple Music, Apple TV and other media services.</Note>
+      <Note>{t("set.acct.mediaNote")}</Note>
     </div>
   );
 }
 
 function AccountSignInAppleView() {
+  const t = useT();
   return (
     <div>
-      <SubTitle>Sign in with Apple</SubTitle>
+      <SubTitle>{t("set.acct.signinapple")}</SubTitle>
       <Card>
         <Row className="py-4">
           <span className="w-[22px] h-[22px] rounded-[6px] bg-black grid place-items-center text-white ring-1 ring-black/10 dark:ring-white/20 shrink-0"><AppleLogo size={13} /></span>
-          <span className="flex-1">You aren&rsquo;t using Sign in with Apple with any apps or websites.</span>
+          <span className="flex-1">{t("set.acct.signinNote")}</span>
         </Row>
       </Card>
     </div>
@@ -834,11 +877,12 @@ function AccountSignInAppleView() {
 }
 
 function AccountDeviceView() {
+  const t = useT();
   const rows = [
-    ["Model", `${MAC.name} (${MAC.sub})`],
-    ["Chip", MAC.chip],
-    ["Memory", MAC.memory],
-    ["Serial number", MAC.serial],
+    [t("set.acct.model"), `${MAC.name} (${MAC.sub})`],
+    [t("set.about.chip"), MAC.chip],
+    [t("set.about.memory"), MAC.memory],
+    [t("set.about.serial"), MAC.serial],
     ["macOS", `${MAC.osName} ${MAC.osVersion}`],
   ];
   return (
@@ -846,7 +890,7 @@ function AccountDeviceView() {
       <div className="flex flex-col items-center text-center pt-1 pb-4">
         <MacBookArt width={130} />
         <h2 className="text-lg font-bold mt-3">Rizqi&rsquo;s MacBook Pro</h2>
-        <p className="text-xs text-neutral-500 dark:text-white/50 mt-0.5">This Mac</p>
+        <p className="text-xs text-neutral-500 dark:text-white/50 mt-0.5">{t("set.acct.thisMac")}</p>
       </div>
       <Card>
         {rows.map(([k, v]) => (
@@ -892,24 +936,25 @@ const NETWORKS = [
 ];
 
 function WifiPane() {
+  const t = useT();
   const wifi = useStore((s) => s.wifi);
   const wifiNetwork = useStore((s) => s.wifiNetwork);
   const set = useStore((s) => s.set);
   return (
     <div>
-      <PaneTitle>Wi-Fi</PaneTitle>
+      <PaneTitle>{t("set.sb.wifi")}</PaneTitle>
       <Card>
         <Row><span className="flex-1">Wi-Fi</span><Toggle on={wifi} onClick={() => set({ wifi: !wifi })} /></Row>
         {wifi && (
           <Row>
-            <span className="flex-1"><Muted>Status</Muted></span>
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" />Connected</span>
+            <span className="flex-1"><Muted>{t("set.wifi.status")}</Muted></span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" />{t("set.wifi.connected")}</span>
           </Row>
         )}
       </Card>
       {wifi ? (
         <>
-          <SectionLabel>Known Networks</SectionLabel>
+          <SectionLabel>{t("set.wifi.known")}</SectionLabel>
           <Card>
             {NETWORKS.map((n) => {
               const conn = wifiNetwork === n.name;
@@ -919,23 +964,24 @@ function WifiPane() {
                   <span className="w-4 shrink-0">{conn && <Check size={14} style={{ color: "var(--accent, #0A84FF)" }} />}</span>
                   <Wifi size={14} className="opacity-60 shrink-0" />
                   <span className="flex-1">{n.name}</span>
-                  {conn && <span className="text-xs font-medium" style={{ color: "var(--accent, #0A84FF)" }}>Connected</span>}
+                  {conn && <span className="text-xs font-medium" style={{ color: "var(--accent, #0A84FF)" }}>{t("set.wifi.connected")}</span>}
                   {n.locked && <Lock size={12} className="opacity-40 shrink-0" />}
                 </button>
               );
             })}
           </Card>
         </>
-      ) : <Note>Wi-Fi is off. Turn it on to see available networks.</Note>}
+      ) : <Note>{t("set.wifi.offNote")}</Note>}
       <Card className="mt-4">
-        <CToggle label="Ask to join networks" sub="Known networks will be joined automatically" defaultOn />
+        <CToggle label={t("set.wifi.askJoin")} sub={t("set.wifi.askJoinSub")} defaultOn />
       </Card>
-      <Note>The toggle also drives the menu-bar icon and Control Center.</Note>
+      <Note>{t("set.wifi.note")}</Note>
     </div>
   );
 }
 
 function BluetoothPane() {
+  const t = useT();
   const bluetooth = useStore((s) => s.bluetooth);
   const set = useStore((s) => s.set);
   const [devices, setDevices] = useState([
@@ -946,48 +992,49 @@ function BluetoothPane() {
   const flip = (name) => setDevices((d) => d.map((x) => (x.name === name ? { ...x, connected: !x.connected } : x)));
   return (
     <div>
-      <PaneTitle>Bluetooth</PaneTitle>
+      <PaneTitle>{t("set.sb.bluetooth")}</PaneTitle>
       <Card>
         <Row><span className="flex-1">Bluetooth</span><Toggle on={bluetooth} onClick={() => set({ bluetooth: !bluetooth })} /></Row>
-        {bluetooth && <Row><span className="flex-1"><Muted>Now discoverable as</Muted></span><span>“{MAC.name}”</span></Row>}
+        {bluetooth && <Row><span className="flex-1"><Muted>{t("set.bt.discoverable")}</Muted></span><span>“{MAC.name}”</span></Row>}
       </Card>
-      <SectionLabel>My Devices</SectionLabel>
+      <SectionLabel>{t("set.bt.myDevices")}</SectionLabel>
       <Card>
         {devices.map((d) => (
           <button key={d.name} disabled={!bluetooth} onClick={() => flip(d.name)}
             className="flex w-full items-center gap-2.5 px-3.5 py-2.5 min-h-[38px] text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors disabled:opacity-50 disabled:hover:bg-transparent">
             <Bluetooth size={14} className="opacity-60 shrink-0" />
             <span className="flex-1">{d.name}</span>
-            <Muted>{bluetooth ? (d.connected ? "Connected" : "Not Connected") : "—"}</Muted>
+            <Muted>{bluetooth ? (d.connected ? t("set.wifi.connected") : t("set.bt.notConnected")) : "—"}</Muted>
           </button>
         ))}
       </Card>
-      <Note>Click a device to connect or disconnect it. The Bluetooth menu-bar icon only appears while Bluetooth is on.</Note>
+      <Note>{t("set.bt.note")}</Note>
     </div>
   );
 }
 
 function NetworkPane() {
+  const t = useT();
   const wifi = useStore((s) => s.wifi);
   const wifiNetwork = useStore((s) => s.wifiNetwork);
   return (
     <div>
-      <PaneTitle>Network</PaneTitle>
+      <PaneTitle>{t("set.sb.network")}</PaneTitle>
       <Card>
         <Row>
           <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${wifi ? "bg-green-500" : "bg-neutral-400"}`} />
           <span className="flex-1">Wi-Fi</span>
-          <Muted>{wifi ? wifiNetwork : "Not Connected"}</Muted>
+          <Muted>{wifi ? wifiNetwork : t("set.bt.notConnected")}</Muted>
         </Row>
         <Row>
           <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-neutral-400" />
-          <span className="flex-1">Ethernet</span>
-          <Muted>Not Connected</Muted>
+          <span className="flex-1">{t("set.net.ethernet")}</span>
+          <Muted>{t("set.bt.notConnected")}</Muted>
         </Row>
-        <ChevRow label="Firewall" right="Off" />
+        <ChevRow label={t("set.net.firewall")} right={t("set.off")} />
       </Card>
       <Card className="mt-4">
-        <CToggle label="Limit IP address tracking" sub="Limit IP address tracking by hiding your IP address from known trackers" defaultOn />
+        <CToggle label={t("set.net.limitIp")} sub={t("set.net.limitIpSub")} defaultOn />
       </Card>
     </div>
   );
@@ -1010,53 +1057,55 @@ function useBattery() {
 }
 
 function BatteryPane() {
+  const t = useT();
   const b = useBattery();
   const level = b ? b.level : 100;
   const charging = b ? b.charging : false;
   return (
     <div>
-      <PaneTitle>Battery</PaneTitle>
+      <PaneTitle>{t("set.sb.battery")}</PaneTitle>
       <Card>
         <Row className="py-3.5">
           {charging ? <BatteryCharging size={22} className="text-green-500 shrink-0" /> : <BatteryFull size={22} className="opacity-70 shrink-0" />}
           <span className="text-2xl font-semibold tabular-nums">{level}%</span>
           <span className="flex-1" />
-          <Muted>{charging ? "Charging" : "On battery power"}</Muted>
+          <Muted>{charging ? t("set.batt.charging") : t("set.batt.onBattery")}</Muted>
         </Row>
         <Row>
           <div className="flex-1 h-2.5 rounded-full bg-black/[0.08] dark:bg-white/10 overflow-hidden">
             <div className={`h-full rounded-full ${level <= 20 ? "bg-red-500" : "bg-green-500"}`} style={{ width: `${level}%` }} />
           </div>
         </Row>
-        <Row><span className="flex-1"><Muted>Power Source</Muted></span><span>{charging ? "Power Adapter" : "Battery"}</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.batt.powerSource")}</Muted></span><span>{charging ? t("set.batt.powerAdapter") : t("set.batt.battery")}</span></Row>
       </Card>
-      <SectionLabel>Battery Health</SectionLabel>
+      <SectionLabel>{t("set.batt.health")}</SectionLabel>
       <Card>
-        <Row><span className="flex-1">Maximum Capacity</span><span>100%</span></Row>
-        <Row><span className="flex-1">Condition</span><span className="text-green-600 dark:text-green-400">Normal</span></Row>
-        <Row><span className="flex-1">Cycle Count</span><Muted>12 (demo)</Muted></Row>
+        <Row><span className="flex-1">{t("set.batt.maxCapacity")}</span><span>100%</span></Row>
+        <Row><span className="flex-1">{t("set.batt.condition")}</span><span className="text-green-600 dark:text-green-400">{t("set.batt.normal")}</span></Row>
+        <Row><span className="flex-1">{t("set.batt.cycle")}</span><Muted>{t("set.batt.cycleVal")}</Muted></Row>
       </Card>
-      <Note>The level above is this device's real battery, read with the Battery API — the same reading the menu bar shows.</Note>
+      <Note>{t("set.batt.note")}</Note>
     </div>
   );
 }
 
 function AccessibilityPane() {
+  const t = useT();
   return (
     <div>
-      <PaneTitle>Accessibility</PaneTitle>
-      <SectionLabel>Vision</SectionLabel>
+      <PaneTitle>{t("set.sb.accessibility")}</PaneTitle>
+      <SectionLabel>{t("set.acc.vision")}</SectionLabel>
       <Card>
-        <CToggle label="VoiceOver" sub="Have your Mac speak what's on the screen" />
-        <CToggle label="Zoom" sub="Use keyboard shortcuts and gestures to zoom" />
+        <CToggle label={t("set.acc.voiceover")} sub={t("set.acc.voiceoverSub")} />
+        <CToggle label={t("set.acc.zoom")} sub={t("set.acc.zoomSub")} />
       </Card>
-      <SectionLabel>Display</SectionLabel>
+      <SectionLabel>{t("set.acc.display")}</SectionLabel>
       <Card>
-        <CToggle label="Reduce Motion" sub="Reduce the motion of the user interface" />
-        <CToggle label="Increase Contrast" sub="Increase contrast and reduce transparency" />
-        <CToggle label="Differentiate without colour" />
+        <CToggle label={t("set.acc.reduceMotion")} sub={t("set.acc.reduceMotionSub")} />
+        <CToggle label={t("set.acc.contrast")} sub={t("set.acc.contrastSub")} />
+        <CToggle label={t("set.acc.diffColour")} />
       </Card>
-      <Note>These switches are decorative in this demo.</Note>
+      <Note>{t("set.decorativeNote")}</Note>
     </div>
   );
 }
@@ -1143,27 +1192,28 @@ function WidgetStyleMock({ styleId, accent, selected }) {
 }
 
 const MULTICOLOR_BG = "conic-gradient(#FF3B30, #FF9500, #FFCC00, #28CD41, #0A84FF, #AF52DE, #FF3B30)";
-const SIDEBAR_SIZE_LABELS = { small: "Small", medium: "Medium", large: "Large" };
 
 function AppearancePane() {
+  const t = useT();
   const prefs = useStore((s) => s.prefs);
   const setPref = useStore((s) => s.setPref);
   const accent = accentHex(prefs.accent);
-  const accentLabel = prefs.accent === "multicolor" ? "Multicolor" : accentName(prefs.accent);
+  const accentLabel = prefs.accent === "multicolor" ? t("set.app.multicolor") : accentName(prefs.accent);
   const highlightHex = prefs.highlight === "accent" ? accent : prefs.highlight;
-  const highlightLabel = prefs.highlight === "accent" ? "Accent Color" : accentName(prefs.highlight);
-  const folderLabel = prefs.folderColor === "automatic" ? "Automatic" : accentName(prefs.folderColor);
+  const highlightLabel = prefs.highlight === "accent" ? t("set.app.accentColor") : accentName(prefs.highlight);
+  const folderLabel = prefs.folderColor === "automatic" ? t("set.app.automatic") : accentName(prefs.folderColor);
+  const sidebarSizeLabels = { small: t("set.app.sizeSmall"), medium: t("set.app.sizeMedium"), large: t("set.app.sizeLarge") };
   const colorOpts = (current) => ACCENT_COLORS.filter((c) => c.id !== "multicolor")
     .map((c) => ({ key: c.id, label: c.name, dot: c.hex, value: c.hex, checked: current === c.hex }));
 
   return (
     <div>
-      <PaneTitle>Appearance</PaneTitle>
+      <PaneTitle>{t("set.sb.appearance")}</PaneTitle>
       <Card>
         <Row className="py-3">
-          <span className="flex-1">Appearance</span>
+          <span className="flex-1">{t("set.app.appearance")}</span>
           <div className="flex gap-4">
-            {[["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([mode, label]) => (
+            {[["auto", t("set.app.auto")], ["light", t("set.app.light")], ["dark", t("set.app.dark")]].map(([mode, label]) => (
               <button key={mode} onClick={() => setPref({ appearanceMode: mode })} className="flex flex-col items-center gap-1.5">
                 <AppearanceMock mode={mode} selected={prefs.appearanceMode === mode} />
                 <span className={`text-xs ${prefs.appearanceMode === mode ? "font-medium" : "opacity-70"}`}>{label}</span>
@@ -1173,10 +1223,10 @@ function AppearancePane() {
         </Row>
       </Card>
 
-      <SectionLabel>Theme</SectionLabel>
+      <SectionLabel>{t("set.app.theme")}</SectionLabel>
       <Card>
         <Row className="py-3">
-          <span className="flex-1">Color</span>
+          <span className="flex-1">{t("set.app.color")}</span>
           <div className="flex flex-col items-start gap-1">
             <div className="flex gap-1.5">
               {ACCENT_COLORS.map((c) => {
@@ -1196,20 +1246,20 @@ function AppearancePane() {
           </div>
         </Row>
         <Row>
-          <span className="flex-1">Text highlight color</span>
+          <span className="flex-1">{t("set.app.highlight")}</span>
           <Popup
             button={<><span className="w-3.5 h-3.5 rounded-full ring-1 ring-black/10 shrink-0" style={{ background: highlightHex }} /><span>{highlightLabel}</span></>}
             options={[
-              { key: "accent", label: "Accent Color", dot: accent, value: "accent", checked: prefs.highlight === "accent" },
+              { key: "accent", label: t("set.app.accentColor"), dot: accent, value: "accent", checked: prefs.highlight === "accent" },
               ...colorOpts(prefs.highlight),
             ]}
             onPick={(v) => setPref({ highlight: v })}
           />
         </Row>
         <Row className="py-3">
-          <span className="flex-1">Icon &amp; widget style</span>
+          <span className="flex-1">{t("set.app.widgetStyle")}</span>
           <div className="flex gap-3">
-            {[["default", "Default"], ["dark", "Dark"], ["clear", "Clear"], ["tinted", "Tinted"]].map(([id, label]) => (
+            {[["default", t("set.app.styleDefault")], ["dark", t("set.app.dark")], ["clear", t("set.app.styleClear")], ["tinted", t("set.app.styleTinted")]].map(([id, label]) => (
               <button key={id} onClick={() => setPref({ widgetStyle: id })} className="flex flex-col items-center gap-1">
                 <WidgetStyleMock styleId={id} accent={accent} selected={prefs.widgetStyle === id} />
                 <span className={`text-[10px] ${prefs.widgetStyle === id ? "font-medium" : "opacity-70"}`}>{label}</span>
@@ -1218,11 +1268,11 @@ function AppearancePane() {
           </div>
         </Row>
         <Row>
-          <span className="flex-1">Folder color</span>
+          <span className="flex-1">{t("set.app.folderColor")}</span>
           <Popup
             button={<><span className="w-3.5 h-3.5 rounded-full ring-1 ring-black/10 shrink-0" style={{ background: prefs.folderColor === "automatic" ? "#5EB1EF" : prefs.folderColor }} /><span>{folderLabel}</span></>}
             options={[
-              { key: "automatic", label: "Automatic", dot: "#5EB1EF", value: "automatic", checked: prefs.folderColor === "automatic" },
+              { key: "automatic", label: t("set.app.automatic"), dot: "#5EB1EF", value: "automatic", checked: prefs.folderColor === "automatic" },
               ...colorOpts(prefs.folderColor),
             ]}
             onPick={(v) => setPref({ folderColor: v })}
@@ -1230,27 +1280,27 @@ function AppearancePane() {
         </Row>
       </Card>
 
-      <SectionLabel>Windows</SectionLabel>
+      <SectionLabel>{t("set.app.windows")}</SectionLabel>
       <Card>
         <Row>
-          <span className="flex-1">Sidebar icon size</span>
+          <span className="flex-1">{t("set.app.sidebarSize")}</span>
           <Popup
-            button={<span>{SIDEBAR_SIZE_LABELS[prefs.sidebarSize]}</span>}
-            options={["small", "medium", "large"].map((v) => ({ key: v, label: SIDEBAR_SIZE_LABELS[v], value: v, checked: prefs.sidebarSize === v }))}
+            button={<span>{sidebarSizeLabels[prefs.sidebarSize]}</span>}
+            options={["small", "medium", "large"].map((v) => ({ key: v, label: sidebarSizeLabels[v], value: v, checked: prefs.sidebarSize === v }))}
             onPick={(v) => setPref({ sidebarSize: v })}
             width="w-40"
           />
         </Row>
         <Row>
-          <span className="flex-1">Tint window background with wallpaper color</span>
+          <span className="flex-1">{t("set.app.tint")}</span>
           <Toggle on={prefs.tintWindows} onClick={() => setPref({ tintWindows: !prefs.tintWindows })} />
         </Row>
         <Row>
-          <span className="flex-1">Menu Bar Border</span>
+          <span className="flex-1">{t("set.app.menuBarBorder")}</span>
           <Toggle on={prefs.menuBarBorder} onClick={() => setPref({ menuBarBorder: !prefs.menuBarBorder })} />
         </Row>
-        <Row className="pb-1"><span>Show scroll bars</span></Row>
-        {[["auto", "Automatically based on mouse or trackpad"], ["scrolling", "When scrolling"], ["always", "Always"]].map(([v, label]) => (
+        <Row className="pb-1"><span>{t("set.app.showScroll")}</span></Row>
+        {[["auto", t("set.app.scrollAuto")], ["scrolling", t("set.app.scrollScrolling")], ["always", t("set.app.scrollAlways")]].map(([v, label]) => (
           <button key={v} onClick={() => setPref({ scrollBars: v })}
             className="flex w-full items-center gap-2.5 px-3.5 py-2 min-h-[34px] text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors">
             <span className={`w-[18px] h-[18px] rounded-full grid place-items-center shrink-0 ${prefs.scrollBars === v ? "" : "ring-1 ring-black/30 dark:ring-white/35"}`}
@@ -1261,100 +1311,105 @@ function AppearancePane() {
           </button>
         ))}
       </Card>
-      <Note>Auto appearance follows your device&apos;s own light/dark setting. The accent colour restyles selections, switches and highlights across this Mac; the widget style restyles the desktop widgets.</Note>
+      <Note>{t("set.app.note")}</Note>
     </div>
   );
 }
 
 function DesktopDockPane() {
+  const t = useT();
   const [mag, setMag] = useState("on");
   return (
     <div>
-      <PaneTitle>Desktop &amp; Dock</PaneTitle>
+      <PaneTitle>{t("set.sb.desktopdock")}</PaneTitle>
       <Card>
-        <CToggle label="Show recent applications in Dock" defaultOn />
-        <CToggle label="Animate opening applications" defaultOn />
+        <CToggle label={t("set.dd.recent")} defaultOn />
+        <CToggle label={t("set.dd.animate")} defaultOn />
         <Row>
-          <span className="flex-1">Magnification</span>
-          <Segmented value={mag} onChange={setMag} options={[{ value: "off", label: "Off" }, { value: "on", label: "On" }]} />
+          <span className="flex-1">{t("set.dd.magnification")}</span>
+          <Segmented value={mag} onChange={setMag} options={[{ value: "off", label: t("set.off") }, { value: "on", label: t("set.on") }]} />
         </Row>
-        <Row><span className="flex-1">Minimise windows using</span><Muted>Genie effect</Muted></Row>
-        <Row><span className="flex-1">Position on screen</span><Muted>Bottom</Muted></Row>
+        <Row><span className="flex-1">{t("set.dd.minimise")}</span><Muted>{t("set.dd.genie")}</Muted></Row>
+        <Row><span className="flex-1">{t("set.dd.position")}</span><Muted>{t("set.dd.bottom")}</Muted></Row>
       </Card>
-      <Note>The Dock in this demo magnifies as your cursor moves across it, just like a real Mac.</Note>
+      <Note>{t("set.dd.note")}</Note>
     </div>
   );
 }
 
 function DisplaysPane() {
+  const t = useT();
   const brightness = useStore((s) => s.brightness);
   const set = useStore((s) => s.set);
   return (
     <div>
-      <PaneTitle>Displays</PaneTitle>
+      <PaneTitle>{t("set.sb.displays")}</PaneTitle>
       <Card>
         <Row>
           <Sun size={15} className="opacity-50 shrink-0" />
-          <span className="w-20 shrink-0">Brightness</span>
+          <span className="w-20 shrink-0">{t("set.disp.brightness")}</span>
           <input type="range" min={25} max={100} value={brightness} onChange={(e) => set({ brightness: Number(e.target.value) })}
-            className="flex-1 accent-neutral-500" aria-label="Brightness" />
+            className="flex-1 accent-neutral-500" aria-label={t("set.disp.brightness")} />
         </Row>
-        <CToggle label="True Tone" sub="Automatically adapt display colours to ambient light" defaultOn />
-        <Row><span className="flex-1"><Muted>Resolution</Muted></span><span>2560 × 1664 (Default)</span></Row>
-        <Row><span className="flex-1"><Muted>Refresh rate</Muted></span><span>ProMotion</span></Row>
+        <CToggle label={t("set.disp.trueTone")} sub={t("set.disp.trueToneSub")} defaultOn />
+        <Row><span className="flex-1"><Muted>{t("set.disp.resolution")}</Muted></span><span>2560 × 1664 (Default)</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.disp.refresh")}</Muted></span><span>ProMotion</span></Row>
       </Card>
-      <Note>The brightness slider is live — it drives the same setting as Control Center.</Note>
+      <Note>{t("set.disp.note")}</Note>
     </div>
   );
 }
 
 function MenuBarPane() {
+  const t = useT();
   const [autoHide, setAutoHide] = useState("never");
   return (
     <div>
-      <PaneTitle>Menu Bar</PaneTitle>
+      <PaneTitle>{t("set.sb.menubar")}</PaneTitle>
       <Card>
         <Row>
-          <span className="flex-1">Automatically hide and show the menu bar</span>
+          <span className="flex-1">{t("set.mb.autoHide")}</span>
           <Segmented value={autoHide} onChange={setAutoHide} options={[
-            { value: "never", label: "Never" },
-            { value: "fullscreen", label: "In Full Screen" },
-            { value: "always", label: "Always" },
+            { value: "never", label: t("set.mb.never") },
+            { value: "fullscreen", label: t("set.mb.fullscreen") },
+            { value: "always", label: t("set.mb.always") },
           ]} />
         </Row>
-        <CToggle label="Show Control Center in menu bar" defaultOn />
+        <CToggle label={t("set.mb.showCc")} defaultOn />
       </Card>
-      <Note>These switches are decorative in this demo — the menu bar stays put.</Note>
+      <Note>{t("set.mb.note")}</Note>
     </div>
   );
 }
 
 function SpotlightPane() {
+  const t = useT();
   return (
     <div>
-      <PaneTitle>Spotlight</PaneTitle>
-      <p className="text-xs text-neutral-500 dark:text-white/55 mb-3 -mt-2">Spotlight can search for the categories below. Uncheck a category to exclude it from results.</p>
+      <PaneTitle>{t("set.sb.spotlight")}</PaneTitle>
+      <p className="text-xs text-neutral-500 dark:text-white/55 mb-3 -mt-2">{t("set.spot.intro")}</p>
       <Card>
-        <CCheck label="Applications" />
-        <CCheck label="Calculator" />
-        <CCheck label="Contacts" />
-        <CCheck label="Documents" />
-        <CCheck label="Folders" />
-        <CCheck label="Music" />
-        <CCheck label="System Settings" />
+        <CCheck label={t("common.applications")} />
+        <CCheck label={t("set.spot.calculator")} />
+        <CCheck label={t("set.spot.contacts")} />
+        <CCheck label={t("set.spot.documents")} />
+        <CCheck label={t("set.spot.folders")} />
+        <CCheck label={t("set.spot.music")} />
+        <CCheck label={t("set.spot.systemSettings")} />
       </Card>
-      <Note>Category switches are decorative in this demo — ⌘K / Ctrl-K still finds everything.</Note>
+      <Note>{t("set.spot.note")}</Note>
     </div>
   );
 }
 
 function WallpaperPane() {
+  const t = useT();
   const wallpaper = useStore((s) => s.wallpaper);
   const dark = useStore((s) => s.dark);
   const set = useStore((s) => s.set);
   return (
     <div>
-      <PaneTitle>Wallpaper</PaneTitle>
+      <PaneTitle>{t("set.sb.wallpaper")}</PaneTitle>
       <div className="grid grid-cols-2 gap-3">
         {WALLPAPERS.map((w) => (
           <button key={w.id} onClick={() => set({ wallpaper: w.id })}
@@ -1362,39 +1417,41 @@ function WallpaperPane() {
             <div className="h-24" style={{ background: dark && w.cssDark ? w.cssDark : w.css }} />
             <div className="p-2">
               <div className="text-[13px] font-medium">{w.name}</div>
-              {w.cssDark && <div className="text-[11px] text-neutral-500 dark:text-white/50">Dynamic — changes with Light/Dark appearance</div>}
+              {w.cssDark && <div className="text-[11px] text-neutral-500 dark:text-white/50">{t("set.wp.dynamic")}</div>}
             </div>
           </button>
         ))}
       </div>
-      <Note>Tip: you can also pick wallpapers from Photos, or right-click a picture in Finder → Set as Wallpaper.</Note>
+      <Note>{t("set.wp.note")}</Note>
     </div>
   );
 }
 
 function NotificationsPane() {
+  const t = useT();
   const prefs = useStore((s) => s.prefs);
   const setPref = useStore((s) => s.setPref);
   const allow = prefs.notifAllow || {};
   /* The four apps that actually post to Notification Center — their
      switches are live (persisted prefs.notifAllow, read by Desktop's
      NotificationCenter): off means the app's group never appears there.
-     Icons are the apps' real MacTahoe icons (same files AppIcon uses). */
+     Icons are the apps' real MacTahoe icons (same files AppIcon uses).
+     App titles stay (app names); the sub-lines are chrome. */
   const apps = [
-    { id: "calendar", title: "Calendar", icon: "/icons/calendar.svg", sub: "Alerts and badges" },
-    { id: "mail", title: "Mail", icon: "/icons/mail.svg", sub: "Banners, sounds and badges" },
-    { id: "messages", title: "Messages", icon: "/icons/messages.svg", sub: "Banners, sounds and badges" },
-    { id: "photos", title: "Photos", icon: "/icons/photos.svg", sub: "Banners and badges" },
+    { id: "calendar", title: "Calendar", icon: "/icons/calendar.svg", sub: t("set.notif.calSub") },
+    { id: "mail", title: "Mail", icon: "/icons/mail.svg", sub: t("set.notif.bannersSounds") },
+    { id: "messages", title: "Messages", icon: "/icons/messages.svg", sub: t("set.notif.bannersSounds") },
+    { id: "photos", title: "Photos", icon: "/icons/photos.svg", sub: t("set.notif.banners") },
   ];
   const toggleApp = (id) => setPref({ notifAllow: { ...allow, [id]: allow[id] === false } });
   return (
     <div>
-      <PaneTitle>Notifications</PaneTitle>
+      <PaneTitle>{t("set.sb.notifications")}</PaneTitle>
       <Card>
-        <CToggle label="Allow notifications when the display is sleeping" defaultOn />
-        <CToggle label="Allow notifications when mirroring or sharing the display" />
+        <CToggle label={t("set.notif.sleeping")} defaultOn />
+        <CToggle label={t("set.notif.mirroring")} />
       </Card>
-      <SectionLabel>Application Notifications</SectionLabel>
+      <SectionLabel>{t("set.notif.appNotifs")}</SectionLabel>
       <Card>
         {apps.map((a) => (
           <Row key={a.id}>
@@ -1407,172 +1464,179 @@ function NotificationsPane() {
             <Toggle on={allow[a.id] !== false} onClick={() => toggleApp(a.id)} />
           </Row>
         ))}
-        <CToggle label="Reminders" sub="Badges only" />
+        <CToggle label={t("set.notif.reminders")} sub={t("set.notif.badgesOnly")} />
       </Card>
-      <Note>The Calendar, Mail, Messages and Photos switches are live — turn one off and its notifications disappear from Notification Center (click the time in the menu bar to check). They stay off across restarts, like a real Mac.</Note>
+      <Note>{t("set.notif.note")}</Note>
     </div>
   );
 }
 
 function SoundPane() {
+  const t = useT();
   const [out, setOut] = useState(60);
   const [alert, setAlert] = useState(40);
   return (
     <div>
-      <PaneTitle>Sound</PaneTitle>
+      <PaneTitle>{t("set.sb.sound")}</PaneTitle>
       <Card>
         <Row>
-          <span className="w-32 shrink-0">Output volume</span>
+          <span className="w-32 shrink-0">{t("set.sound.outputVol")}</span>
           <Volume2 size={15} className="opacity-50 shrink-0" />
-          <input type="range" min={0} max={100} value={out} onChange={(e) => setOut(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label="Output volume" />
+          <input type="range" min={0} max={100} value={out} onChange={(e) => setOut(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label={t("set.sound.outputVol")} />
         </Row>
         <Row>
-          <span className="w-32 shrink-0">Alert volume</span>
+          <span className="w-32 shrink-0">{t("set.sound.alertVol")}</span>
           <Bell size={15} className="opacity-50 shrink-0" />
-          <input type="range" min={0} max={100} value={alert} onChange={(e) => setAlert(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label="Alert volume" />
+          <input type="range" min={0} max={100} value={alert} onChange={(e) => setAlert(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label={t("set.sound.alertVol")} />
         </Row>
-        <Row><span className="flex-1"><Muted>Output device</Muted></span><span>MacBook Pro Speakers</span></Row>
+        <Row><span className="flex-1"><Muted>{t("set.sound.outputDevice")}</Muted></span><span>{t("set.sound.speakers")}</span></Row>
       </Card>
       <Card className="mt-4">
-        <CToggle label="Play user interface sound effects" defaultOn />
-        <CToggle label="Play feedback when volume is changed" />
+        <CToggle label={t("set.sound.uiSounds")} defaultOn />
+        <CToggle label={t("set.sound.volFeedback")} />
       </Card>
     </div>
   );
 }
 
 function FocusPane() {
+  const t = useT();
   const focus = useStore((s) => s.focus);
   const set = useStore((s) => s.set);
   return (
     <div>
-      <PaneTitle>Focus</PaneTitle>
+      <PaneTitle>{t("set.sb.focus")}</PaneTitle>
       <Card>
         <Row>
           <div className="flex-1 min-w-0">
-            <div>Do Not Disturb</div>
-            <div className="text-xs text-neutral-500 dark:text-white/50">Silence notifications and light up Focus in Control Center</div>
+            <div>{t("set.focus.dnd")}</div>
+            <div className="text-xs text-neutral-500 dark:text-white/50">{t("set.focus.dndSub")}</div>
           </div>
           <Toggle on={focus} onClick={() => set({ focus: !focus })} />
         </Row>
-        <CToggle label="Share across devices" sub="Focus is shared across your Apple devices signed in to the same account" defaultOn />
+        <CToggle label={t("set.focus.share")} sub={t("set.focus.shareSub")} defaultOn />
       </Card>
-      <Note>The Do Not Disturb switch is live — it's the same Focus state Control Center uses.</Note>
+      <Note>{t("set.focus.note")}</Note>
     </div>
   );
 }
 
 function ScreenTimePane() {
+  const t = useT();
   return (
     <div>
-      <PaneTitle>Screen Time</PaneTitle>
+      <PaneTitle>{t("set.sb.screentime")}</PaneTitle>
       <Card>
-        <CToggle label="Screen Time" sub="See how much time you spend in apps and websites" defaultOn />
-        <Row><span className="flex-1"><Muted>Today's usage (demo)</Muted></span><span>3h 42m</span></Row>
+        <CToggle label={t("set.sb.screentime")} sub={t("set.st.sub")} defaultOn />
+        <Row><span className="flex-1"><Muted>{t("set.st.usage")}</Muted></span><span>3h 42m</span></Row>
       </Card>
       <Card className="mt-4">
-        <ChevRow label="App Limits" right="2 limits" />
-        <ChevRow label="Downtime" right="Off" />
-        <ChevRow label="Communication Limits" />
+        <ChevRow label={t("set.st.appLimits")} right={t("set.st.limitsVal")} />
+        <ChevRow label={t("set.st.downtime")} right={t("set.off")} />
+        <ChevRow label={t("set.st.commLimits")} />
       </Card>
     </div>
   );
 }
 
 function LockScreenPane() {
+  const t = useT();
   const prefs = useStore((s) => s.prefs);
   const setPref = useStore((s) => s.setPref);
   return (
     <div>
-      <PaneTitle>Lock Screen</PaneTitle>
+      <PaneTitle>{t("set.sb.lockscreen")}</PaneTitle>
       <Card>
         <Row>
-          <span className="flex-1">Require password after sleep or screen saver begins</span>
+          <span className="flex-1">{t("set.lock.require")}</span>
           <Segmented value={prefs.lockRequireAfterSleep} onChange={(v) => setPref({ lockRequireAfterSleep: v })} options={[
-            { value: "immediately", label: "Immediately" },
-            { value: "5min", label: "After 5 minutes" },
-            { value: "1hr", label: "After 1 hour" },
-            { value: "never", label: "Never" },
+            { value: "immediately", label: t("set.lock.immediately") },
+            { value: "5min", label: t("set.lock.after5") },
+            { value: "1hr", label: t("set.lock.after1hr") },
+            { value: "never", label: t("set.lock.never") },
           ]} />
         </Row>
         <Row>
-          <span className="flex-1">Show password hints</span>
+          <span className="flex-1">{t("set.lock.hints")}</span>
           <Toggle on={prefs.lockShowHints} onClick={() => setPref({ lockShowHints: !prefs.lockShowHints })} />
         </Row>
         <Row>
-          <span className="flex-1">Show user name and photo on lock screen</span>
+          <span className="flex-1">{t("set.lock.userPhoto")}</span>
           <Toggle on={prefs.lockShowUser} onClick={() => setPref({ lockShowUser: !prefs.lockShowUser })} />
         </Row>
       </Card>
-      <Note>“Require password” applies to waking from Sleep — with “Never”, or before the chosen time has passed, waking returns straight to the desktop. Lock the screen any time from the Apple menu → Lock Screen; that always asks for a password.</Note>
+      <Note>{t("set.lock.note")}</Note>
     </div>
   );
 }
 
 function PrivacyPane() {
+  const t = useT();
   const [source, setSource] = useState("identified");
   return (
     <div>
-      <PaneTitle>Privacy &amp; Security</PaneTitle>
-      <SectionLabel>Privacy</SectionLabel>
+      <PaneTitle>{t("set.sb.privacy")}</PaneTitle>
+      <SectionLabel>{t("set.priv.privacy")}</SectionLabel>
       <Card>
-        <ChevRow label="Location Services" right="3 apps" />
-        <ChevRow label="Contacts" right="2 apps" />
-        <ChevRow label="Calendars" right="1 app" />
-        <ChevRow label="Full Disk Access" right="1 app" />
+        <ChevRow label={t("set.priv.location")} right={t("set.priv.appsCount", { count: 3 })} />
+        <ChevRow label={t("set.priv.contacts")} right={t("set.priv.appsCount", { count: 2 })} />
+        <ChevRow label={t("set.priv.calendars")} right={t("set.priv.appCount")} />
+        <ChevRow label={t("set.priv.fullDisk")} right={t("set.priv.appCount")} />
       </Card>
-      <SectionLabel>Security</SectionLabel>
+      <SectionLabel>{t("set.priv.security")}</SectionLabel>
       <Card>
         <Row>
-          <span className="flex-1">Allow applications downloaded from</span>
+          <span className="flex-1">{t("set.priv.allowFrom")}</span>
           <Segmented value={source} onChange={setSource} options={[
-            { value: "appstore", label: "App Store" },
-            { value: "identified", label: "App Store &amp; Known Developers" },
+            { value: "appstore", label: t("set.priv.appStore") },
+            { value: "identified", label: t("set.priv.knownDevs") },
           ]} />
         </Row>
-        <CToggle label="Allow accessories to connect" sub="Ask when a new accessory connects" defaultOn />
+        <CToggle label={t("set.priv.accessories")} sub={t("set.priv.accessoriesSub")} defaultOn />
       </Card>
-      <Note>Nothing here leaves your browser — this portfolio runs entirely on your device.</Note>
+      <Note>{t("set.priv.note")}</Note>
     </div>
   );
 }
 
 function KeyboardPane() {
+  const t = useT();
   const [repeat, setRepeat] = useState(70);
   const [delay, setDelay] = useState(50);
   return (
     <div>
-      <PaneTitle>Keyboard</PaneTitle>
+      <PaneTitle>{t("set.sb.keyboard")}</PaneTitle>
       <Card>
         <Row>
-          <span className="w-36 shrink-0">Key repeat rate</span>
-          <input type="range" min={0} max={100} value={repeat} onChange={(e) => setRepeat(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label="Key repeat rate" />
+          <span className="w-36 shrink-0">{t("set.kb.repeatRate")}</span>
+          <input type="range" min={0} max={100} value={repeat} onChange={(e) => setRepeat(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label={t("set.kb.repeatRate")} />
         </Row>
         <Row>
-          <span className="w-36 shrink-0">Delay until repeat</span>
-          <input type="range" min={0} max={100} value={delay} onChange={(e) => setDelay(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label="Delay until repeat" />
+          <span className="w-36 shrink-0">{t("set.kb.delay")}</span>
+          <input type="range" min={0} max={100} value={delay} onChange={(e) => setDelay(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label={t("set.kb.delay")} />
         </Row>
-        <CToggle label="Adjust keyboard brightness in low light" defaultOn />
-        <CToggle label="Use F1, F2, etc. keys as standard function keys" />
+        <CToggle label={t("set.kb.brightness")} defaultOn />
+        <CToggle label={t("set.kb.fnKeys")} />
       </Card>
     </div>
   );
 }
 
 function TrackpadPane() {
+  const t = useT();
   const [speed, setSpeed] = useState(55);
   return (
     <div>
-      <PaneTitle>Trackpad</PaneTitle>
+      <PaneTitle>{t("set.sb.trackpad")}</PaneTitle>
       <Card>
-        <CToggle label="Tap to click" sub="Tap with one finger to click" defaultOn />
-        <CToggle label="Look up &amp; data detectors" sub="Force Click with one finger" defaultOn />
+        <CToggle label={t("set.tp.tap")} sub={t("set.tp.tapSub")} defaultOn />
+        <CToggle label={t("set.tp.lookup")} sub={t("set.tp.lookupSub")} defaultOn />
         <Row>
-          <span className="w-36 shrink-0">Tracking speed</span>
+          <span className="w-36 shrink-0">{t("set.tp.speed")}</span>
           <MousePointer size={15} className="opacity-50 shrink-0" />
-          <input type="range" min={0} max={100} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label="Tracking speed" />
+          <input type="range" min={0} max={100} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="flex-1 accent-neutral-500" aria-label={t("set.tp.speed")} />
         </Row>
-        <CToggle label="Force Click and haptic feedback" defaultOn />
+        <CToggle label={t("set.tp.force")} defaultOn />
       </Card>
     </div>
   );
