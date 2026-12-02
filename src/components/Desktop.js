@@ -7,7 +7,7 @@ import {
   Wifi, WifiOff, Bluetooth, Moon, Search, Sun, Volume2, Airplay,
   X, Minus, Plus, CalendarDays,
   CircleUserRound, Lock, Zap, Power,
-  Play, Pause, SkipBack, SkipForward, Radio, PanelLeft, Calculator, Clock, Contrast,
+  Play, Pause, SkipBack, SkipForward, Radio, Globe, Calculator, Clock, Contrast,
   Volume1, Camera, Timer, AudioWaveform, StickyNote,
 } from "lucide-react";
 import AppleLogo from "./AppleLogo";
@@ -754,9 +754,9 @@ function Spotlight() {
    Edit Controls last, small and centered. */
 function ControlCenter() {
   const t = useT();
+  const lang = useLang();
   const s = useStore();
   const [volume, setVolume] = useState(60);
-  const [stageMgr, setStageMgr] = useState(false);
   const [mirroring, setMirroring] = useState(false);
   const [flash, setFlash] = useState(false);
   const track = TRACKS[s.npIndex % TRACKS.length];
@@ -846,7 +846,12 @@ function ControlCenter() {
           <span className="text-[11px] font-semibold truncate">{t("cc.focus")}</span>
         </button>
         <div className="w-[113px] shrink-0 flex justify-between">
-          <SmallCircle on={stageMgr} onClick={() => setStageMgr(!stageMgr)} icon={PanelLeft} label={t("cc.stageManager")} />
+          {/* Language switch (Rizqi's choice, 2026-12-02): the circle
+              immediately right of Focus — formerly the cosmetic Stage
+              Manager toggle — now flips the persisted UI language
+              en ↔ id, live everywhere. Lit blue while Indonesian is
+              active, gray in English. Same 52px geometry as before. */}
+          <SmallCircle on={lang === "id"} onClick={() => s.setPref({ lang: lang === "id" ? "en" : "id" })} icon={Globe} label={t("cc.language")} />
           <SmallCircle on={mirroring} onClick={() => setMirroring(!mirroring)} icon={Airplay} label={t("cc.screenMirroring")} />
         </div>
       </div>
