@@ -1,58 +1,229 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
-  AppWindow, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Compass, FolderOpen,
-  Globe, Keyboard, Lightbulb, Lock, MousePointerClick, Music, Play, Search, Sparkles,
-  Store, TerminalSquare, Images, ListChecks,
+  AppWindow, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight,
+  Compass, FolderOpen, Globe, Images, Info, LayoutGrid, Lightbulb, ListChecks, Lock, Mail,
+  Map, Monitor, MousePointerClick, Music, Palette, Play, Rocket, Search, Settings,
+  SlidersHorizontal, Sparkles, Store, TerminalSquare, Users,
 } from "lucide-react";
 import { useStore } from "@/store/useStore";
 import { useT } from "@/lib/i18n";
 
-/* ================= Tips — collections, search, saved bookmarks ============
-   The tip catalogue is static content (like the TV catalogue): tips about
-   using THIS portfolio Mac, plus macOS-style tips for its simulated apps.
-   Bookmarks persist in the shared store (`tipsState` slice, persisted.js).
-   Framework strings are bilingual via i18n; tip content stays English,
-   like the other apps' content. */
+/* ================= Tips — the manual for THIS web Mac ====================
+   Rizqi's direction (2026-12-02): Tips is not a generic tips list, it is
+   the user manual for this portfolio Mac itself — chapters, pages with a
+   short intro plus numbered step-by-step instructions, search, and saved
+   bookmarks (persisted in the `tipsState` store slice, persisted.js).
+   Page ids stay stable across rewrites where a page survives, so saved
+   bookmarks keep pointing at the right page. Framework strings are
+   bilingual via i18n; manual content stays English, like other app content. */
 const COLLECTIONS = [
-  { id: "getting-started", name: "Getting Started", icon: Sparkles, color: "#f59e0b" },
-  { id: "finder-files", name: "Finder & Files", icon: FolderOpen, color: "#3b82f6" },
-  { id: "shortcuts", name: "Shortcuts & Gestures", icon: Keyboard, color: "#a855f7" },
-  { id: "apps", name: "Apps on This Mac", icon: AppWindow, color: "#22c55e" },
+  { id: "start-here", name: "Start Here", icon: Rocket, color: "#f59e0b" },
+  { id: "desktop-basics", name: "Desktop Basics", icon: Monitor, color: "#3b82f6" },
+  { id: "the-apps", name: "The Apps, One by One", icon: AppWindow, color: "#22c55e" },
+  { id: "make-it-yours", name: "Make It Yours", icon: Palette, color: "#ec4899" },
+  { id: "good-to-know", name: "Good to Know", icon: Info, color: "#14b8a6" },
 ];
 const colById = (id) => COLLECTIONS.find((c) => c.id === id);
 
 const TIPS = [
-  { id: "welcome", col: "getting-started", icon: Sparkles, featured: true, title: "Welcome to Rizqi's Mac",
-    body: "This isn't a screenshot of a Mac — it's a working one, in your browser. Drag windows by their title bars, use the traffic-light buttons to close, minimise and zoom, open apps from the Dock or Launchpad, and right-click things to see what they can do. Everything you change — files, notes, contacts, reminders — is saved on this Mac and survives a reload." },
-  { id: "browse-like-a-mac", col: "getting-started", icon: Compass, title: "Browse like a Mac",
-    body: "Finder is a real file browser: sidebar favourites, icon / list / column / gallery views, search, Quick Look (right-click a file) and Get Info. Try opening the Applications folder and double-clicking an app — it launches, just like the real thing." },
-  { id: "lock-screen", col: "getting-started", icon: Lock, title: "Lock, sleep and unlock",
-    body: "Use the Apple menu to Sleep or Lock this Mac. On the lock screen, any password works — even a single character — because this is a demo. Settings → Lock Screen lets you choose when a password is required after sleep, and whether the hint and your photo are shown." },
-  { id: "language", col: "getting-started", icon: Globe, title: "Switch language: English / Bahasa Indonesia",
-    body: "This Mac speaks two languages. Open Settings → General → Language & Region to switch the whole interface between English and Bahasa Indonesia — or tap the globe circle in Control Center, right next to Focus, to toggle instantly. App content (notes, emails, files) stays as written, exactly like a real Mac." },
-  { id: "right-click-finder", col: "finder-files", icon: MousePointerClick, title: "Right-click in Finder",
-    body: "Right-click any file in Finder for Open, Quick Look, Get Info, Set as Wallpaper, New Folder and Move to Trash. Trashed files really move: the Trash app fills up and the Dock's Trash icon changes. Empty the Trash to delete them for good." },
-  { id: "finder-create", col: "finder-files", icon: FolderOpen, title: "Create, rename and drag files",
-    body: "In Finder you can create folders (right-click → New Folder, then rename inline), rename files, and drag items between folders — including onto the sidebar — in list, column and gallery views. Your file system is shared with Terminal and persists across reloads." },
-  { id: "terminal-fs", col: "finder-files", icon: TerminalSquare, title: "Terminal fan?",
-    body: "Terminal shares Finder's file system — and changes persist: try `ls`, `cd Projects`, `mkdir Test`, `cat README.md`, `neofetch`. Files you create in Terminal show up in Finder, and vice versa. Undo everything via Settings → General → About → Reset demo data." },
-  { id: "spotlight", col: "shortcuts", icon: Search, title: "⌘K / Ctrl-K opens Spotlight",
-    body: "Press ⌘K (or Ctrl-K), or click the magnifier in the menu bar, to open Spotlight. It searches apps, projects, files, photos and notes from the live state of this Mac — and pressing Enter opens the result right where it lives: Finder at the file, Photos in the viewer, Notes with the note selected." },
-  { id: "mission-control", col: "shortcuts", icon: AppWindow, title: "Mission Control with F3",
-    body: "Press F3 (or Ctrl+↑, or the Mission Control tile in Launchpad) to see every open window at once as thumbnails — minimised windows included. Click a thumbnail to jump straight to that window. Window positions are never disturbed; it's a view, not a rearrangement." },
-  { id: "control-center", col: "shortcuts", icon: Sparkles, title: "Control Center runs the show",
-    body: "Click the toggles in the top-right of the menu bar to open Control Center: Wi-Fi, Bluetooth, Focus, Dark Mode and brightness all really work. The Now Playing tile controls the Music app even when its window is closed — playback lives in the Mac, not in the window." },
-  { id: "music", col: "apps", icon: Music, title: "Music keeps playing",
-    body: "Start a track in Music, close the window, and it keeps playing — play, pause and skip from Control Center's Now Playing tile. The demo library uses generative WebAudio, so there are no audio files to load." },
-  { id: "photos", col: "apps", icon: Images, title: "Photos: favourites and wallpapers",
-    body: "Photos uses the Library view, like macOS Tahoe. Favourite the shots you like, browse Rizqi's real albums (field work, Jombang, pets and more), and right-click any photo to set it as this Mac's wallpaper." },
-  { id: "tv", col: "apps", icon: Play, title: "TV plays real trailers",
-    body: "The TV app fetches a real catalogue at runtime — real titles and posters — and Watch Trailer plays the actual trailer. Add shows to Up Next and mark them Owned; both lists persist on this Mac." },
-  { id: "app-store", col: "apps", icon: Store, title: "App Store: GET, then OPEN",
-    body: "The App Store carries 20 real Mac apps with official artwork. Tap GET and watch it install with a progress ring; installed apps appear in Launchpad and reopen their product page. The Updates tab (and its Dock-style badge) tracks apps with a new version waiting." },
-  { id: "reminders", col: "apps", icon: ListChecks, title: "Reminders that stay on track",
-    body: "Reminders has smart lists — Today (including overdue), Scheduled, All and Completed — plus your own lists with due dates. Everything is saved on this Mac, and Contacts works the same way: add, edit and delete people, organise them in groups, and they'll still be here after a reload." },
+  /* ---------------- Start Here ---------------- */
+  { id: "welcome", col: "start-here", icon: Sparkles, featured: true, title: "Welcome — start with the manual",
+    intro: "This website is a working Mac in your browser — built by Rizqi, a Freelance Vibe Engineer — and this app is its user manual. Each page explains one part of the Mac, in the order a new visitor needs it.",
+    steps: [
+      "Use the chapters on the left to browse the manual, or type in the search box to jump straight to a topic.",
+      "Open a page to read it, then use Previous and Next at the bottom to walk through the manual in order.",
+      "Tap the bookmark on any page to keep it under Saved — bookmarks are stored on this Mac.",
+      "New here? Read the next two pages — unlocking, then opening apps — and after that, just explore.",
+    ] },
+  { id: "lock-screen", col: "start-here", icon: Lock, title: "Boot up and unlock",
+    intro: "Every visit starts the way a real Mac does: a short boot, then the lock screen with the time, Rizqi's photo and a password field.",
+    steps: [
+      "Wait for the boot screen to finish — the lock screen appears on its own.",
+      "Click the password field and type any password you like. Even a single character works — this is a demo, so there is no wrong answer.",
+      "Press Enter and the desktop opens.",
+      "To lock again, open the Apple menu (top-left) and choose Lock. Sleep and Log Out also bring you back to this screen — and Sleep wakes up into it, too.",
+    ],
+    note: "In Settings → Lock Screen you can choose how soon a password is asked for after sleep, and whether the hint and your photo are shown." },
+  { id: "open-apps", col: "start-here", icon: LayoutGrid, title: "Open your first app",
+    intro: "Apps are the whole point of this Mac. There are three ways to open one, and they all work.",
+    steps: [
+      "Click an icon in the Dock at the bottom of the screen — the quickest way to open the apps pinned there.",
+      "Or click the Launchpad icon in the Dock to see every app in a grid, then click the one you want.",
+      "Or press ⌘K / Ctrl-K for Spotlight, type the app's name, and press Enter.",
+      "A dot under a Dock icon means that app is already running — click the icon to bring its window to the front.",
+    ] },
+
+  /* ---------------- Desktop Basics ---------------- */
+  { id: "menu-bar-dock", col: "desktop-basics", icon: Monitor, title: "The menu bar and the Dock",
+    intro: "The bar at the top and the tray at the bottom are your two control panels. The menu bar changes with the app you're using; the Dock always shows your apps.",
+    steps: [
+      "Click the Apple logo (top-left) for About This Mac, Sleep, Lock and Log Out.",
+      "The menus next to it belong to the app in front — open Finder, then look again: the menus have changed.",
+      "The top-right holds Spotlight's magnifier, Control Center, and the battery and Wi-Fi indicators. Click the clock at the far right to open Notification Center.",
+      "On the desktop itself you'll find widgets — a clock, a calendar and Ngoro weather. Right-click a widget to remove it or to open Edit Widgets.",
+    ] },
+  { id: "windows", col: "desktop-basics", icon: MousePointerClick, title: "Working with windows",
+    intro: "Every app opens in a window you can move, resize and stack, just like on a real Mac.",
+    steps: [
+      "Drag a window by its title bar to move it; drag its edges or corners to resize it.",
+      "Use the traffic lights at the top-left of each window: red closes, yellow minimises to the Dock, green zooms.",
+      "Click any part of a window that sits behind others to bring it to the front.",
+      "Minimised windows live at the right end of the Dock — click one to restore it.",
+    ] },
+  { id: "mission-control", col: "desktop-basics", icon: AppWindow, title: "Mission Control: see everything at once",
+    intro: "When the screen fills up, Mission Control shows every open window as a thumbnail, so you can jump straight to the one you want.",
+    steps: [
+      "Press F3, or Ctrl+↑, or open Launchpad and click the Mission Control tile.",
+      "All open windows shrink into thumbnails — minimised windows are included.",
+      "Click a thumbnail to jump to that window. Your window positions are never rearranged; it's a view, not a tidy-up.",
+    ] },
+  { id: "spotlight", col: "desktop-basics", icon: Search, title: "Spotlight: find anything fast",
+    intro: "Spotlight searches this whole Mac — apps, projects, files, photos and notes — from the live state of the machine, not a fixed list.",
+    steps: [
+      "Press ⌘K or Ctrl-K, or click the magnifier at the top-right of the menu bar.",
+      "Start typing: results are grouped — Top Hit, Applications, Projects, Files, Photos, Notes.",
+      "Use the arrow keys and press Enter, or click a result.",
+      "The result opens where it lives: files in Finder already selected, photos in the viewer, notes with the note open.",
+    ] },
+  { id: "control-center", col: "desktop-basics", icon: SlidersHorizontal, title: "Control Center and notifications",
+    intro: "Control Center is the panel of quick toggles behind the switch icon at the top-right of the menu bar — and everything in it really works.",
+    steps: [
+      "Click the Control Center icon to open it: Wi-Fi, Bluetooth, Focus, Dark Mode and brightness all change this Mac for real.",
+      "The Now Playing tile controls the Music app even when the Music window is closed.",
+      "The globe circle right next to Focus switches the language between English and Bahasa Indonesia.",
+      "For notifications, click the clock at the far top-right: Notification Center slides in, with widgets on top and news from Calendar, Mail, Messages and Photos.",
+      "In Settings → Notifications you can choose which apps are allowed to appear there.",
+    ] },
+
+  /* ---------------- The Apps, One by One ---------------- */
+  { id: "browse-like-a-mac", col: "the-apps", icon: FolderOpen, title: "Finder: browse your files",
+    intro: "Finder is a real file browser, not a picture of one. It holds Rizqi's folders and projects, and everything you do here is shared with Terminal.",
+    steps: [
+      "Pick a place in the sidebar — Documents, Projects, Applications — or double-click folders to dive in.",
+      "Switch between icon, list, column and gallery views with the toolbar buttons.",
+      "Right-click a file for Open, Quick Look (a fast preview), Get Info, Set as Wallpaper and Move to Trash.",
+      "Double-click an app in the Applications folder and the app itself launches.",
+      "Use the search field to find files by name anywhere on this Mac.",
+    ] },
+  { id: "finder-create", col: "the-apps", icon: FolderOpen, title: "Finder: create, rename and move things",
+    intro: "Your files are yours to organise. Finder lets you make folders, rename things and move them around — and it all stays saved.",
+    steps: [
+      "Right-click empty space inside a folder and choose New Folder, then type its name and press Enter to rename it inline.",
+      "Right-click any file or folder to rename it.",
+      "Drag items onto another folder — or onto a folder in the sidebar — to move them. This works in list, column and gallery views.",
+      "To turn a picture into your wallpaper, right-click it here (or in Photos) and choose Set as Wallpaper.",
+      "Drag files to the Trash in the Dock when you're done with them; open Trash to put them back, or empty it to delete them for good.",
+    ] },
+  { id: "safari-projects", col: "the-apps", icon: Compass, title: "Safari: Rizqi's projects live here",
+    intro: "Safari is where this portfolio shows its work: Rizqi's demo projects — NusaShop, KirimAja Dashboard, SajiRasa and CatatUang — open as websites inside the browser.",
+    steps: [
+      "Open Safari from the Dock and pick a project from the start page.",
+      "Browse the project like a normal website — it's a working demo, not a screenshot.",
+      "Use the address bar and tabs the way you would in a real browser.",
+    ] },
+  { id: "mail-messages", col: "the-apps", icon: Mail, title: "Mail and Messages",
+    intro: "Two apps for keeping in touch — both fully readable and writable inside this Mac.",
+    steps: [
+      "Open Mail to read the inbox; click a message to open it, and use the compose button to write a new one.",
+      "Open Messages to read the conversations, then type at the bottom and press Enter to reply.",
+      "Unread badges on the Dock clear as you read, just like the real thing.",
+    ] },
+  { id: "reminders", col: "the-apps", icon: ListChecks, title: "Notes, Calendar and Reminders",
+    intro: "The organising trio. Everything you write here is saved on this Mac and survives a reload.",
+    steps: [
+      "Notes: pick a note in the sidebar or create a new one, then just type — it saves as you go.",
+      "Calendar: browse the months and click a day to see what's on.",
+      "Reminders: add a task, tick it off when it's done, and give it a due date — the Today and Scheduled lists sort themselves, and overdue items turn red.",
+      "Reminders also has lists of your own: create one from the sidebar for each project you're juggling.",
+    ] },
+  { id: "contacts", col: "the-apps", icon: Users, title: "Contacts: your address book",
+    intro: "Contacts keeps everyone in one place, organised in groups — Clients, Work and Friends. Rizqi's own card is the one marked My Card.",
+    steps: [
+      "Search at the top of the list, or pick a group in the sidebar to filter.",
+      "Click a person to see their card: phone, email, address, birthday and notes.",
+      "Click + to add someone, or Edit on a card to change their details — the name is the only required field.",
+      "Delete removes a card for good; everything else saves automatically, and your address book persists.",
+    ] },
+  { id: "photos", col: "the-apps", icon: Images, title: "Photos: albums and wallpapers",
+    intro: "Photos uses the Library view from macOS Tahoe, filled with Rizqi's real albums — field work around Jombang, service jobs, pets, trips and more.",
+    steps: [
+      "Scroll the Library to browse everything, or pick an album in the sidebar.",
+      "Click a photo to open it full-size, and use the arrows to move through the album.",
+      "Mark the shots you like as favourites — they collect in their own place in the sidebar.",
+      "Right-click any photo and choose Set as Wallpaper to make it this Mac's desktop background.",
+    ] },
+  { id: "music", col: "the-apps", icon: Music, title: "Music: press play, close the window",
+    intro: "Music plays a small generative library — there are no audio files; the sound is made live with WebAudio. Playback belongs to the Mac, not to the window.",
+    steps: [
+      "Open Music and press play on any track.",
+      "Close the Music window — the song keeps playing.",
+      "Open Control Center (top-right of the menu bar): the Now Playing tile can pause, resume and skip without reopening Music.",
+    ] },
+  { id: "tv", col: "the-apps", icon: Play, title: "TV: real shows, real trailers",
+    intro: "The TV app loads a real catalogue at runtime — real titles and posters from the iTunes Store.",
+    steps: [
+      "Browse Watch Now, Movies and TV Shows, or search for a title.",
+      "Open a title and choose Watch Trailer to play the actual trailer.",
+      "Add titles to Up Next to keep your place, and mark the ones you own — both lists persist on this Mac.",
+    ] },
+  { id: "app-store", col: "the-apps", icon: Store, title: "App Store: GET, install, OPEN",
+    intro: "A full store carrying 20 real Mac apps — Pixelmator Pro, Final Cut Pro, Xcode, Stray and more — with official artwork and prices.",
+    steps: [
+      "Browse Discover and the categories, or search for an app; open its page for screenshots and details.",
+      "Tap GET and watch the progress ring while it installs.",
+      "Installed apps appear in Launchpad — opening one there takes you back to its store page.",
+      "Check the Updates tab: apps with a new version waiting show a badge, and Update All handles them in one go.",
+    ] },
+  { id: "maps-weather-clock", col: "the-apps", icon: Map, title: "Maps, Weather and Clock",
+    intro: "Three small apps that know where this Mac lives: Ngoro, in Jombang, East Java.",
+    steps: [
+      "Maps: search for a place, or pick one of the saved places, to see it on the map with its details card.",
+      "Weather: live conditions and the forecast for Ngoro, loaded fresh each time you open it.",
+      "Clock: the local time in Ngoro and world clocks — the same time the analogue widget shows on the desktop.",
+    ] },
+  { id: "terminal-fs", col: "the-apps", icon: TerminalSquare, title: "Terminal: for the curious",
+    intro: "Terminal shares the exact same file system as Finder, so the two apps are two views of one Mac.",
+    steps: [
+      "Type `ls` and press Enter to list the current folder; `cd Projects` moves into a folder and `cd ..` goes back up.",
+      "Try `cat README.md` to read a file, and `mkdir Test` to create a folder — then look in Finder: it's really there.",
+      "Type `neofetch` for this Mac's specs, and `help` to see everything Terminal can do here.",
+    ] },
+  { id: "settings", col: "the-apps", icon: Settings, title: "Settings and Calculator",
+    intro: "Settings is a real control panel — almost everything in it changes something you can see. Calculator is exactly what it looks like.",
+    steps: [
+      "Open Settings and use the search field or the sidebar. General is where About, Language & Region and Reset live.",
+      "Try Appearance to switch Light and Dark, pick an accent colour and change how windows look.",
+      "Open Calculator from Launchpad whenever everyday maths shows up — no manual needed for that one.",
+    ] },
+
+  /* ---------------- Make It Yours ---------------- */
+  { id: "make-it-yours", col: "make-it-yours", icon: Palette, title: "Make it yours: appearance and wallpaper",
+    intro: "This Mac remembers how you like it. Appearance, accent colour, wallpaper and widgets are all kept in your browser.",
+    steps: [
+      "Open Settings → Appearance and switch between Light, Dark or Auto — Auto follows your own device.",
+      "Pick an accent colour in the same pane: even Spotlight and the Finder menus take the tint.",
+      "Change the wallpaper from Photos or Finder: right-click any picture and choose Set as Wallpaper.",
+      "Right-click the desktop widgets to remove or edit them, and drag windows wherever you like them.",
+      "Reload the page — everything comes back exactly as you left it.",
+    ] },
+  { id: "language", col: "make-it-yours", icon: Globe, title: "Switch language: English / Bahasa Indonesia",
+    intro: "The whole interface speaks two languages. Menus, Settings, Control Center and the apps' buttons all translate; your own content — notes, emails, file names — stays exactly as written, like on a real Mac.",
+    steps: [
+      "The quick way: open Control Center and tap the globe circle right next to Focus. Lit blue means Bahasa Indonesia is on.",
+      "Or open Settings → General → Language & Region and choose your language there.",
+      "The change applies immediately, and it's remembered on your next visit.",
+    ] },
+
+  /* ---------------- Good to Know ---------------- */
+  { id: "good-to-know", col: "good-to-know", icon: Info, title: "Good to know: saving, resetting, whose Mac this is",
+    intro: "A few honest notes before you go. This is Rizqi's portfolio — a Freelance Vibe Engineer's demo Mac. The projects in Safari and the social links inside are demos, and the apps are careful simulations, not Apple's real programs.",
+    steps: [
+      "Everything you change — files, notes, contacts, reminders, even bookmarks in this manual — is saved in your own browser (localStorage), on this device only.",
+      "Nothing you type here is sent anywhere. Close the tab, come back later, and your Mac is just as you left it.",
+      "Want a completely fresh start? Open Settings → General → About and choose Reset demo data to restore this Mac to how Rizqi shipped it.",
+      "Like what you see? Rizqi builds websites like this one — his card is the one marked My Card in Contacts.",
+    ] },
 ];
 const tipById = (id) => TIPS.find((x) => x.id === id);
 
@@ -71,7 +242,7 @@ export function Tips() {
   const inView = view === "saved" ? TIPS.filter((x) => isSaved(x.id))
     : view.startsWith("col:") ? TIPS.filter((x) => x.col === view.slice(4)) : TIPS;
   const q = query.trim().toLowerCase();
-  const shown = q ? inView.filter((x) => (x.title + " " + x.body).toLowerCase().includes(q)) : inView;
+  const shown = q ? inView.filter((x) => (x.title + " " + x.intro + " " + x.steps.join(" ") + " " + (x.note || "")).toLowerCase().includes(q)) : inView;
   const featured = TIPS.find((x) => x.featured);
   const openTip = openId ? tipById(openId) : null;
   const openIdx = openTip ? shown.findIndex((x) => x.id === openTip.id) : -1;
@@ -131,7 +302,21 @@ export function Tips() {
               </div>
               {bookmarkBtn(openTip, "pt-1")}
             </div>
-            <p className="mt-4 leading-relaxed opacity-80 text-[13.5px]">{openTip.body}</p>
+            <p className="mt-4 leading-relaxed opacity-80 text-[13.5px]">{openTip.intro}</p>
+            <ol className="mt-4 space-y-2.5">
+              {openTip.steps.map((step, i) => (
+                <li key={i} className="flex gap-2.5 text-[13.5px] leading-relaxed">
+                  <span className="w-5 h-5 rounded-full grid place-items-center text-white text-[11px] font-semibold shrink-0 mt-[1px]" style={{ background: colById(openTip.col)?.color }}>{i + 1}</span>
+                  <span className="opacity-80">{step}</span>
+                </li>
+              ))}
+            </ol>
+            {openTip.note && (
+              <div className="flex gap-2 mt-4 rounded-xl bg-amber-500/10 ring-1 ring-amber-500/20 px-3 py-2.5 text-[13px] leading-relaxed">
+                <Lightbulb size={15} className="text-amber-500 shrink-0 mt-[2px]" />
+                <span className="opacity-80">{openTip.note}</span>
+              </div>
+            )}
             <div className="flex items-center gap-2 mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
               <button disabled={navIdx <= 0} onClick={() => setOpenId(navList[navIdx - 1].id)}
                 className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-[13px] disabled:opacity-30">
@@ -154,7 +339,7 @@ export function Tips() {
                   {bookmarkBtn(featured)}
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-lg font-semibold"><featured.icon size={19} />{featured.title}</div>
-                <p className="text-[13px] opacity-90 mt-1 line-clamp-2">{featured.body}</p>
+                <p className="text-[13px] opacity-90 mt-1 line-clamp-2">{featured.intro}</p>
                 <span className="inline-flex items-center gap-1 text-[12px] font-medium mt-2">{t("tips.readTip")} <ChevronRight size={12} /></span>
               </div>
             )}
@@ -169,7 +354,7 @@ export function Tips() {
                 </span>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">{tip.title}</div>
-                  <div className="text-xs opacity-60 truncate">{tip.body}</div>
+                  <div className="text-xs opacity-60 truncate">{tip.intro}</div>
                 </div>
                 {bookmarkBtn(tip)}
                 <ChevronRight size={14} className="opacity-30 shrink-0" />
