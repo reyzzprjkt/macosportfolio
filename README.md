@@ -2,7 +2,7 @@
 
 **Rizqi — Freelance Vibe Engineer.** *"Just Do It."*
 
-A portfolio website that runs as a full macOS-style desktop in the browser: glass menu bar with a live clock, draggable/resizable windows, a magnifying Dock, Launchpad, Spotlight, Control Center, desktop widgets, and 24 working apps — Finder, Safari, Terminal, Music, Siri, and more.
+A portfolio website that runs as a full macOS-style desktop in the browser: glass menu bar with a live clock, draggable/resizable windows, a magnifying Dock, Launchpad, Spotlight, Control Center, desktop widgets, and 23 working apps — Finder, Safari, Terminal, Music, and more.
 
 > This is an **original implementation** written for Rizqi. It is *inspired by* [kuldeeprajput-dev/macos-portfolio](https://github.com/kuldeeprajput-dev/macos-portfolio) (MIT License) — the tech stack and app set follow that reference, but no code was copied and this is not a fork. The macOS interface design is inspired by Apple.
 
@@ -23,9 +23,9 @@ A portfolio website that runs as a full macOS-style desktop in the browser: glas
 
 Notes on equivalents: instead of the heavy `xterm.js` and `react-pdf` packages, the Terminal and Resume are lightweight custom components with the same user-facing behavior (working terminal commands; a print-friendly HTML résumé with a Print/PDF button). This keeps `npm install` and the production build fast and reliable.
 
-## Apps (24)
+## Apps (23)
 
-Finder · Safari · Mail · Photos · Music · Terminal · Notes · Calendar · Calculator · Weather (static fallback data) · Maps (OpenStreetMap embed of Jakarta, degrades gracefully offline) · Resume · Settings · Siri (local rule-based assistant) · Clock (live clock + stopwatch) · App Store · Contacts · Reminders · Messages · TV · Podcasts · Stocks (demo data) · Tips · Trash (empty-able)
+Finder · Safari · Mail · Photos · Music · Terminal · Notes · Calendar · Calculator · Weather (live Ngoro weather, static fallback offline) · Maps (real Leaflet/OpenStreetMap map of Ngoro & Jombang with OSRM driving routes) · Resume · Settings · Clock (live clock + stopwatch) · App Store · Contacts · Reminders · Messages · TV (live iTunes catalogue with real trailers) · Podcasts · Stocks (demo data) · Tips · Trash (empty-able)
 
 ## Realistic apps, not panels
 
@@ -70,19 +70,19 @@ The apps behave like their real macOS counterparts, and the portfolio content li
   (title, time, calendar) or deleted from the day panel, and they persist across reloads.
 - **Messages** has a conversation list and threads; send a message and you get an automatic reply.
 - **Settings** is a full macOS Tahoe System Settings rebuild: a searchable sidebar with
-  21 panes (Wi-Fi with a working network list/toggle, Bluetooth, Network, Battery with the
-  real level from the Battery API, General, Accessibility, Appearance that really applies
-  Light/Dark, Desktop & Dock, Displays, Menu Bar, Siri, Spotlight, Wallpaper that really
-  changes the desktop, Notifications, Sound, Focus that syncs with Control Center, Screen
-  Time, Lock Screen, Privacy & Security, Keyboard, Trackpad) and a General pane with 8
-  clickable sub-pages (About, Software Update, Storage, AppleCare & Warranty, AirDrop &
-  Continuity, AutoFill & Passwords, Date & Time, Language & Region). About lives at
-  Settings → General → About (Mac info + "Reset demo data").
-- **About This Mac** is a separate classic window from the Apple menu (MacBook Pro photo,
-  Processor / Graphics / Memory / Startup disk / Serial number / macOS, "More Info..." opens
-  Settings → General → About). The app-name menu → **About ⟨App⟩** instead opens a small
-  per-app panel with that app's own icon, name and version (`APP_INFO` in
-  `src/constants/data.js`) — never the About This Mac window.
+  colourful icon tiles, an Apple Account profile pane, and 20 panes (Wi-Fi with a working
+  network list/toggle, Bluetooth, Network, Battery with the real level from the Battery API,
+  General, Accessibility, Appearance that really applies Light/Dark, Desktop & Dock, Displays,
+  Menu Bar, Spotlight, Wallpaper that really changes the desktop, Notifications, Sound, Focus
+  that syncs with Control Center, Screen Time, Lock Screen, Privacy & Security, Keyboard,
+  Trackpad) and a General pane with 8 clickable sub-pages (About, Software Update, Storage,
+  AppleCare & Warranty, AirDrop & Continuity, AutoFill & Passwords, Date & Time, Language &
+  Region). About lives at Settings → General → About (Mac info + "Reset demo data").
+- **About This Mac** (Apple menu) opens the Tahoe-style Settings → General → About page
+  (MacBook Pro photo, Name / Chip / Graphics / Memory / Serial number / Coverage rows,
+  macOS Tahoe version, Displays and Storage groups, and a working "System Report…" panel).
+  The app-name menu → **About ⟨App⟩** instead opens a small per-app panel with that app's
+  own icon, name and version (`APP_INFO` in `src/constants/data.js`).
 
 Desktop features: boot screen, per-app menu bar title, live battery indicator (Battery API, with fallback), Control Center (brightness slider that really dims the screen, Dark Mode, Wi-Fi / Bluetooth / Focus / AirDrop toggles), right-click desktop menu with wallpaper switching, Spotlight search (Ctrl/⌘ K), and a mobile layout with a tap-friendly Dock.
 
@@ -103,12 +103,6 @@ restored on the next visit. Corrupt or missing data falls back to the in-code se
 To start over: **Settings → General → About → "Reset demo data"**, or `reset-demo` in
 Terminal. Both clear the storage key and restore the seeded files, notes,
 calendar events and trash.
-
-## Siri & Groq (optional)
-
-The built-in Siri assistant is **local and rule-based**: it answers questions about Rizqi, his projects, skills and contact details, and can open apps ("open Terminal"). No API key is required and nothing leaves the browser.
-
-To upgrade Siri to a Groq-powered assistant later, copy `.env.example` to `.env.local` and set `GROQ_API_KEY` — see `.env.example`. No key is bundled with this project.
 
 ## Run Locally
 
@@ -132,7 +126,7 @@ npm run start
 
 1. Push this folder to a GitHub repository.
 2. In [Vercel](https://vercel.com), "Add New Project" and import the repo — the Next.js preset is detected automatically.
-3. (Optional) Add `GROQ_API_KEY` / `SITE_URL` environment variables.
+3. No environment variables are needed — the app has no backend and uses no API keys.
 4. Deploy. No other configuration is needed; the site is a single-page client experience.
 
 ## Content
@@ -166,7 +160,6 @@ Mapping (project file in `public/icons/` ← file in the MacTahoe repo's `src/`)
 | Maps | maps.svg | apps/scalable/gnome-maps.svg |
 | Resume | resume.svg | mimes/scalable/application-pdf.svg |
 | Settings | settings.svg | apps/scalable/preferences-system.svg |
-| Siri | siri.svg | devices/scalable/audio-input-microphone.svg (closest match — the pack has no Siri/assistant icon; a microphone fits the voice assistant) |
 | Clock | clock.svg | apps/scalable/io.github.lainsce.Khronos.svg (time-tracker clock icon — no generic Clock app icon in the pack) |
 | App Store | appstore.svg | apps/scalable/softwarecenter.svg |
 | Contacts | contacts.svg | apps/scalable/addressbook.svg |
