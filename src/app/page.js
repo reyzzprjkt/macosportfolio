@@ -1,5 +1,5 @@
-import Desktop from "@/components/Desktop";
+import RootShell from "@/components/RootShell";
 
 export default function Page() {
-  return <Desktop />;
+  return <RootShell />;
 }
