@@ -724,7 +724,7 @@ function Spotlight() {
                 const i = rows.indexOf(r);
                 return (
                   <button key={r.key} data-srow={i} onMouseEnter={() => setActive(i)} onClick={() => r.open()}
-                    className={clsx("flex items-center gap-3 w-full px-3 py-2 rounded-lg text-left", i === act && "bg-blue-500 text-white")}>
+                    className={clsx("flex items-center gap-3 w-full px-3 py-2 rounded-lg text-left", i === act && "bg-[var(--accent)] text-white")}>
                     {r.icon}<span className="truncate">{r.title}</span>
                     <span className={clsx("ml-auto pl-3 text-xs shrink-0", i === act ? "opacity-80" : "opacity-60")}>{r.sub}</span>
                   </button>

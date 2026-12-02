@@ -507,20 +507,20 @@ export function Finder() {
         <div className="absolute z-50 w-52 rounded-xl bg-white/90 dark:bg-neutral-800/95 backdrop-blur-xl shadow-2xl ring-1 ring-black/10 p-1.5 text-[13px]"
           style={{ left: Math.min(menu.x, (boxRef.current?.clientWidth || 300) - 220), top: menu.y }} onClick={(e) => e.stopPropagation()}>
           {menu.item ? (<>
-            <button onClick={() => { openItem(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white"><FolderOpen size={13} />Open</button>
-            <button onClick={() => { setQuick(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white"><Eye size={13} />Quick Look</button>
-            <button onClick={() => { setInfo(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white"><Info size={13} />Get Info</button>
-            <button onClick={() => { setRenaming(keyOf(menu.item.path)); setRenameVal(menu.item.node.n); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white"><Pencil size={13} />Rename</button>
-            {menu.item.node.css && <button onClick={() => { if (menu.item.node.wallpaperId) setWallpaper({ wallpaper: menu.item.node.wallpaperId }); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white"><Images size={13} />Set as Wallpaper</button>}
+            <button onClick={() => { openItem(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><FolderOpen size={13} />Open</button>
+            <button onClick={() => { setQuick(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Eye size={13} />Quick Look</button>
+            <button onClick={() => { setInfo(menu.item); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Info size={13} />Get Info</button>
+            <button onClick={() => { setRenaming(keyOf(menu.item.path)); setRenameVal(menu.item.node.n); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Pencil size={13} />Rename</button>
+            {menu.item.node.css && <button onClick={() => { if (menu.item.node.wallpaperId) setWallpaper({ wallpaper: menu.item.node.wallpaperId }); setMenu(null); }} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Images size={13} />Set as Wallpaper</button>}
             <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
-            <button onClick={() => moveToTrash(menu.item)} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white"><Trash2 size={13} />Move to Trash</button>
+            <button onClick={() => moveToTrash(menu.item)} className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white"><Trash2 size={13} />Move to Trash</button>
           </>) : (<>
             {loc.type === "dir" && !query.trim() && (<>
-              <button onClick={newFolder} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">New Folder</button>
+              <button onClick={newFolder} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">New Folder</button>
               <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
             </>)}
             {[["Icons", "icon"], ["List", "list"], ["Columns", "column"], ["Gallery", "gallery"]].map(([l, v]) => (
-              <button key={v} onClick={() => { setView(v); setMenu(null); }} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-blue-500 hover:text-white">{view === v ? "✓ " : "　"}{l} View</button>
+              <button key={v} onClick={() => { setView(v); setMenu(null); }} className="block w-full text-left px-2.5 py-1.5 rounded-md hover:bg-[var(--accent)] hover:text-white">{view === v ? "✓ " : "　"}{l} View</button>
             ))}
           </>)}
         </div>
