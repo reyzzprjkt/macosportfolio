@@ -157,6 +157,119 @@ function saneContacts(raw, fallback) {
   return { groups, contacts };
 }
 
+/* WhatsApp seeds: the same dummy cast as Messages/Contacts (the NusaShop,
+   KirimAja and SajiRasa clients) plus Rizqi's field-tech group "Tim
+   Lapangan" and a school-friends group. No real people, no real numbers —
+   the chats are a simulation. Timestamps are relative to "now" so the
+   list always shows fresh times; once saved they stay fixed, like real
+   chats. Message shape: { id, me, sender?, text, ts (ISO), status?, quote? }
+   — status only on Rizqi's own messages ("sent" | "delivered" | "read"). */
+export function seedWhatsApp() {
+  const now = dayjs();
+  const at = (mins) => now.subtract(mins, "minute").toISOString();
+  const msg = (id, me, text, mins, extra = {}) => ({ id, me, text, ts: at(mins), ...extra });
+  return {
+    chats: [
+      {
+        id: "wa-sinta", name: "Sinta — NusaShop", color: "#ec4899", group: false, pinned: false, muted: false, fav: true, unread: 2,
+        messages: [
+          msg("s1", false, "Pagi Rizqi! 🌞", 1500),
+          msg("s2", true, "Pagi Sinta! Gimana kabarnya?", 1495, { status: "read" }),
+          msg("s3", false, "Baik! Aku baru lihat update lookbook-nya, bagus banget 😍", 1490),
+          msg("s4", true, "Makasih! Nanti aku kirim versi finalnya ya", 1488, { status: "read" }),
+          msg("s5", false, "Siap. Oh iya, halaman koleksi barunya kapan bisa live?", 190),
+          msg("s6", false, "Klien di grup pada nanya-nanya nih 😄", 185),
+        ],
+      },
+      {
+        id: "wa-lapangan", name: "Tim Lapangan", color: "#0ea5e9", group: true, pinned: true, muted: false, fav: false, unread: 3,
+        members: ["Budi", "Dedi", "Andi"],
+        messages: [
+          msg("l1", false, "ODP di Ngoro yang kemarin putus sudah dicek?", 320, { sender: "Budi" }),
+          msg("l2", false, "Sudah, kabelnya putus kena pohon tumbang", 315, { sender: "Dedi" }),
+          msg("l3", true, "Oke, aku meluncur ke lokasi jam 10 ya", 310, { status: "read" }),
+          msg("l4", false, "Siap, aku standby di titik kumpul", 130, { sender: "Andi" }),
+          msg("l5", false, "Jangan lupa bawa OTDR sama splicer 🔧", 125, { sender: "Budi" }),
+          msg("l6", false, "Dan jas hujan, langitnya mendung 😅", 120, { sender: "Dedi" }),
+        ],
+      },
+      {
+        id: "wa-bima", name: "Bima — KirimAja", color: "#3b82f6", group: false, pinned: false, muted: false, fav: false, unread: 0,
+        messages: [
+          msg("b1", false, "Dashboard demo was 🔥", 2900),
+          msg("b2", true, "Glad the ops team liked it!", 2895, { status: "read" }),
+          msg("b3", false, "Can we add a map view next sprint?", 2880),
+          msg("b4", true, "Sure — I'll draft it this week 👍", 2870, { status: "read" }),
+        ],
+      },
+      {
+        id: "wa-rina", name: "Bu Rina — SajiRasa", color: "#f59e0b", group: false, pinned: false, muted: true, fav: false, unread: 1,
+        messages: [
+          msg("r1", false, "Website-nya bagus sekali, nak Rizqi!", 4400),
+          msg("r2", true, "Terima kasih banyak, Bu 🙏", 4390, { status: "read" }),
+          msg("r3", false, "Pesanan lewat WhatsApp naik dua kali lipat lho", 1600),
+          msg("r4", false, "Nanti tolong tambahkan menu paket hemat ya", 65),
+        ],
+      },
+      {
+        id: "wa-teman-sma", name: "Teman SMA", color: "#a855f7", group: true, pinned: false, muted: false, fav: true, unread: 0,
+        members: ["Fajar", "Galih", "Putra"],
+        messages: [
+          msg("t1", false, "Reuni jadi bulan depan?", 5800, { sender: "Fajar" }),
+          msg("t2", false, "Jadi dong, udah booking tempatnya", 5790, { sender: "Galih" }),
+          msg("t3", true, "Gas, aku ikut 🔥", 5780, { status: "read" }),
+          msg("t4", false, "Foto bareng terakhir kita masih ada yang simpan?", 1500, { sender: "Putra" }),
+          msg("t5", true, "Ada di Photos di Mac ini, album Jombang 😄", 1498, { status: "read" }),
+        ],
+      },
+      {
+        id: "wa-dimas", name: "Dimas — CatatUang", color: "#10b981", group: false, pinned: false, muted: false, fav: false, unread: 0,
+        messages: [
+          msg("d1", false, "Bro, fitur export CSV-nya udah bisa?", 7300),
+          msg("d2", true, "Udah, tinggal klik Export di halaman laporan", 7290, { status: "read" }),
+          msg("d3", false, "Mantap, makasih banyak 🙌", 7285),
+        ],
+      },
+    ],
+  };
+}
+
+/* WhatsApp slice: chats with their messages. Chats/messages failing
+   validation are dropped; a payload with no valid chat re-seeds. */
+function saneWhatsApp(raw, fallback) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !Array.isArray(raw.chats)) return clone(fallback);
+  const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  const chats = raw.chats
+    .filter((c) => c && typeof c.id === "string" && typeof c.name === "string" && c.name.trim() && Array.isArray(c.messages))
+    .map((c, ci) => ({
+      id: c.id,
+      name: c.name.slice(0, 80),
+      color: typeof c.color === "string" && c.color ? c.color : CONTACT_COLORS[ci % CONTACT_COLORS.length],
+      group: c.group === true,
+      pinned: c.pinned === true,
+      muted: c.muted === true,
+      fav: c.fav === true,
+      unread: Number.isFinite(c.unread) ? Math.max(0, Math.min(999, c.unread)) : 0,
+      members: Array.isArray(c.members) ? c.members.filter((m) => typeof m === "string").map((m) => m.slice(0, 40)) : [],
+      messages: c.messages
+        .filter((m) => m && typeof m.id === "string" && typeof m.text === "string" && m.text.trim() && typeof m.ts === "string")
+        .slice(-300)
+        .map((m) => ({
+          id: m.id,
+          me: m.me === true,
+          ...(typeof m.sender === "string" && m.sender ? { sender: m.sender.slice(0, 40) } : {}),
+          text: m.text.slice(0, 2000),
+          ts: m.ts,
+          ...(m.me === true ? { status: ["sent", "delivered", "read"].includes(m.status) ? m.status : "read" } : {}),
+          ...(m.quote && typeof m.quote === "object" && typeof m.quote.text === "string"
+            ? { quote: { name: str(m.quote.name, 40) || "You", text: m.quote.text.slice(0, 300) } }
+            : {}),
+        })),
+    }));
+  if (chats.length === 0) return clone(fallback);
+  return { chats };
+}
+
 /* Tips slice: just the ids of bookmarked tips (the tip catalogue itself is
    static content in the Tips app, like the TV catalogue). */
 function saneTipsState(raw, fallback) {
@@ -172,6 +285,7 @@ export function defaultPersistedState() {
     calendarEvents: seedCalendarEvents(),
     reminders: seedReminders(),
     contacts: seedContacts(),
+    whatsapp: seedWhatsApp(),
     tipsState: { saved: [] },
     trash: clone(DEFAULT_TRASH),
     prefs: clone(DEFAULT_PREFS),
@@ -269,6 +383,7 @@ export function loadPersistedState() {
       calendarEvents: data.calendarEvents && typeof data.calendarEvents === "object" && !Array.isArray(data.calendarEvents) ? data.calendarEvents : d.calendarEvents,
       reminders: saneReminders(data.reminders, d.reminders),
       contacts: saneContacts(data.contacts, d.contacts),
+      whatsapp: saneWhatsApp(data.whatsapp, d.whatsapp),
       tipsState: saneTipsState(data.tipsState, d.tipsState),
       trash: Array.isArray(data.trash) ? data.trash : d.trash,
       prefs: sanePrefs(data.prefs),
@@ -290,6 +405,7 @@ export function savePersistedState(state) {
       calendarEvents: state.calendarEvents,
       reminders: state.reminders,
       contacts: state.contacts,
+      whatsapp: state.whatsapp,
       tipsState: state.tipsState,
       trash: state.trashItems,
       prefs: state.prefs,

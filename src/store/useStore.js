@@ -94,6 +94,10 @@ export const useStore = create(immer((set, get) => ({
   /* Contacts: { groups: [{id, name}], contacts: [{id, name, company, phone,
      email, address, birthday, notes, color, groupId}] } — persisted. */
   contacts: defaults.contacts,
+  /* WhatsApp: { chats: [{id, name, color, group, pinned, muted, fav,
+     unread, members, messages: [{id, me, sender?, text, ts, status?,
+     quote?}]}] } — persisted like Contacts. */
+  whatsapp: defaults.whatsapp,
   /* Tips bookmarks: { saved: [tipId] } — persisted. */
   tipsState: defaults.tipsState,
   trashItems: defaults.trash, // [{id, name, node|null, root, parentPath}]
@@ -151,6 +155,7 @@ export const useStore = create(immer((set, get) => ({
         s.calendarEvents = saved.calendarEvents;
         s.reminders = saved.reminders;
         s.contacts = saved.contacts;
+        s.whatsapp = saved.whatsapp;
         s.tipsState = saved.tipsState;
         s.trashItems = saved.trash;
         s.prefs = saved.prefs;
@@ -171,6 +176,7 @@ export const useStore = create(immer((set, get) => ({
       s.calendarEvents = d.calendarEvents;
       s.reminders = d.reminders;
       s.contacts = d.contacts;
+      s.whatsapp = d.whatsapp;
       s.tipsState = d.tipsState;
       s.trashItems = d.trash;
       s.prefs = d.prefs;
@@ -208,6 +214,7 @@ export const useStore = create(immer((set, get) => ({
   setNotes: (notes) => set((s) => { s.notes = notes; }),
   setReminders: (reminders) => set((s) => { s.reminders = reminders; }),
   setContacts: (contacts) => set((s) => { s.contacts = contacts; }),
+  setWhatsApp: (whatsapp) => set((s) => { s.whatsapp = whatsapp; }),
   setTipsState: (tipsState) => set((s) => { s.tipsState = tipsState; }),
   setCalendarEvents: (updater) => set((s) => {
     s.calendarEvents = typeof updater === "function" ? updater(s.calendarEvents) : updater;
@@ -356,7 +363,7 @@ if (typeof window !== "undefined") {
   let last = null;
   useStore.subscribe((state) => {
     if (!state.hydrated) return;
-    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.reminders, state.contacts, state.tipsState, state.trashItems, state.prefs, state.photoFavs, state.storeState];
+    const slices = [state.fsRoot, state.icloudRoot, state.notes, state.calendarEvents, state.reminders, state.contacts, state.whatsapp, state.tipsState, state.trashItems, state.prefs, state.photoFavs, state.storeState];
     if (last && slices.every((v, i) => v === last[i])) return;
     last = slices;
     clearTimeout(timer);

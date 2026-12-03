@@ -5,6 +5,7 @@ import { MailApp } from "./Mail";
 import { Notes } from "./Notes";
 import { Reminders } from "./Reminders";
 import { Messages } from "./Messages";
+import { WhatsApp } from "./WhatsApp";
 import { MusicApp } from "./Music";
 import { Photos } from "./Photos";
 import { Weather } from "./Weather";
@@ -36,7 +37,7 @@ export function AppContent({ appId }) {
     case "weather": return <Weather />; case "maps": return <Maps />; case "resume": return <Resume />;
     case "settings": return <SettingsApp />; case "aboutapp": return <AboutAppPanel />; case "clock": return <ClockApp />;
     case "appstore": return <AppStore />; case "contacts": return <Contacts />; case "reminders": return <Reminders />;
-    case "messages": return <Messages />; case "tv": return <TV />;
+    case "messages": return <Messages />; case "whatsapp": return <WhatsApp />; case "tv": return <TV />;
     case "tips": return <Tips />; case "trash": return <Trash />;
     default: return <div className="p-5 text-sm">App coming soon.</div>;
   }

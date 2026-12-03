@@ -25,6 +25,7 @@ export const APPS = [
   { id: "contacts", title: "Contacts", icon: "/icons/contacts.svg", color: "bg-gradient-to-b from-slate-400 to-slate-600", w: 860, h: 520 },
   { id: "reminders", title: "Reminders", icon: "/icons/reminders.svg", color: "bg-gradient-to-b from-orange-400 to-amber-500", w: 720, h: 480 },
   { id: "messages", title: "Messages", icon: "/icons/messages.svg", color: "bg-gradient-to-b from-green-400 to-emerald-500", w: 700, h: 460 },
+  { id: "whatsapp", title: "WhatsApp", icon: "/icons/whatsapp.svg", color: "bg-gradient-to-b from-emerald-400 to-green-600", w: 980, h: 620 },
   { id: "tv", title: "TV", icon: "/icons/tv.svg", color: "bg-gradient-to-b from-neutral-700 to-black", w: 920, h: 600 },
   { id: "tips", title: "Tips", icon: "/icons/tips.svg", color: "bg-gradient-to-b from-yellow-300 to-amber-500", w: 760, h: 520 },
   { id: "trash", title: "Trash", icon: "/icons/trash.svg", color: "bg-gradient-to-b from-neutral-300 to-neutral-500", w: 560, h: 400 },

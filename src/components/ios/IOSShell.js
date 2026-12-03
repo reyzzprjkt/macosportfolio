@@ -37,14 +37,15 @@ const IOS_WALLPAPER = {
    to Mail — this portfolio has no Phone app, and none is invented). */
 const DOCK_IDS = ["safari", "messages", "music", "mail"];
 /* Home-screen grid: every launchable app except the Dock four and the
-   non-launchable entries (About panel, Trash) — 16 apps, four tidy rows.
-   Anything not pinned here is still reachable through Search, which lists
-   every launchable app. */
+   non-launchable entries (About panel, Trash) — four tidy rows, with
+   WhatsApp (the newest app) starting a fifth. Anything not pinned here
+   is still reachable through Search, which lists every launchable app. */
 const GRID_IDS = [
   "finder", "calendar", "photos", "clock",
   "notes", "reminders", "weather", "maps",
   "tv", "appstore", "contacts", "tips",
   "calculator", "terminal", "resume", "settings",
+  "whatsapp",
 ];
 const LAUNCHABLE = APPS.filter((a) => a.id !== "aboutapp" && a.id !== "trash");
 

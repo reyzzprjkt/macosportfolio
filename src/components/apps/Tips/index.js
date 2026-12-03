@@ -2,7 +2,7 @@
 import { useState } from "react";
 import {
   AppWindow, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight,
-  Compass, FolderOpen, Globe, Images, Info, LayoutGrid, Lightbulb, ListChecks, Lock, Mail,
+  Compass, FolderOpen, Globe, Images, Info, LayoutGrid, Lightbulb, ListChecks, Lock, Mail, MessageCircle,
   Map, Monitor, MousePointerClick, Music, Palette, Play, Rocket, Search, Settings,
   SlidersHorizontal, Sparkles, Store, TerminalSquare, Users,
 } from "lucide-react";
@@ -128,6 +128,14 @@ const TIPS = [
       "Open Mail to read the inbox; click a message to open it, and use the compose button to write a new one.",
       "Open Messages to read the conversations, then type at the bottom and press Enter to reply.",
       "Unread badges on the Dock clear as you read, just like the real thing.",
+    ] },
+  { id: "whatsapp", col: "the-apps", icon: MessageCircle, title: "WhatsApp: chats that answer back",
+    intro: "WhatsApp works like the real thing — chat list, groups, blue ticks and all — except everyone here is a demo contact and the replies are canned.",
+    steps: [
+      "Pick a chat on the left; unread badges clear as you open each conversation.",
+      "Type at the bottom and press Enter — watch your ticks go from sent to delivered to read.",
+      "Wait a moment: the other side shows “typing…” and answers you.",
+      "Hover a message and click the reply arrow to quote it, and use the rail on the far left for Status and Calls.",
     ] },
   { id: "reminders", col: "the-apps", icon: ListChecks, title: "Notes, Calendar and Reminders",
     intro: "The organising trio. Everything you write here is saved on this Mac and survives a reload.",
